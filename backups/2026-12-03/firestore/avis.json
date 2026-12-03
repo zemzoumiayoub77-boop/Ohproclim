@@ -1,0 +1,24 @@
+[
+  {
+    "id": "VsdfulT3SujrzFkQgRIr",
+    "createTime": "2026-11-27T00:30:57.574092Z",
+    "updateTime": "2026-11-27T00:30:57.574092Z",
+    "nom": "Ayoub",
+    "ville": "Casablanca",
+    "texte": "Bon service",
+    "note": 5,
+    "hidden": false,
+    "createdAt": 1795739455792
+  },
+  {
+    "id": "5k55XtLj4RtOWGOLNE6d",
+    "createTime": "2026-11-27T22:47:48.813662Z",
+    "updateTime": "2026-11-27T22:47:48.813662Z",
+    "nom": "Ghita",
+    "ville": "Rabat",
+    "texte": "Très satisfaite ! Installation clim rapide, équipe pro et soignée. Prix correct. Je recommande à 100%.",
+    "note": 5,
+    "hidden": false,
+    "createdAt": 1795819667978
+  }
+]
