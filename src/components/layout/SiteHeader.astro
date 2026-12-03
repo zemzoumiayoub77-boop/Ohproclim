@@ -11,6 +11,7 @@ import Button from '@/components/ui/Button.astro';
 import { path, type Alternates, type Locale, type RouteKey } from '@/i18n/config';
 import { useTranslations } from '@/i18n/ui';
 import { COMPANY, formatPhone } from '@/lib/company';
+import { getSite } from '@/lib/server/site';
 
 export interface Props {
   locale: Locale;
@@ -20,6 +21,8 @@ export interface Props {
 }
 const { locale, route, alternates, overlay = false } = Astro.props;
 const t = useTranslations(locale);
+const { company } = await getSite(Astro.locals);
+const mainPhone = company.phones[0] ?? COMPANY.phones[0]!;
 
 const links = [
   { key: 'services', label: t('nav.services') },
@@ -102,9 +105,9 @@ const links = [
       </ul>
       <div class="mt-5 grid gap-3 border-t border-mist-200 pt-5">
         <Button href={`${path(locale, 'contact')}#quote-form`} size="lg" class="w-full">{t('cta.quote')}</Button>
-        <a href={`tel:${COMPANY.phones[0]}`} class="flex items-center justify-center gap-2 rounded-full py-3 font-semibold text-navy-800 ring-1 ring-mist-200">
+        <a href={`tel:${mainPhone}`} class="flex items-center justify-center gap-2 rounded-full py-3 font-semibold text-navy-800 ring-1 ring-mist-200">
           <Phone class="size-4" aria-hidden="true" />
-          <span dir="ltr">{formatPhone(COMPANY.phones[0])}</span>
+          <span dir="ltr">{formatPhone(mainPhone)}</span>
         </a>
         <div class="flex justify-center pt-2 sm:hidden"><LanguageSwitcher locale={locale} alternates={alternates} tone="dark" /></div>
       </div>

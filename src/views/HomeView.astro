@@ -17,8 +17,8 @@ import FaqList from '@/components/sections/FaqList.astro';
 import { path, type Locale } from '@/i18n/config';
 import { useTranslations } from '@/i18n/ui';
 import { getCopy } from '@/content/pages';
-import { FAQ } from '@/content/faq';
-import { COMPANY, formatPhone, whatsappUrl } from '@/lib/company';
+import { formatPhone, whatsappUrl } from '@/lib/company';
+import { getFaqs, getSite } from '@/lib/server/site';
 import { listProjects, listReviews, safely } from '@/lib/server/repo';
 import heroImg from '@/assets/photos/rooftop-vrf-units.jpeg';
 import presentationImg from '@/assets/photos/kitchen-extraction-ducting.jpeg';
@@ -31,10 +31,13 @@ const t = useTranslations(locale);
 const copy = getCopy(locale);
 const C = copy.home;
 
-const [projects, reviews] = await Promise.all([
+const [projects, reviews, faqs, { company }] = await Promise.all([
   safely('home projects', [], () => listProjects(locale, 3)),
   safely('home reviews', [], () => listReviews(3)),
+  getFaqs(locale),
+  getSite(Astro.locals),
 ]);
+const wa = whatsappUrl(company.whatsapp, t('whatsapp.prefill'));
 const whyIcons = [Compass, FileText, Sparkles, Users];
 ---
 
@@ -51,13 +54,13 @@ const whyIcons = [Compass, FileText, Sparkles, Users];
         <p class="text-lead mt-6 max-w-xl text-pretty text-mist-300">{C.heroLead}</p>
         <div class="mt-9 flex flex-col gap-3 sm:flex-row">
           <Button href={`${path(locale, 'contact')}#quote-form`} size="lg">{t('cta.quote')}</Button>
-          <Button href={whatsappUrl(t('whatsapp.prefill'))} variant="light" size="lg" target="_blank" rel="noopener noreferrer">
+          <Button href={wa} variant="light" size="lg" target="_blank" rel="noopener noreferrer">
             <WhatsAppIcon class="size-5" />{t('cta.whatsapp')}
           </Button>
         </div>
         <p class="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 pe-16 text-sm text-mist-400 sm:pe-0">
           <span class="inline-flex items-center gap-2"><Phone class="size-4 shrink-0" aria-hidden="true" />{C.heroNote}</span>
-          <a href={`tel:${COMPANY.phones[0]}`} class="whitespace-nowrap font-semibold text-white hover:text-brand-300" dir="ltr">{formatPhone(COMPANY.phones[0])}</a>
+          {company.phones[0] && <a href={`tel:${company.phones[0]}`} class="whitespace-nowrap font-semibold text-white hover:text-brand-300" dir="ltr">{formatPhone(company.phones[0])}</a>}
         </p>
       </div>
     </div>
@@ -153,7 +156,7 @@ const whyIcons = [Compass, FileText, Sparkles, Users];
         <SectionHeading eyebrow={C.faqEyebrow} title={C.faqTitle} />
         <Button href={path(locale, 'faq')} variant="outline" class="mt-8">{C.faqAll}</Button>
       </div>
-      <FaqList items={FAQ[locale].slice(0, 3)} />
+      <FaqList items={faqs.slice(0, 3)} />
     </div>
   </section>
 
@@ -168,12 +171,12 @@ const whyIcons = [Compass, FileText, Sparkles, Users];
             <h2 id="home-contact" class="text-h2 mt-4 text-balance text-white">{C.contactTitle}</h2>
             <p class="text-lead mt-4 max-w-xl text-mist-300">{copy.cta.lead}</p>
             <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Button href={whatsappUrl(t('whatsapp.prefill'))} variant="whatsapp" size="lg" target="_blank" rel="noopener noreferrer"><WhatsAppIcon class="size-5" />{t('cta.whatsapp')}</Button>
+              <Button href={wa} variant="whatsapp" size="lg" target="_blank" rel="noopener noreferrer"><WhatsAppIcon class="size-5" />{t('cta.whatsapp')}</Button>
               <Button href={`${path(locale, 'contact')}#quote-form`} variant="light" size="lg">{t('cta.quote')}</Button>
             </div>
           </div>
           <ul class="space-y-4 text-[1.0625rem]">
-            {COMPANY.phones.map((p) => (
+            {company.phones.map((p) => (
               <li>
                 <a href={`tel:${p}`} class="flex items-center gap-4 rounded-2xl bg-white/[0.05] px-5 py-4 ring-1 ring-white/10 transition-colors hover:bg-white/10">
                   <Phone class="size-5 shrink-0 text-brand-300" aria-hidden="true" /><span class="font-semibold" dir="ltr">{formatPhone(p)}</span>
@@ -181,8 +184,8 @@ const whyIcons = [Compass, FileText, Sparkles, Users];
               </li>
             ))}
             <li>
-              <a href={`mailto:${COMPANY.email}`} class="flex items-center gap-4 rounded-2xl bg-white/[0.05] px-5 py-4 ring-1 ring-white/10 transition-colors hover:bg-white/10">
-                <Mail class="size-5 shrink-0 text-brand-300" aria-hidden="true" /><span class="break-all font-semibold" dir="ltr">{COMPANY.email}</span>
+              <a href={`mailto:${company.email}`} class="flex items-center gap-4 rounded-2xl bg-white/[0.05] px-5 py-4 ring-1 ring-white/10 transition-colors hover:bg-white/10">
+                <Mail class="size-5 shrink-0 text-brand-300" aria-hidden="true" /><span class="break-all font-semibold" dir="ltr">{company.email}</span>
               </a>
             </li>
           </ul>

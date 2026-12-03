@@ -58,3 +58,44 @@ describe('legacy seed', () => {
     expect(sql).not.toContain('Bon service');
   });
 });
+
+describe('services and FAQ seed (Phase 8)', () => {
+  it('seeds the full service texts and the FAQ', () => {
+    const d = db();
+    d.exec(sql);
+    const row = d.prepare("SELECT slug_en, body_fr, included_ar FROM services WHERE slug = 'reparation-climatisation'").get() as Record<string, string>;
+    expect(row['slug_en']).toBe('air-conditioning-repair');
+    expect(row['body_fr']).toContain('\n\n');
+    expect(row['included_ar']!.split('\n')).toHaveLength(5);
+    expect(count(d, "SELECT COUNT(*) n FROM faqs WHERE status = 'published' AND question_ar <> '' AND answer_en <> ''")).toBe(6);
+  });
+
+  it('never undoes what the administrator changed', () => {
+    const d = db();
+    d.exec(sql);
+    d.exec("UPDATE services SET title_fr = 'Dépannage', body_ar = '' WHERE slug = 'reparation-climatisation'");
+    d.exec("DELETE FROM services WHERE slug = 'ventilation'");
+    d.exec("UPDATE faqs SET question_fr = 'Question modifiée ?' WHERE sort_order = 1");
+    d.exec('DELETE FROM faqs WHERE sort_order = 2');
+    d.exec(sql);
+    expect((d.prepare("SELECT title_fr FROM services WHERE slug = 'reparation-climatisation'").get() as { title_fr: string }).title_fr).toBe('Dépannage');
+    expect(count(d, "SELECT COUNT(*) n FROM services WHERE slug = 'ventilation'")).toBe(0);
+    expect(count(d, "SELECT COUNT(*) n FROM services WHERE slug = 'reparation-climatisation' AND body_ar = ''")).toBe(1);
+    expect(count(d, 'SELECT COUNT(*) n FROM faqs')).toBe(5);
+    expect(count(d, "SELECT COUNT(*) n FROM faqs WHERE question_fr = 'Question modifiée ?'")).toBe(1);
+  });
+
+  it('fills the new fields of a database seeded before Phase 8', () => {
+    const d = db();
+    d.exec("INSERT INTO services (slug, category, title_fr, summary_fr, sort_order, status) VALUES ('installation-climatisation', 'installation', 'Installation', 'Résumé', 1, 'published')");
+    d.exec(sql);
+    const row = d.prepare("SELECT title_fr, slug_en, body_en FROM services WHERE slug = 'installation-climatisation'").get() as Record<string, string>;
+    expect(row['title_fr']).toBe('Installation');
+    expect(row['slug_en']).toBe('air-conditioning-installation');
+    expect(row['body_en']).toMatch(/^We look at your space/);
+  });
+
+  it('uses the same Arabic and English address for each service (one slug_en column)', () => {
+    for (const s of SERVICES) expect(s.slug.ar).toBe(s.slug.en);
+  });
+});

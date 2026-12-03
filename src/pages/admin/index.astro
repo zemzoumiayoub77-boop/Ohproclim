@@ -1,8 +1,149 @@
 ---
 /**
- * /admin: the dashboard overview arrives in Phase 8; until then the
- * administrator lands directly on the projects.
+ * /admin: dashboard. What needs attention first (new quote requests), then
+ * a summary of each section and what is left to complete. Server-rendered,
+ * no client JavaScript.
  */
+import { ArrowRight, BuildingComplex, CircleAlert, CircleQuestionMark, FileText, FolderKanban, Languages, MessageSquareQuote, Plus, Wrench } from '@lucide/astro';
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { getOverview, type Overview } from '@/lib/server/admin-content';
+import { getDb } from '@/lib/server/env';
+import { formatDate } from '@/components/admin/ui';
+
 export const prerender = false;
-return Astro.redirect('/admin/projects', 302);
+
+let o: Overview | null = null;
+try {
+  o = await getOverview(getDb());
+} catch (err) {
+  console.error('[admin] overview failed', err);
+}
+const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
+const STATUS: Record<string, string> = { new: 'Nouvelle', contacted: 'Client contacté' };
+const card = 'rounded-3xl bg-white p-5 shadow-card ring-1 ring-mist-200/80 sm:p-6';
+const tiles = o
+  ? [
+      { href: '/admin/projects', icon: FolderKanban, label: 'Réalisations', main: plural(o.projects.published, 'publiée', 'publiées'), sub: o.projects.draft ? plural(o.projects.draft, 'brouillon', 'brouillons') : '' },
+      { href: '/admin/services', icon: Wrench, label: 'Services', main: plural(o.services.published, 'publié', 'publiés'), sub: o.services.draft ? plural(o.services.draft, 'brouillon', 'brouillons') : '' },
+      { href: '/admin/reviews', icon: MessageSquareQuote, label: 'Avis', main: plural(o.reviews.published, 'visible', 'visibles'), sub: o.reviews.last30 ? `${o.reviews.last30} reçu${o.reviews.last30 > 1 ? 's' : ''} en 30 jours` : '' },
+      { href: '/admin/faq', icon: CircleQuestionMark, label: 'FAQ', main: plural(o.faqs.published, 'question publiée', 'questions publiées'), sub: o.faqs.draft ? plural(o.faqs.draft, 'masquée', 'masquées') : '' },
+    ]
+  : [];
+const todo = o
+  ? [
+      o.todo.companyMissing.length > 0 && {
+        href: '/admin/company',
+        icon: BuildingComplex,
+        text: `Informations de l’entreprise à compléter : ${o.todo.companyMissing.join(', ')}. Elles s’afficheront sur le site dès qu’elles seront renseignées.`,
+      },
+      o.todo.untranslatedServices > 0 && {
+        href: '/admin/services',
+        icon: Languages,
+        text: `${plural(o.todo.untranslatedServices, 'service publié n’a', 'services publiés n’ont')} pas encore de traduction complète en arabe ou en anglais (le texte français est affiché à la place).`,
+      },
+      o.todo.untranslatedFaqs > 0 && {
+        href: '/admin/faq',
+        icon: Languages,
+        text: `${plural(o.todo.untranslatedFaqs, 'question de la FAQ n’a', 'questions de la FAQ n’ont')} pas encore de traduction complète.`,
+      },
+      o.projects.draft > 0 && { href: '/admin/projects', icon: FolderKanban, text: `${plural(o.projects.draft, 'réalisation est restée', 'réalisations sont restées')} en brouillon (non visible sur le site).` },
+    ].filter((x): x is { href: string; icon: typeof BuildingComplex; text: string } => !!x)
+  : [];
 ---
+
+<AdminLayout title="Tableau de bord" section="overview">
+  <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">Tableau de bord</h1>
+  <p class="mt-1 text-mist-600">Voici ce qui se passe sur votre site.</p>
+
+  {
+    !o ? (
+      <p role="alert" class="mt-8 rounded-2xl bg-red-50 px-5 py-4 font-medium text-red-900 ring-1 ring-red-200">
+        Le tableau de bord n’a pas pu être chargé. Rechargez la page dans un instant.
+      </p>
+    ) : (
+      <>
+        <section class:list={[card, 'mt-8']} aria-labelledby="quotes-title">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="flex size-11 items-center justify-center rounded-2xl bg-brand-50 text-brand-600 ring-1 ring-brand-100">
+              <FileText class="size-5" aria-hidden="true" />
+            </span>
+            <div class="me-auto">
+              <h2 id="quotes-title" class="text-lg font-bold">Demandes de devis</h2>
+              <p class="text-sm text-mist-600">
+                {o.quotes.new > 0 ? (
+                  <strong class="text-brand-700">{plural(o.quotes.new, 'nouvelle demande à traiter', 'nouvelles demandes à traiter')}</strong>
+                ) : (
+                  'Aucune nouvelle demande.'
+                )}
+                {o.quotes.contacted > 0 && ` · ${o.quotes.contacted} en cours`} · {o.quotes.last30} sur les 30 derniers jours
+              </p>
+            </div>
+            <a href="/admin/quotes" class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
+              Voir les demandes <ArrowRight class="size-4" aria-hidden="true" />
+            </a>
+          </div>
+          {o.recentQuotes.length > 0 && (
+            <ul class="mt-5 divide-y divide-mist-100 border-t border-mist-100">
+              {o.recentQuotes.map((q) => (
+                <li class="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 text-sm">
+                  <span class="font-semibold" dir="auto">{q.fullName}</span>
+                  <span class="text-mist-600" dir="auto">{q.city}</span>
+                  <span class="text-mist-600">{q.serviceLabel}</span>
+                  <span class="ms-auto text-mist-500">
+                    {STATUS[q.status] ?? q.status} · n° {q.id} · {formatDate(q.createdAt)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {tiles.map(({ href, icon: Icon, label, main, sub }) => (
+            <li>
+              <a href={href} class:list={[card, 'block h-full transition-shadow hover:shadow-lift hover:ring-brand-200']}>
+                <Icon class="size-5 text-brand-600" aria-hidden="true" />
+                <p class="mt-3 font-bold">{label}</p>
+                <p class="mt-1 text-sm text-mist-600">{main}</p>
+                {sub && <p class="text-sm text-mist-500">{sub}</p>}
+              </a>
+            </li>
+          ))}
+        </ul>
+
+        <div class="mt-6 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+          <section class={card} aria-labelledby="todo-title">
+            <h2 id="todo-title" class="text-lg font-bold">À compléter</h2>
+            {todo.length === 0 ? (
+              <p class="mt-2 text-mist-600">Tout est à jour.</p>
+            ) : (
+              <ul class="mt-4 space-y-3">
+                {todo.map(({ href, icon: Icon, text }) => (
+                  <li>
+                    <a href={href} class="flex gap-3 rounded-2xl bg-amber-50/70 p-4 text-sm text-amber-950 ring-1 ring-amber-200 hover:bg-amber-50">
+                      <Icon class="mt-0.5 size-4 shrink-0 text-amber-700" aria-hidden="true" />
+                      <span>{text}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section class={card} aria-labelledby="quick-title">
+            <h2 id="quick-title" class="text-lg font-bold">Raccourcis</h2>
+            <ul class="mt-4 grid gap-2">
+              <li><a href="/admin/projects/new" class="flex items-center gap-3 rounded-xl px-3 py-2.5 font-semibold ring-1 ring-mist-200 hover:bg-mist-50"><Plus class="size-4 text-brand-600" aria-hidden="true" />Ajouter une réalisation</a></li>
+              <li><a href="/admin/faq#new" class="flex items-center gap-3 rounded-xl px-3 py-2.5 font-semibold ring-1 ring-mist-200 hover:bg-mist-50"><Plus class="size-4 text-brand-600" aria-hidden="true" />Ajouter une question à la FAQ</a></li>
+              <li><a href="/admin/company" class="flex items-center gap-3 rounded-xl px-3 py-2.5 font-semibold ring-1 ring-mist-200 hover:bg-mist-50"><BuildingComplex class="size-4 text-brand-600" aria-hidden="true" />Modifier téléphones et e-mail</a></li>
+            </ul>
+          </section>
+        </div>
+        {o.reviews.hidden > 0 && (
+          <p class="mt-6 flex items-center gap-2 text-sm text-mist-500">
+            <CircleAlert class="size-4" aria-hidden="true" />{plural(o.reviews.hidden, 'avis masqué', 'avis masqués')} (non visibles sur le site).
+          </p>
+        )}
+      </>
+    )
+  }
+</AdminLayout>

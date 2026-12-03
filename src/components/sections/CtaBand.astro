@@ -6,6 +6,7 @@ import { path, type Locale } from '@/i18n/config';
 import { useTranslations } from '@/i18n/ui';
 import { getCopy } from '@/content/pages';
 import { whatsappUrl } from '@/lib/company';
+import { getSite } from '@/lib/server/site';
 import lobbyImg from '@/assets/photos/hotel-lounge-interior.jpeg';
 
 export interface Props {
@@ -22,6 +23,7 @@ const C = getCopy(locale).cta;
 const title = Astro.props.title ?? C.title;
 const lead = Astro.props.lead ?? C.lead;
 const message = Astro.props.whatsappMessage ?? t('whatsapp.prefill');
+const { company } = await getSite(Astro.locals);
 ---
 
 <section class:list={['pb-24 lg:pb-32', padTop && 'pt-24 lg:pt-32']}>
@@ -34,7 +36,7 @@ const message = Astro.props.whatsappMessage ?? t('whatsapp.prefill');
         <p class="text-lead mt-4 text-mist-300">{lead}</p>
       </div>
       <div class="mt-8 flex flex-col gap-3 sm:flex-row lg:mt-0 lg:shrink-0">
-        <Button href={whatsappUrl(message)} variant="whatsapp" size="lg" target="_blank" rel="noopener noreferrer"><WhatsAppIcon class="size-5" />{t('cta.whatsapp')}</Button>
+        <Button href={whatsappUrl(company.whatsapp, message)} variant="whatsapp" size="lg" target="_blank" rel="noopener noreferrer"><WhatsAppIcon class="size-5" />{t('cta.whatsapp')}</Button>
         <Button href={path(locale, 'contact')} variant="light" size="lg">{t('nav.contact')}</Button>
       </div>
     </div>

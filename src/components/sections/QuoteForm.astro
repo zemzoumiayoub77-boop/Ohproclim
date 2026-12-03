@@ -9,11 +9,10 @@ import WhatsAppIcon from '@/components/icons/WhatsAppIcon.astro';
 import type { Locale } from '@/i18n/config';
 import { path } from '@/i18n/config';
 import { getCopy } from '@/content/pages';
-import { SERVICES } from '@/content/services';
 import { QUOTE_LIMITS } from '@/lib/quotes/quote-input';
 import { UPLOAD } from '@/lib/admin/project-input';
-import { getDb, getEnv } from '@/lib/server/env';
-import { publishedServices } from '@/lib/server/quotes';
+import { getEnv } from '@/lib/server/env';
+import { getSite } from '@/lib/server/site';
 
 export interface Props {
   locale: Locale;
@@ -24,8 +23,8 @@ const { locale, service } = Astro.props;
 const Q = getCopy(locale).contact.quote;
 const siteKey = String(getEnv().TURNSTILE_SITE_KEY);
 // Only services the director has published can be requested (the API checks the same list).
-const offered = new Set((await publishedServices(getDb())).map((s) => s.slug));
-const options = SERVICES.filter((s) => offered.has(s.dbSlug)).map((s) => ({ value: s.dbSlug, label: s.title[locale] }));
+const { services, company } = await getSite(Astro.locals);
+const options = services.map((s) => ({ value: s.dbSlug, label: s.title[locale] }));
 const selected = options.some((o) => o.value === service) ? service : '';
 const descHint = Q.descriptionHint.replace('{min}', String(QUOTE_LIMITS.descriptionMin)).replace('{max}', String(QUOTE_LIMITS.descriptionMax));
 const input =
@@ -51,6 +50,7 @@ const labels = Object.fromEntries(options.map((o) => [o.value, o.label]));
     data-services={JSON.stringify(options.map((o) => o.value))}
     data-labels={JSON.stringify({ ...labels, other: Q.serviceOther })}
     data-max-input={UPLOAD.maxInputBytes}
+    data-whatsapp={company.whatsapp}
   >
     <noscript><p class="mb-6 rounded-xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">{Q.noscript}</p></noscript>
     <div class="grid gap-6 sm:grid-cols-2">
@@ -347,7 +347,7 @@ const labels = Object.fromEntries(options.map((o) => [o.value, o.label]));
             { id: out.id ?? null, fullName: v.fullName, city: v.city, serviceLabel: labels[v.service] ?? v.service, description: v.description },
             M.wa as never,
           );
-          $<HTMLAnchorElement>('[data-success-wa]', root).href = whatsappUrl(msg);
+          $<HTMLAnchorElement>('[data-success-wa]', root).href = whatsappUrl(form.dataset['whatsapp'] ?? '', msg);
           $<HTMLElement>('[data-success-text]', root).textContent = M['successText']!.replace('{id}', String(out.id ?? '')).replace('{phone}', formatPhone(v.phone));
           form.classList.add('hidden');
           success.classList.remove('hidden');

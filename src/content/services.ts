@@ -1,6 +1,9 @@
 /**
- * Services: single source of truth for the public service pages and for the
- * `services` rows seeded in D1 (projects reference them by slug).
+ * Services: initial content of the D1 `services` rows (seeded once by
+ * scripts/migrate-legacy.ts; the administrator edits them afterwards) and the
+ * fallback when D1 is unreachable. The parts that are not editable in the
+ * admin stay here, keyed by `dbSlug`: types of systems shown, the extra list
+ * (common faults) and the WhatsApp message of each page.
  *
  * Rules (DECISIONS D1, D2, D4): no response times, no 7/7, no guarantees,
  * no certifications. Extra services (heat pump, energy audit, refrigeration)
@@ -16,16 +19,18 @@ export type L<T> = Record<Locale, T>;
 export type ServiceKey = 'installation' | 'maintenance' | 'repair' | 'residential' | 'commercial' | 'ventilation';
 export type SystemKey = 'mono' | 'multi' | 'ducted' | 'cassette' | 'console' | 'reversible' | 'cabinet' | 'vrf';
 
+export const SERVICE_ICONS = ['snowflake', 'wrench', 'shield-check', 'house', 'building', 'wind'] as const;
+export type ServiceIconName = (typeof SERVICE_ICONS)[number];
+
 export interface Service {
   key: ServiceKey;
   /** Canonical slug, stored in D1 `services.slug`. */
   dbSlug: string;
   slug: L<string>;
-  icon: 'snowflake' | 'wrench' | 'shield-check' | 'house' | 'building' | 'wind';
+  icon: ServiceIconName;
   title: L<string>;
   summary: L<string>;
   intro: L<string[]>;
-  includedTitle?: L<string>;
   included: L<string[]>;
   /** Optional second list (e.g. common symptoms for repairs). */
   extra?: { title: L<string>; items: L<string[]> };
@@ -478,10 +483,6 @@ export const SYSTEMS: Record<SystemKey, { name: L<string>; text: L<string> }> = 
     },
   },
 };
-
-export function serviceBySlug(locale: Locale, slug: string): Service | undefined {
-  return SERVICES.find((s) => s.slug[locale] === slug);
-}
 
 export function serviceByDbSlug(dbSlug: string | null | undefined): Service | undefined {
   return dbSlug ? SERVICES.find((s) => s.dbSlug === dbSlug) : undefined;

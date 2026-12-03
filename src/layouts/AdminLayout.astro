@@ -1,25 +1,37 @@
 ---
 /**
  * Administrator area shell (French, never indexed). Access is enforced by
- * src/middleware.ts before this renders. Phase 8 adds the other sections
- * (overview, services, FAQ, company information).
+ * src/middleware.ts before this renders.
  */
 import '@fontsource-variable/plus-jakarta-sans/wght.css';
 import '@/styles/global.css';
-import { ExternalLink, FileText, FolderKanban, LogOut, MessageSquareQuote } from '@lucide/astro';
+import { BuildingComplex, CircleQuestionMark, ExternalLink, FileText, FolderKanban, LayoutDashboard, LogOut, MessageSquareQuote, Wrench } from '@lucide/astro';
 import Wordmark from '@/components/brand/Wordmark.astro';
+import { getDb } from '@/lib/server/env';
 
+export type AdminSection = 'overview' | 'quotes' | 'projects' | 'services' | 'reviews' | 'faqs' | 'company';
 export interface Props {
   title: string;
-  section: 'projects' | 'reviews' | 'quotes';
+  section: AdminSection;
 }
 const { title, section } = Astro.props;
 const admin = Astro.locals.admin;
 const NAV = [
-  { key: 'projects', label: 'Réalisations', href: '/admin/projects', icon: FolderKanban },
+  { key: 'overview', label: 'Tableau de bord', href: '/admin', icon: LayoutDashboard },
   { key: 'quotes', label: 'Devis', href: '/admin/quotes', icon: FileText },
+  { key: 'projects', label: 'Réalisations', href: '/admin/projects', icon: FolderKanban },
+  { key: 'services', label: 'Services', href: '/admin/services', icon: Wrench },
   { key: 'reviews', label: 'Avis', href: '/admin/reviews', icon: MessageSquareQuote },
+  { key: 'faqs', label: 'FAQ', href: '/admin/faq', icon: CircleQuestionMark },
+  { key: 'company', label: 'Entreprise', href: '/admin/company', icon: BuildingComplex },
 ] as const;
+// Number of new quote requests, shown next to "Devis".
+let newQuotes = 0;
+try {
+  newQuotes = (await getDb().prepare("SELECT COUNT(*) AS n FROM quote_requests WHERE status = 'new'").first<{ n: number }>())?.n ?? 0;
+} catch (err) {
+  console.error('[admin] new quotes count failed', err);
+}
 // Cloudflare Access logout endpoint (ends the Access session on this domain).
 const logoutHref = '/cdn-cgi/access/logout';
 ---
@@ -36,29 +48,11 @@ const logoutHref = '/cdn-cgi/access/logout';
   <body class="min-h-dvh bg-mist-50 font-sans text-navy-900 antialiased">
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow-lift">Aller au contenu</a>
     <header class="sticky top-0 z-30 border-b border-mist-200 bg-white/95 backdrop-blur">
-      <div class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
-        <a href="/admin" class="flex shrink-0 items-center gap-3 text-[0.8rem]" aria-label="Administration O&H PRO CLIM">
-          <span class="sm:hidden"><Wordmark markOnly /></span>
-          <span class="hidden sm:block"><Wordmark /></span>
-          <span class="hidden rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700 ring-1 ring-brand-100 md:inline">Administration</span>
+      <div class="mx-auto flex max-w-6xl items-center gap-3 px-4 pt-3 sm:px-6">
+        <a href="/admin" class="flex shrink-0 items-center gap-3 text-[0.8rem]" aria-label="Administration O&H PRO CLIM, tableau de bord">
+          <Wordmark />
+          <span class="hidden rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700 ring-1 ring-brand-100 sm:inline">Administration</span>
         </a>
-        <nav aria-label="Administration" class="ms-1 flex min-w-0 items-center gap-1 sm:ms-2">
-          {
-            NAV.map(({ key, label, href, icon: Icon }) => (
-              <a
-                href={href}
-                aria-current={section === key ? 'page' : undefined}
-                class:list={[
-                  'inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition-colors',
-                  section === key ? 'bg-brand-50 text-brand-700' : 'text-mist-600 hover:bg-mist-100 hover:text-navy-900',
-                ]}
-              >
-                <Icon class="size-4 shrink-0" aria-hidden="true" />
-                <span class:list={[section !== key && 'max-sm:sr-only']}>{label}</span>
-              </a>
-            ))
-          }
-        </nav>
         <div class="ms-auto flex shrink-0 items-center gap-1">
           <a href="/fr/" target="_blank" rel="noopener" class="inline-flex shrink-0 items-center gap-2 rounded-xl px-2.5 py-2 text-sm font-semibold text-mist-600 hover:bg-mist-100 hover:text-navy-900 sm:px-3">
             <ExternalLink class="size-5 shrink-0 sm:size-4" aria-hidden="true" /><span class="hidden sm:inline">Voir le site</span><span class="sr-only sm:hidden">Voir le site</span>
@@ -68,6 +62,33 @@ const logoutHref = '/cdn-cgi/access/logout';
           </a>
         </div>
       </div>
+      <nav aria-label="Administration" class="mx-auto max-w-6xl">
+        <ul class="flex gap-1 overflow-x-auto px-3 py-2 [scrollbar-width:none] sm:px-5 [&::-webkit-scrollbar]:hidden" data-admin-nav>
+          {
+            NAV.map(({ key, label, href, icon: Icon }) => (
+              <li class="shrink-0">
+                <a
+                  href={href}
+                  aria-current={section === key ? 'page' : undefined}
+                  class:list={[
+                    'inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold whitespace-nowrap transition-colors',
+                    section === key ? 'bg-brand-50 text-brand-700' : 'text-mist-600 hover:bg-mist-100 hover:text-navy-900',
+                  ]}
+                >
+                  <Icon class="size-4 shrink-0" aria-hidden="true" />
+                  {label}
+                  {key === 'quotes' && newQuotes > 0 && (
+                    <span class="rounded-full bg-brand-600 px-1.5 py-0.5 text-[0.7rem] leading-none font-bold text-white">
+                      {newQuotes}
+                      <span class="sr-only"> {newQuotes > 1 ? 'nouvelles demandes' : 'nouvelle demande'}</span>
+                    </span>
+                  )}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
       {
         admin?.dev && (
           <p class="border-t border-amber-200 bg-amber-50 px-4 py-1.5 text-center text-xs font-medium text-amber-900">
@@ -80,5 +101,8 @@ const logoutHref = '/cdn-cgi/access/logout';
       <slot />
     </main>
     {admin && !admin.dev && <p class="pb-8 text-center text-xs text-mist-500">Connecté : {admin.email}</p>}
+    <script is:inline>
+      document.querySelector('[data-admin-nav] [aria-current=page]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    </script>
   </body>
 </html>

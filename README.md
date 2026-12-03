@@ -17,7 +17,7 @@ Rebuild of https://www.ohproclim.com on a zero-subscription stack:
 npm install
 cp .dev.vars.example .dev.vars     # local test secrets only
 npm run db:migrate:local           # create the local D1 database
-npm run migrate:legacy -- --local  # load the old site's projects/photos/review locally
+npm run migrate:legacy -- --local  # load the old site's projects/photos/review, services and FAQ locally
 npm run preview                    # http://localhost:8787/fr/
 ```
 
@@ -40,7 +40,7 @@ Cloudflare Access; see `docs/phase-5/PHASE_5_REPORT.md` → "Activating Cloudfla
 | `npm test` | Unit tests (Vitest): schema, admin projects, reviews (validation, Turnstile, rate limits, duplicates), Access token checks, image validation, i18n |
 | `npm run db:migrate:local` | Apply `migrations/*.sql` to the local D1 |
 | `npm run db:migrate:remote` | Apply migrations to the **production** D1 (Phase 14 only) |
-| `npm run migrate:legacy` | Convert the legacy photos to WebP and build `.migration/seed.sql`; `-- --local` also loads them into the local D1/R2. `-- --remote --confirm-remote` is for Phase 14, with owner approval |
+| `npm run migrate:legacy` | Convert the legacy photos to WebP and build `.migration/seed.sql` (projects, photos, review, services with their texts, FAQ); `-- --local` also loads them into the local D1/R2. Services and FAQ are seeded once only: after that the admin owns them and re-running never overwrites or re-creates them. `-- --remote --confirm-remote` is for Phase 14, with owner approval |
 | `npm run cf-typegen` | Regenerate `worker-configuration.d.ts` after editing `wrangler.jsonc` |
 | `npm run deploy` | Build + deploy (**do not run before Phase 14 approval**) |
 

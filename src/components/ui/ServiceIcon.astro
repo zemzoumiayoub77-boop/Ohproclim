@@ -1,9 +1,9 @@
 ---
 import { Snowflake, Wrench, ShieldCheck, House, Building, Wind } from '@lucide/astro';
-import type { Service } from '@/content/services';
+import type { ServiceIconName } from '@/content/services';
 
 export interface Props {
-  name: Service['icon'];
+  name: ServiceIconName;
   class?: string;
 }
 const ICONS = { snowflake: Snowflake, wrench: Wrench, 'shield-check': ShieldCheck, house: House, building: Building, wind: Wind } as const;

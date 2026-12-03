@@ -28,12 +28,12 @@ export function idParam(ctx: APIContext, name: string): number {
 
 const MAX_JSON_BYTES = 32 * 1024;
 
-/** JSON body with a size limit. */
-export async function readJson(request: Request): Promise<unknown> {
+/** JSON body with a size limit (bytes). */
+export async function readJson(request: Request, maxBytes = MAX_JSON_BYTES): Promise<unknown> {
   const declared = Number(request.headers.get('content-length') ?? '0');
-  if (declared > MAX_JSON_BYTES) throw new AdminError(413, 'Données trop volumineuses.');
+  if (declared > maxBytes) throw new AdminError(413, 'Données trop volumineuses.');
   const text = await request.text();
-  if (text.length > MAX_JSON_BYTES) throw new AdminError(413, 'Données trop volumineuses.');
+  if (new TextEncoder().encode(text).length > maxBytes) throw new AdminError(413, 'Données trop volumineuses.');
   try {
     return JSON.parse(text) as unknown;
   } catch {

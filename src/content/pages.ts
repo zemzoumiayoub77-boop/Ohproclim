@@ -166,6 +166,8 @@ const fr = {
     phoneTitle: 'Téléphone',
     emailTitle: 'E-mail',
     socialTitle: 'Réseaux sociaux',
+    addressTitle: 'Adresse',
+    hoursTitle: 'Horaires',
     prepareTitle: 'Pour préparer votre devis',
     quote: {
       eyebrow: 'Demande de devis',
@@ -406,6 +408,8 @@ const ar: Copy = {
     phoneTitle: 'الهاتف',
     emailTitle: 'البريد الإلكتروني',
     socialTitle: 'شبكات التواصل',
+    addressTitle: 'العنوان',
+    hoursTitle: 'أوقات العمل',
     prepareTitle: 'لتحضير عرض السعر',
     quote: {
       eyebrow: 'طلب عرض سعر',
@@ -644,6 +648,8 @@ const en: Copy = {
     phoneTitle: 'Phone',
     emailTitle: 'Email',
     socialTitle: 'Social media',
+    addressTitle: 'Address',
+    hoursTitle: 'Opening hours',
     prepareTitle: 'To prepare your quote',
     quote: {
       eyebrow: 'Quote request',

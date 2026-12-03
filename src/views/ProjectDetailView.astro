@@ -5,7 +5,7 @@ import PageHero from '@/components/sections/PageHero.astro';
 import CtaBand from '@/components/sections/CtaBand.astro';
 import { path, routeAlternates, type Locale } from '@/i18n/config';
 import { getCopy } from '@/content/pages';
-import { serviceByDbSlug } from '@/content/services';
+import { findServiceByDbSlug, getSite } from '@/lib/server/site';
 import type { ProjectDetail } from '@/lib/server/repo';
 
 export interface Props {
@@ -15,7 +15,7 @@ export interface Props {
 const { locale, project: p } = Astro.props;
 const copy = getCopy(locale);
 const C = copy.projects;
-const service = serviceByDbSlug(p.serviceSlug);
+const service = findServiceByDbSlug(await getSite(Astro.locals), p.serviceSlug);
 const alternates = routeAlternates('projects', () => [p.slug]);
 const total = p.images.length;
 ---

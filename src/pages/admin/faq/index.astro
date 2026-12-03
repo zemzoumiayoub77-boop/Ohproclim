@@ -1,0 +1,14 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import FaqAdmin from '@/components/admin/FaqAdmin';
+import { listAdminFaqs } from '@/lib/server/admin-content';
+import { getDb } from '@/lib/server/env';
+
+export const prerender = false;
+
+const faqs = await listAdminFaqs(getDb());
+---
+
+<AdminLayout title="Questions fréquentes" section="faqs">
+  <FaqAdmin client:load initial={faqs} />
+</AdminLayout>

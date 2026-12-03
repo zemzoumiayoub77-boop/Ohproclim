@@ -1,13 +1,14 @@
 ---
 // Generated route wrapper (ar). The page itself lives in src/views/.
 import ServiceDetailView from '@/views/ServiceDetailView.astro';
-import { SERVICES, type Service } from '@/content/services';
+import NotFoundView from '@/views/NotFoundView.astro';
+import { findService, getSite } from '@/lib/server/site';
 
-export function getStaticPaths() {
-  return SERVICES.map((service) => ({ params: { slug: service.slug.ar }, props: { service } }));
-}
+export const prerender = false; // edited in the admin (D1)
 
-const { service } = Astro.props as { service: Service };
+const slug = Astro.params.slug ?? '';
+const service = /^[a-z0-9-]{2,80}$/.test(slug) ? findService(await getSite(Astro.locals), 'ar', slug) : undefined;
+if (!service) Astro.response.status = 404;
 ---
 
-<ServiceDetailView locale="ar" service={service} />
+{service ? <ServiceDetailView locale="ar" service={service} /> : <NotFoundView locale="ar" />}

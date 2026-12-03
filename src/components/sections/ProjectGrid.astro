@@ -1,7 +1,7 @@
 ---
 import ProjectCard from '@/components/cards/ProjectCard.astro';
 import { path, type Locale } from '@/i18n/config';
-import { serviceByDbSlug } from '@/content/services';
+import { findServiceByDbSlug, getSite } from '@/lib/server/site';
 import type { ProjectSummary } from '@/lib/server/repo';
 
 export interface Props {
@@ -11,6 +11,7 @@ export interface Props {
   eagerFirst?: boolean;
 }
 const { locale, projects, headingLevel = 'h3', eagerFirst = false } = Astro.props;
+const site = await getSite(Astro.locals);
 ---
 
 <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
@@ -19,7 +20,7 @@ const { locale, projects, headingLevel = 'h3', eagerFirst = false } = Astro.prop
       <ProjectCard
         title={p.title}
         city={p.city}
-        category={serviceByDbSlug(p.serviceSlug)?.title[locale]}
+        category={findServiceByDbSlug(site, p.serviceSlug)?.title[locale]}
         year={p.year}
         href={path(locale, 'projects', p.slug)}
         image={p.cover}
