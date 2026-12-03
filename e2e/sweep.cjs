@@ -11,7 +11,8 @@
  * the phone menu opens and closes, and the keyboard alone can be used
  * (skip link, visible focus).
  */
-const { chromium } = require('playwright');
+const { BROWSER } = require('./env.cjs');
+const engine = require('playwright')[BROWSER];
 const { B, shots, FAKE_TURNSTILE } = require('./env.cjs');
 const SHOTS = shots('sweep');
 
@@ -37,14 +38,15 @@ const LANG = (path) => path.split('/')[1];
   const phones = new Set(company.phones.map((p) => p.replace(/\D/g, '')));
   const whatsapp = company.whatsapp.replace(/\D/g, '');
 
-  const browser = await chromium.launch();
+  const browser = await engine.launch();
   const links = new Map(); // url -> first page that links to it
   const external = new Set();
   const contacts = new Set();
   const switchers = [];
 
   for (const vp of VIEWPORTS) {
-    const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, isMobile: !!vp.isMobile, hasTouch: !!vp.hasTouch });
+    // Firefox has no phone emulation: the screen size alone is used there.
+    const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, ...(BROWSER === 'firefox' ? {} : { isMobile: !!vp.isMobile, hasTouch: !!vp.hasTouch }) });
     await ctx.route('**/*', (r) => {
       const u = new URL(r.request().url());
       if (u.origin === B) return r.continue();
@@ -119,7 +121,8 @@ const LANG = (path) => path.split('/')[1];
         ok((await toggle.getAttribute('aria-expanded')) === 'false', `phone ${lang}: Escape closes the menu`);
       }
     }
-    if (vp.name === 'desktop') {
+    // Safari only moves between links with Tab when the user turns it on: keyboard checks run in Chromium and Firefox.
+    if (vp.name === 'desktop' && BROWSER !== 'webkit') {
       // Keyboard: the first Tab shows "skip to content", and every element reached with Tab shows where the focus is.
       for (const path of ['/fr/contact/', '/ar/', '/en/reviews/']) {
         await page.goto(B + path);

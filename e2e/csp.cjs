@@ -5,10 +5,11 @@
  * image or connection, and no other error or warning.
  */
 const { B, FAKE_TURNSTILE } = require('./env.cjs');
-const { chromium } = require('playwright');
+const { BROWSER } = require('./env.cjs');
+const engine = require('playwright')[BROWSER];
 
 (async () => {
-  const b = await chromium.launch();
+  const b = await engine.launch();
   const ctx = await b.newContext();
   // Cloudflare Turnstile cannot load in tests: a local stand-in is served at its address.
   await ctx.route('https://challenges.cloudflare.com/**', (r) => r.fulfill({ contentType: 'text/javascript', body: FAKE_TURNSTILE }));

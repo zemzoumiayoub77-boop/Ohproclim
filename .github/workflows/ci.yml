@@ -44,6 +44,10 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      # Same pages in Safari's engine (iPhone) and Firefox: layout, right-to-left, links, CSP.
+      - run: npx playwright install --with-deps webkit firefox
+      - run: E2E_BROWSER=webkit npm run test:e2e -- --no-build sweep csp
+      - run: E2E_BROWSER=firefox npm run test:e2e -- --no-build sweep csp
       - name: Keep logs and screenshots of a failed run
         if: failure()
         uses: actions/upload-artifact@v4

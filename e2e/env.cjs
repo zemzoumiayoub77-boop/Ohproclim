@@ -7,6 +7,8 @@ const os = require('node:os');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
+/** chromium (default), firefox or webkit (Safari's engine): E2E_BROWSER. */
+const BROWSER = process.env.E2E_BROWSER || 'chromium';
 const B = process.env.E2E_BASE || 'http://localhost:8787';
 const IN = (process.env.E2E_INPUTS || path.join(root, '.e2e', 'inputs')) + '/';
 const TMP = (process.env.E2E_TMP || fs.mkdtempSync(path.join(os.tmpdir(), 'ohproclim-e2e-'))) + '/';
@@ -23,4 +25,4 @@ const turnstileStub = (ctxOrPage) => ctxOrPage.route('https://challenges.cloudfl
 const LOCAL = process.env.E2E_PERSIST ? `--local --persist-to "${process.env.E2E_PERSIST}"` : '--local';
 const sharp = () => require(require.resolve('sharp', { paths: [root] }));
 
-module.exports = { LOCAL, FAKE_TURNSTILE, B, IN, TMP, shots, turnstileStub, sharp, root };
+module.exports = { BROWSER, LOCAL, FAKE_TURNSTILE, B, IN, TMP, shots, turnstileStub, sharp, root };
