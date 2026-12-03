@@ -334,14 +334,17 @@ async function main(): Promise<void> {
   if (!target) return;
 
   const flag = `--${target}`;
+  // Tests: --persist-to <dir> puts the local D1/R2 data in another folder (fresh, throw-away copy).
+  const argv = process.argv.slice(2);
+  const persist = target === 'local' && argv.includes('--persist-to') ? ['--persist-to', argv[argv.indexOf('--persist-to') + 1]!] : [];
   console.log(`Applying migrations (${target})…`);
-  wrangler(['d1', 'migrations', 'apply', 'DB', flag]);
+  wrangler(['d1', 'migrations', 'apply', 'DB', flag, ...persist]);
   console.log(`Seeding D1 (${target})…`);
-  wrangler(['d1', 'execute', 'DB', flag, '--file', seedFile, '--yes']);
+  wrangler(['d1', 'execute', 'DB', flag, ...persist, '--file', seedFile, '--yes']);
   for (const bucket of BUCKETS) {
     console.log(`Uploading ${media.length} objects to R2 ${bucket.name} (${target})…`);
     for (const m of media) {
-      wrangler(['r2', 'object', 'put', `${bucket.name}/${m.key}`, '--file', m.file, '--content-type', 'image/webp', '--cache-control', bucket.cache, flag]);
+      wrangler(['r2', 'object', 'put', `${bucket.name}/${m.key}`, '--file', m.file, '--content-type', 'image/webp', '--cache-control', bucket.cache, flag, ...persist]);
     }
   }
   console.log('Done.');

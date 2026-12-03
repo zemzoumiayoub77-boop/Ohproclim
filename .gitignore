@@ -18,3 +18,6 @@ backups/d1/
 backups/r2/
 # build-time images (scripts/build-images.mjs)
 public/_img/
+
+# Browser test output (npm run test:e2e)
+.e2e/

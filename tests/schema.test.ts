@@ -191,3 +191,41 @@ describe('company_settings', () => {
     expect(() => db.prepare("INSERT INTO company_settings (key, value) VALUES ('Bad-Key', '1')").run()).toThrow(/CHECK/);
   });
 });
+
+describe('migrations', () => {
+  const files = readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith('.sql')).sort();
+  const schemaOf = (d: DatabaseSync) =>
+    (d.prepare("SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name").all() as { sql: string | null }[]).map((r) => ({ ...r, sql: r.sql?.replace(/\s+/g, ' ') }));
+
+  it('are numbered in order, without gaps or duplicates', () => {
+    expect(files.map((f) => f.slice(0, 4))).toEqual(files.map((_, i) => String(i + 1).padStart(4, '0')));
+  });
+
+  it('upgrade a database that already holds data, one at a time, without losing anything', () => {
+    // As production will be upgraded: each migration applied later, on top of real data.
+    const d = new DatabaseSync(':memory:');
+    d.exec('PRAGMA foreign_keys = ON;');
+    d.exec(readFileSync(join(MIGRATIONS_DIR, files[0]!), 'utf8'));
+    d.exec(`
+      INSERT INTO services (slug, category, title_fr, status) VALUES ('installation-climatisation', 'installation', 'Installation', 'published');
+      INSERT INTO projects (slug, title_fr, city, status, service_id) VALUES ('hotel-rabat', 'Hôtel, Rabat', 'Rabat', 'published', 1);
+      INSERT INTO project_images (project_id, r2_key, mime, width, height, bytes) VALUES (1, 'projects/hotel-rabat/01.webp', 'image/webp', 1600, 1200, 1000);
+      UPDATE projects SET cover_image_id = 1 WHERE id = 1;
+      INSERT INTO testimonials (name, rating, body, content_hash) VALUES ('Ghita', 5, 'Très bon travail, équipe sérieuse.', 'h1');
+      INSERT INTO quote_requests (full_name, phone, city, service_label, description, ip_hash) VALUES ('Amine', '+212600000000', 'Rabat', 'X', 'Description assez longue', 'h');
+    `);
+    const before = ['services', 'projects', 'project_images', 'testimonials', 'quote_requests'].map((t) => d.prepare(`SELECT * FROM ${t}`).all());
+    for (const f of files.slice(1)) d.exec(readFileSync(join(MIGRATIONS_DIR, f), 'utf8'));
+
+    // Same schema as a database created from scratch…
+    expect(schemaOf(d)).toEqual(schemaOf(freshDb()));
+    // …and every row kept (new columns get their default values).
+    const after = ['services', 'projects', 'project_images', 'testimonials', 'quote_requests'].map((t) => d.prepare(`SELECT * FROM ${t}`).all() as Record<string, unknown>[]);
+    before.forEach((rows, i) => {
+      expect(after[i]).toHaveLength(rows.length);
+      rows.forEach((row, j) => expect(after[i]![j]).toMatchObject(row as Record<string, unknown>));
+    });
+    expect(d.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+    expect((d.prepare('PRAGMA integrity_check').get() as { integrity_check: string }).integrity_check).toBe('ok');
+  });
+});

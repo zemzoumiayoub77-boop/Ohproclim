@@ -27,7 +27,8 @@
     "backup:photos": "node scripts/backup-photos.mjs",
     "restore:db": "node scripts/restore-db.mjs",
     "restore:photos": "node scripts/restore-photos.mjs",
-    "migrate:legacy": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/migrate-legacy.ts"
+    "migrate:legacy": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/migrate-legacy.ts",
+    "test:e2e": "node scripts/e2e.mjs"
   },
   "dependencies": {
     "@astrojs/cloudflare": "14.4.10",
@@ -48,6 +49,7 @@
     "@types/node": "^22.20.7",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "playwright": "^1.63.0",
     "sharp": "0.35.6",
     "typescript": "^6.0.0",
     "vitest": "5.1.2",

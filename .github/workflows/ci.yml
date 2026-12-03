@@ -28,3 +28,26 @@ jobs:
         run: npm run check:bundle
       - name: Apply D1 migrations to a throw-away local database
         run: npx wrangler d1 migrations apply DB --local
+
+  # Browser tests on a fresh, throw-away copy of the site (docs/TESTING.md).
+  # Local only: two `wrangler dev` servers on this machine, no Cloudflare account.
+  e2e:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.23
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: Keep logs and screenshots of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results
+          path: .e2e/
+          retention-days: 7
