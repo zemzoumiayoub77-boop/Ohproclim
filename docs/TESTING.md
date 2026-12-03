@@ -1,0 +1,101 @@
+# Testing
+
+There are three levels of tests:
+- **unit tests** (fast, no browser);
+- **browser tests** on a throw-away copy of the whole site;
+- **manual checks** that need a real Cloudflare account or a real phone.
+
+The first two run on every push (GitHub Actions, `.github/workflows/ci.yml`). The repository is public, so the CI minutes are free.
+
+## How to run
+
+```bash
+npm run check          # type checks (Astro + tests)
+npm test               # unit tests (Vitest), ~10 s
+npm run test:e2e       # build + every browser suite, ~4 min
+npm run test:e2e -- --no-build sweep spam    # only some suites, reuse dist/
+E2E_BROWSER=webkit npm run test:e2e -- --no-build sweep csp   # Safari's engine (or firefox)
+```
+
+**What `npm run test:e2e` (`scripts/e2e.mjs`) does:**
+1. Builds the site.
+2. Creates an **empty** database and storage in a temporary folder.
+3. Loads the migrated content into it: migrations, 10 projects, 13 photos, services, FAQ, 1 review.
+
+Your own local data (`.wrangler/`) is never touched, and the temporary folder is deleted at the end (`--keep` keeps it).
+
+**It then starts two local servers on that copy:**
+
+| Server | Port | Admin | Turnstile (anti-robot) |
+|---|---|---|---|
+| open | 8799 | Reachable without Cloudflare Access (localhost development sign-in): tests what the director does | Cloudflare's "always passes" test key |
+| locked | 8798 | Configured like production: Access required | Cloudflare's "always fails" test key: the forms behave as for a robot |
+
+Logs and screenshots go to `.e2e/` (ignored by Git). When a CI run fails, they are attached to it as `e2e-results`.
+
+**Requirements:**
+- Node 22.23+;
+- `npm ci`;
+- once, `npx playwright install chromium` (plus `webkit firefox` for the other browsers).
+
+No Cloudflare account or Internet access is needed: Turnstile is replaced by a local stand-in, and any other outside request fails the sweep.
+
+## Test matrix
+
+### Unit tests (`tests/`, 190)
+
+| Area | File |
+|---|---|
+| Database schema: constraints, triggers, foreign keys | `schema.test.ts` |
+| Migrations: in order; a database **with data** upgraded one migration at a time ends identical to a fresh one, nothing lost | `schema.test.ts` |
+| Legacy migration seed, idempotent re-runs | `seed.test.ts`, `scripts.test.ts` |
+| Admin: projects, services, FAQ, company details | `admin-projects.test.ts`, `admin-content.test.ts`, `project-input.test.ts` |
+| Photos: type sniffing, sizes, private/public copies, storage check and repair | `image-sniff.test.ts`, `media.test.ts`, `media-store.test.ts` |
+| Reviews and quotes: validation, Turnstile, rate limits, duplicates, honeypot | `reviews.test.ts`, `quotes.test.ts` |
+| Admin sign-in: Access token checks, dev bypass limited to localhost | `access.test.ts` |
+| Security: headers, CSP, SQL audit (no value ever put into SQL text), admin log | `security.test.ts` |
+| SEO: sitemap, robots, redirects, structured data | `seo.test.ts` |
+| Languages: every text in FR/AR/EN, no unverified business claims | `i18n.test.ts`, `claims.test.ts` |
+| Backups and restore | `backup.test.ts` |
+
+### Browser suites (`e2e/`, `npm run test:e2e`)
+
+| Suite | What it proves |
+|---|---|
+| `seo` | Every sitemap page in the 3 languages: status, title, description (unique), canonical, hreflang, one h1, image alt text, structured data. Old-site redirects. ~1,550 checks |
+| `sweep` | 72 pages × phone (360 px), tablet (768 px; one page in three) and desktop (1366 px), ~2,600 checks. Status; `lang`/`dir` (Arabic right-to-left); no horizontal scrolling; no browser error; no outside request; images with alt; named links and buttons; labelled form fields. Every internal link and image answers. **Every WhatsApp, phone and e-mail link uses the company details saved in the admin.** The language switcher points at the same page in each language. Phone menu opens, stays on screen, closes with Escape. Keyboard: skip link, visible focus. Translated 404 pages |
+| `csp` | 8 admin screens and 7 public pages under the strict Content-Security-Policy: every interactive part starts, no blocked resource, no error or warning |
+| `projects` | Director creates a project; validation; upload: wrong file refused, too-small photo refused, phone photo rotated + resized + GPS removed, progress bar; cover and order; edit; draft not public; publish → public in 3 languages without rebuild; delete a photo (confirmation); unpublish; delete the project → every stored file deleted |
+| `media` | Draft photos private, published photos public, unpublish removes public copies, a leaked draft photo is detected and repaired, delete removes everything, private route refuses path tricks |
+| `reviews` | Review form in FR and AR: validation, publication at once, text shown as text (no HTML), duplicate refused, rate limit, hide/show/delete in the admin |
+| `quotes` | Quote form: validation and focus, photo compression, confirmation with number, **WhatsApp message prefilled with the request** (FR/AR), service preselected from a service page, admin: private photo, reply on WhatsApp, call link, status, delete |
+| `admin` | Menu, dashboard, company details (every WhatsApp link follows the change), services and FAQ (create, publish, order, hide, delete, all visible on the site at once), phone layouts |
+| `backup` | "Sauvegardes" card, download, weekly backup (scheduled run), stored backups, admin log |
+| `security-open` | Admin changes from another site, without Origin, as forms or plain text are refused. Oversized bodies, non-numeric and SQL-like ids are refused. Security headers on every page type |
+| `security-locked` | **Every admin page and admin API (all methods) refuses a visitor without a valid Cloudflare Access sign-in**, plus forged tokens. ~730 checks |
+| `spam` | Robot-style requests to the review and quote forms: other site / no Origin, honeypot, links, oversized, malformed, unknown service, failed Turnstile, missing token, rate limit. **Nothing is stored or shown** |
+| `bundle` | No secret, secret name or server code in the browser files or the rendered pages |
+
+On CI, `sweep` and `csp` also run in **WebKit** (Safari, iPhone) and **Firefox**. The keyboard checks run in Chromium and Firefox only: Safari only moves between links with Tab when the user turns that on.
+
+### Checks done by hand in Phase 13 (`docs/phase-13/PHASE_13_REPORT.md`)
+
+- Lighthouse (mobile) on 10 pages in the 3 languages.
+- `npm run check:prod`: refuses to deploy until the Phase 14 settings exist.
+- A deliberate-fault test: the sweep must fail when a page is broken on purpose.
+
+### Not testable before Phase 14 (no Cloudflare account yet)
+
+These are on the Phase 14 checklist:
+- the real Cloudflare Access login (e-mail code);
+- the real Turnstile widget;
+- the real R2 public domain;
+- the weekly backup in production (`docs/BACKUP_AND_RECOVERY.md` §B9);
+- HTTPS and the custom domain;
+- a check on a real phone (Android and iPhone) after deployment.
+
+## Adding a test
+
+- **A new page:** it appears in the sitemap and is swept automatically.
+- **A new admin action:** add it to the relevant suite in `e2e/`. Every admin route is already covered by `security-locked`, which walks `src/pages`.
+- **A new table:** see `docs/BACKUP_AND_RECOVERY.md` §B8. A test fails until it is added to the backup.

@@ -23,7 +23,7 @@
  */
 import { execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { createWriteStream, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { createWriteStream, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -144,14 +144,18 @@ try {
       p.stdout.pipe(f);
       p.stderr.pipe(f);
       p.on('close', (c) => {
-        f.end();
         s.last = last;
-        resolve(c);
+        f.end(() => resolve(c));
       });
     });
     const secs = ((Date.now() - t0) / 1000).toFixed(0);
     results.push({ name: s.name, ok: code === 0, secs });
     process.stdout.write(`${code === 0 ? '✓ passed' : '✗ FAILED'} (${secs} s)  ${code === 0 ? s.last.slice(0, 90) : `see .e2e/logs/${s.name}.log`}`);
+    if (code !== 0) {
+      // The end of the log usually says why.
+      const lines = readFileSync(log, 'utf8').trim().split('\n');
+      process.stdout.write('\n' + lines.slice(-15).map((l) => `      │ ${l.slice(0, 220)}`).join('\n'));
+    }
   }
 } catch (err) {
   console.error(`\n✗ ${err.message}`);

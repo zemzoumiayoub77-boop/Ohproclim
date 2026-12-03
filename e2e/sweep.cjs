@@ -116,6 +116,7 @@ const LANG = (path) => path.split('/')[1];
         ok(visibleLinks >= 6, `phone ${lang}: menu shows the pages (${visibleLinks} links)`);
         const box = await page.locator(`#${id}`).boundingBox();
         ok(box && box.x >= 0 && box.x + box.width <= vp.width + 1, `phone ${lang}: menu inside the screen`);
+        await page.waitForTimeout(400); // header fades to white (300 ms)
         await page.screenshot({ path: `${SHOTS}${lang}-phone-menu.png` });
         await page.keyboard.press('Escape');
         ok((await toggle.getAttribute('aria-expanded')) === 'false', `phone ${lang}: Escape closes the menu`);
