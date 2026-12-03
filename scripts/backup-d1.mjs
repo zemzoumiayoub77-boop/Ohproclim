@@ -13,7 +13,7 @@
  * (so triggers do not fire while restoring).
  *
  * Files go to backups/d1/ (ignored by Git: they contain customer data, keep
- * them private). Restore instructions: docs/SECURITY.md.
+ * them private). Restore instructions: docs/BACKUP_AND_RECOVERY.md.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

@@ -32,6 +32,7 @@ const RULES: [method: string, pattern: RegExp, label: string][] = [
   ['DELETE', /^\/api\/admin\/quotes\/\d+$/, 'Demande de devis supprimée'],
   ['PUT', /^\/api\/admin\/company$/, 'Informations de l’entreprise modifiées'],
   ['POST', /^\/api\/admin\/storage\/repair$/, 'Stockage des photos vérifié et réparé'],
+  ['POST', /^\/api\/admin\/backups\/download$/, 'Sauvegarde téléchargée'],
 ];
 
 /** Readable label for an admin change, with the item number when there is one. */

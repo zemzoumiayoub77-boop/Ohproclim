@@ -2,7 +2,7 @@
  * Cloudflare Workers configuration: O&H PRO CLIM v2.
  * Docs: https://developers.cloudflare.com/workers/wrangler/configuration/
  *
- * `main` and the ASSETS binding are supplied by @astrojs/cloudflare.
+ * The ASSETS binding is supplied by @astrojs/cloudflare; `main` is src/worker.ts.
  * Nothing here is deployed until Phase 14 (owner approval required).
  */
 {
@@ -12,6 +12,13 @@
   "compatibility_flags": ["nodejs_compat"],
 
   "observability": { "enabled": true },
+
+  // Our own entry point: the Astro site plus the weekly database backup
+  // (src/worker.ts). Every Sunday at 02:17 UTC (03:17 in Morocco) a copy of
+  // the database is stored in the private bucket; the 12 latest are kept.
+  // Cron Triggers are free (Workers Free plan: 5 per account).
+  "main": "./src/worker.ts",
+  "triggers": { "crons": ["17 2 * * 0"] },
 
   // Security (Phase 9): no public *.workers.dev address and no preview URLs.
   // The site is only reachable on its own domain, where Cloudflare Access

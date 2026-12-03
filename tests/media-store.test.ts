@@ -6,41 +6,9 @@ import { describe, expect, it } from 'vitest';
 import { addProjectImage, createProject, deleteProject, nextImageKey, projectImageKeys, setProjectStatus } from '@/lib/server/admin-projects';
 import { cardKey } from '@/lib/media';
 import { parseProjectInput, type ProjectInput } from '@/lib/admin/project-input';
-import { inspectStorage, MissingPhotoError, ORPHAN_MIN_AGE_MS, PUBLIC_CACHE, publishImages, removeImages, repairStorage, storeImage, unpublishImages, type Bucket, type Buckets } from '@/lib/server/media-store';
+import { inspectStorage, MissingPhotoError, ORPHAN_MIN_AGE_MS, PUBLIC_CACHE, publishImages, removeImages, repairStorage, storeImage, unpublishImages, type Buckets } from '@/lib/server/media-store';
 import { testDb } from './helpers/d1-sqlite';
-
-/** In-memory R2 bucket. */
-class MemBucket implements Bucket {
-  readonly files = new Map<string, { bytes: Uint8Array<ArrayBuffer>; contentType?: string; cacheControl?: string; uploaded: Date }>();
-  now = Date.now();
-  async get(key: string) {
-    const f = this.files.get(key);
-    if (!f) return null;
-    return {
-      body: new Blob([f.bytes]).stream(),
-      arrayBuffer: async () => f.bytes.slice().buffer,
-      httpMetadata: f.contentType ? { contentType: f.contentType } : {},
-      size: f.bytes.byteLength,
-    };
-  }
-  async put(key: string, value: ArrayBuffer | ArrayBufferView | ReadableStream, options?: { httpMetadata?: { contentType?: string; cacheControl?: string } }) {
-    let bytes: Uint8Array<ArrayBuffer>;
-    if (value instanceof ArrayBuffer) bytes = new Uint8Array(value);
-    else {
-      const view = value as ArrayBufferView;
-      bytes = new Uint8Array(view.byteLength);
-      bytes.set(new Uint8Array(view.buffer, view.byteOffset, view.byteLength));
-    }
-    this.files.set(key, { bytes, ...options?.httpMetadata, uploaded: new Date(this.now) });
-  }
-  async delete(keys: string | string[]) {
-    for (const k of Array.isArray(keys) ? keys : [keys]) this.files.delete(k);
-  }
-  async list(o: { prefix?: string } = {}) {
-    const objects = [...this.files].filter(([k]) => k.startsWith(o.prefix ?? '')).map(([key, f]) => ({ key, size: f.bytes.byteLength, uploaded: f.uploaded }));
-    return { objects, truncated: false };
-  }
-}
+import { MemBucket } from './helpers/mem-bucket';
 
 const OLD = Date.now() - ORPHAN_MIN_AGE_MS - 60_000;
 

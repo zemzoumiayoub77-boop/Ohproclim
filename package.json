@@ -24,6 +24,9 @@
     "check:images": "node scripts/build-images.mjs --check",
     "check:prod": "node scripts/check-production.mjs",
     "backup": "node scripts/backup-d1.mjs",
+    "backup:photos": "node scripts/backup-photos.mjs",
+    "restore:db": "node scripts/restore-db.mjs",
+    "restore:photos": "node scripts/restore-photos.mjs",
     "migrate:legacy": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/migrate-legacy.ts"
   },
   "dependencies": {

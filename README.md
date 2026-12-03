@@ -45,7 +45,10 @@ Cloudflare Access; see `docs/phase-5/PHASE_5_REPORT.md` → "Activating Cloudfla
 | `npm run check:images` | Fails if `src/assets/images.json` no longer matches the photo settings in `scripts/build-images.mjs` (re-run the script and commit the file) |
 | `npm run check:bundle` | After a build: no secret or server code in the browser files (`-- --pages http://localhost:8787` also scans live pages) |
 | `npm run check:prod` | Production readiness check (Access, Turnstile key, D1 id, no dev bypass, no workers.dev); fails until Phase 14 settings are filled |
-| `npm run backup` | Full D1 backup to `backups/d1/` (git-ignored), checked by a test restore; `-- --local` for the local database. See `docs/SECURITY.md` |
+| `npm run backup` | Full D1 backup (SQL) to `backups/d1/` (git-ignored), checked by a test restore; `-- --local` for the local database |
+| `npm run backup:photos` | Copy every project photo to `backups/r2/` (git-ignored, incremental); `-- --local` for local storage |
+| `npm run restore:db -- <file.json> --local\|--remote --confirm-remote` | Restore a backup from the dashboard (or a weekly one) into an **empty** database |
+| `npm run restore:photos -- --local\|--remote --confirm-remote` | Put the saved photos back into the private bucket, then "Réparer" in the dashboard. All backup and restore steps: `docs/BACKUP_AND_RECOVERY.md` |
 | `node scripts/security-smoke.mjs locked\|open <url>` | Live security check against a running server (Access refused for every admin route, CSRF, headers) |
 | `npm run deploy` | Runs `check:prod`, type checks and tests, then builds and deploys (**do not run before Phase 14 approval**) |
 
@@ -68,14 +71,17 @@ src/
   styles/global.css     Tailwind entry + design tokens
   assets/images.json    Sizes of the build-time photos (generated, committed); files go to public/_img/ (not committed)
   lib/seo.ts            Sitemap, robots.txt, old-site redirects, structured data (JSON-LD)
+  lib/server/backup.ts  Database snapshots (weekly automatic + dashboard download)
+  worker.ts             Worker entry: Astro's request handler + the weekly backup (Cron Trigger)
 tests/                  Vitest tests
-docs/SECURITY.md        Security model, checks, backups/restore, incident steps
+docs/SECURITY.md        Security model, checks, incident steps
+docs/BACKUP_AND_RECOVERY.md  What is backed up, monthly routine for the director, restore procedures
 docs/SEO_PERFORMANCE.md Search engines, sharing image, photos and speed: how it works, what to do after launch
 docs/audit/             Phase 0 audit, decisions, Cloudflare verification
 docs/phase-N/           Phase reports and screenshots
-scripts/                Build-time photos, legacy migration, production check, D1 backup, live security check
+scripts/                Build-time photos, legacy migration, production check, backups and restores, live security check
 legacy/                 The old site, untouched (reference only)
-backups/                Phase 0 backups (legacy archive + Firestore export); backups/d1/ = D1 exports (git-ignored)
+backups/                Phase 0 backups (legacy archive + Firestore export); backups/d1/ and backups/r2/ = database and photo backups (git-ignored)
 ```
 
 ## Secrets

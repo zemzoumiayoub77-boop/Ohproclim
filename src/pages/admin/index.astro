@@ -2,11 +2,12 @@
 /**
  * /admin: dashboard. What needs attention first (new quote requests), then
  * a summary of each section and what is left to complete. Server-rendered;
- * only the storage card runs in the browser (it checks R2 after the page loads).
+ * only the storage and backup cards run in the browser (they read R2 after the page loads).
  */
 import { ArrowRight, BuildingComplex, ClockFading, CircleAlert, CircleQuestionMark, FileText, FolderKanban, Languages, MessageSquareQuote, Plus, Wrench } from '@lucide/astro';
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import StorageCard from '@/components/admin/StorageCard';
+import BackupCard from '@/components/admin/BackupCard';
 import { getOverview, type Overview } from '@/lib/server/admin-content';
 import { listAdminLog, LOG_RETENTION_DAYS, type AdminLogEntry } from '@/lib/server/admin-log';
 import { getDb } from '@/lib/server/env';
@@ -147,6 +148,7 @@ const todo = o
           </section>
         </div>
         <StorageCard client:load />
+        <BackupCard client:load />
         <section class:list={[card, 'mt-6']} aria-labelledby="log-title">
           <div class="flex items-center gap-2">
             <ClockFading class="size-5 text-brand-600" aria-hidden="true" />

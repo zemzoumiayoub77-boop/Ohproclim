@@ -120,42 +120,25 @@ The exact commands to start the test servers are at the top of `scripts/security
 
 ## 6. Backups and restore
 
-**D1 Time Travel** (automatic, free):
-- Restores the database to **any minute of the last 7 days** (Workers Free plan).
-- It is **not** a long-term backup.
+Everything is in **`docs/BACKUP_AND_RECOVERY.md`**. In short:
 
-```bash
-npx wrangler d1 time-travel info ohproclim-db                                   # current bookmark
-npx wrangler d1 time-travel restore ohproclim-db --timestamp=2026-12-24T09:00:00Z
-```
+- **D1 Time Travel:** any minute of the last 7 days. Automatic, a Cloudflare feature.
+- **Weekly snapshot:** every Sunday, stored in the PRIVATE bucket, 12 kept. Automatic (Cron Trigger), tested locally; to be verified in production in Phase 14.
+- **Monthly download by the director:** from the "Sauvegardes" card. Manual, with a dashboard reminder. This is the copy **outside Cloudflare**.
+- **Developer backups:**
+  - `npm run backup`: SQL, self-checked by a test restore.
+  - `npm run backup:photos`: photo files.
+- **Restores:**
+  - `npm run restore:db` and `npm run restore:photos`;
+  - always into a **new, empty** database, never over live data.
 
-A restore replaces the whole database with its state at that moment. Changes made after that moment are lost, but you can restore forward again within the 7 days.
-
-**Manual backup** (keep at least one recent copy outside Cloudflare):
-
-```bash
-npm run backup             # production (Cloudflare login needed)
-npm run backup -- --local  # local development database
-```
-
-- **Output:** a file in `backups/d1/` containing the tables, rows, indexes and triggers. The script **checks every backup by restoring it into an empty temporary database** and comparing the row counts.
-- **Why a script:** the plain `wrangler d1 export` file cannot be restored as is, because two tables reference each other; the script writes the statements in a safe order.
-- **Privacy:** backups contain customer data (quote requests). They are ignored by Git; keep them private.
-- **Photos:** project photos live in R2 (private master copies) and are not in this file. The legacy originals are also in the Phase 0 backups.
-
-**Restore a manual backup into a new, empty production database:**
-
-```bash
-npx wrangler d1 create ohproclim-db-restore
-# put its id in wrangler.jsonc (or use --database-id), then:
-npx wrangler d1 execute ohproclim-db-restore --remote --file backups/d1/ohproclim-prod-YYYYMMDD-HHMM.sql
-```
+Backup files contain customer data. They are ignored by Git; keep them private.
 
 ## 7. If something goes wrong
 
 | Situation | What to do |
 |---|---|
-| Unknown action in "Dernières modifications" | In the Cloudflare Zero Trust dashboard, find the admin user and **revoke their sessions**. Check the Access policy still lists only the director's e-mail. Undo the change in the admin, or restore with Time Travel. |
+| Unknown action in "Dernières modifications" | In the Cloudflare Zero Trust dashboard, find the admin user and **revoke their sessions**. Check the Access policy still lists only the director's e-mail. Undo the change in the admin, or restore with Time Travel (`docs/BACKUP_AND_RECOVERY.md` §B4). |
 | Lost access to the admin e-mail | Change `ADMIN_EMAIL` in `wrangler.jsonc` **and** the e-mail in the Access policy, then redeploy. |
 | Secret exposed (Turnstile key, IP salt) | Create a new one, run `npx wrangler secret put <NAME>`, and delete the old one in the Turnstile dashboard. A new IP salt only resets the visitor limits. |
 | Wave of spam reviews or quotes | Hide or delete them in the admin. Limits and Turnstile already slow robots; Turnstile can be set to "Managed" or "Interactive" in the dashboard. |

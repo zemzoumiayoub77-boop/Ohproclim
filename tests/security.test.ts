@@ -114,7 +114,8 @@ describe('SQL audit: prepared statements only', () => {
         }
       }
       for (const m of src.matchAll(/\.prepare\(\s*([^`'"\s)][^,)]*)\)/g)) {
-        if (!/^(SORT_SQL\[table\]\.(list|set)|sql|s)$/.test(m[1]!.trim())) problems.push(`${rel(p)}: prepare(${m[1]})`);
+        // Lookups into fixed per-table SQL text (SORT_SQL, backup SELECT_ALL).
+        if (!/^(SORT_SQL\[table\]\.(list|set)|SELECT_ALL\[t\]|sql|s)$/.test(m[1]!.trim())) problems.push(`${rel(p)}: prepare(${m[1]})`);
       }
     }
     expect(problems).toEqual([]);

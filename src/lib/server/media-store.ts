@@ -135,7 +135,7 @@ async function listAll(bucket: Bucket, prefix: string) {
 export const ORPHAN_MIN_AGE_MS = 60 * 60 * 1000;
 
 export async function inspectStorage(db: Db, b: Buckets, now = Date.now()): Promise<StorageReport> {
-  const [imgs, quotes, priv, privQuotes, pub] = await Promise.all([
+  const [imgs, quotes, priv, privQuotes, pub, backups] = await Promise.all([
     db
       .prepare('SELECT i.r2_key, p.id AS project_id, p.title_fr, p.status FROM project_images i JOIN projects p ON p.id = i.project_id')
       .all<{ r2_key: string; project_id: number; title_fr: string; status: string }>(),
@@ -143,6 +143,8 @@ export async function inspectStorage(db: Db, b: Buckets, now = Date.now()): Prom
     listAll(b.PRIVATE, 'projects/'),
     listAll(b.PRIVATE, 'quotes/'),
     listAll(b.MEDIA, 'projects/'),
+    // Weekly database backups (src/lib/server/backup.ts): counted in the space used, never touched here.
+    listAll(b.PRIVATE, 'backups/'),
   ]);
   const privKeys = new Set(priv.map((o) => o.key));
   const pubKeys = new Set(pub.map((o) => o.key));
@@ -150,7 +152,7 @@ export async function inspectStorage(db: Db, b: Buckets, now = Date.now()): Prom
   const expectedPublic = new Set<string>();
   const report: StorageReport = {
     photos: imgs.results.length,
-    private: { objects: priv.length + privQuotes.length, bytes: [...priv, ...privQuotes].reduce((s, o) => s + o.size, 0) },
+    private: { objects: priv.length + privQuotes.length + backups.length, bytes: [...priv, ...privQuotes, ...backups].reduce((s, o) => s + o.size, 0) },
     public: { objects: pub.length, bytes: pub.reduce((s, o) => s + o.size, 0) },
     missingPrivate: [],
     missingPublic: [],

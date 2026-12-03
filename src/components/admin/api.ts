@@ -57,3 +57,24 @@ export function uploadForm<T>(url: string, form: FormData, onProgress: (fraction
     xhr.send(form);
   });
 }
+
+/** POST that returns a file (e.g. a backup): saves it on the device. */
+export async function downloadFile(url: string, body: unknown = {}): Promise<string> {
+  let res: Response;
+  try {
+    res = await fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  } catch {
+    throw new ApiError(NETWORK, 0);
+  }
+  if (!res.ok) throw toError(res.status, await res.json().catch(() => null));
+  const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? 'telechargement';
+  const href = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 10_000);
+  return name;
+}
