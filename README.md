@@ -38,6 +38,7 @@ Cloudflare Access; see `docs/phase-5/PHASE_5_REPORT.md` → "Activating Cloudfla
 | `npm run preview` | Build, then run the real Worker locally with `wrangler dev` (port 8787) |
 | `npm run check` | TypeScript / Astro type check |
 | `npm test` | Unit tests (Vitest): schema, admin projects, reviews (validation, Turnstile, rate limits, duplicates), Access token checks, image validation, i18n |
+| `npm run test:e2e` | Browser tests on a fresh, throw-away copy of the site (build, database, 13 suites, ~4 min); `-- --no-build sweep spam` for some suites. See `docs/TESTING.md` |
 | `npm run db:migrate:local` | Apply `migrations/*.sql` to the local D1 |
 | `npm run db:migrate:remote` | Apply migrations to the **production** D1 (Phase 14 only) |
 | `npm run migrate:legacy` | Convert the legacy photos to WebP and build `.migration/seed.sql` (projects, photos, review, services with their texts, FAQ); `-- --local` also loads them into the local D1/R2. Photos go to the private bucket (master copies) and, as all legacy projects are published, to the public one. Services and FAQ are seeded once only: after that the admin owns them and re-running never overwrites or re-creates them. `-- --remote --confirm-remote` is for Phase 14, with owner approval |
@@ -74,8 +75,10 @@ src/
   lib/server/backup.ts  Database snapshots (weekly automatic + dashboard download)
   worker.ts             Worker entry: Astro's request handler + the weekly backup (Cron Trigger)
 tests/                  Vitest tests
+e2e/                    Browser tests (Playwright), run by scripts/e2e.mjs
 docs/SECURITY.md        Security model, checks, incident steps
 docs/BACKUP_AND_RECOVERY.md  What is backed up, monthly routine for the director, restore procedures
+docs/TESTING.md         How to run the tests and what each one proves
 docs/SEO_PERFORMANCE.md Search engines, sharing image, photos and speed: how it works, what to do after launch
 docs/audit/             Phase 0 audit, decisions, Cloudflare verification
 docs/phase-N/           Phase reports and screenshots

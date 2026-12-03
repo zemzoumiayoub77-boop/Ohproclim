@@ -126,6 +126,15 @@ const sql = (q) => execSync(`npx wrangler d1 execute DB ${LOCAL} --command "${q}
   await p.locator('[data-success]:not(.hidden)').waitFor();
   const arWa = decodeURIComponent((await p.locator('[data-success-wa]').getAttribute('href')).split('?text=')[1]);
   assert(arWa.includes('سعاد بنعلي') && arWa.includes('فاس'), 'AR WhatsApp message prefilled');
+  // The customer's number inside the Arabic sentence must still read left to right on screen (+212 on the left).
+  const order = await p.evaluate(() => {
+    const node = document.querySelector('[data-success-text]').firstChild;
+    const t = node.textContent;
+    const rect = (s, e) => { const r = document.createRange(); r.setStart(node, s); r.setEnd(node, e); return r.getBoundingClientRect(); };
+    const a = t.indexOf('+212'), b = t.lastIndexOf('04');
+    return { start: rect(a, a + 4).left, end: rect(b, b + 2).left };
+  });
+  assert(order.start < order.end, `AR confirmation shows the phone number left to right (${Math.round(order.start)} < ${Math.round(order.end)})`);
   await p.waitForTimeout(600);
   await p.screenshot({ path: SHOTS + '08-ar-mobile-confirmation.png' });
   for (const l of ['fr', 'ar', 'en']) {

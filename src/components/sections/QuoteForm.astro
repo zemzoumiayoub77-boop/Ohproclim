@@ -150,6 +150,8 @@ const labels = Object.fromEntries(options.map((o) => [o.value, o.label]));
   import { compressPhoto } from '@/lib/client/image-process';
   import { UPLOAD } from '@/lib/admin/project-input';
   import { formatPhone, whatsappUrl } from '@/lib/company';
+  /** Keeps a phone number left-to-right inside an Arabic sentence (Unicode isolate marks, invisible). */
+  const ltr = (text: string) => `\u2066${text}\u2069`;
 
   type Messages = Record<string, string> & { errors: Record<string, string>; wa: Record<string, string> };
   interface TurnstileApi {
@@ -348,7 +350,7 @@ const labels = Object.fromEntries(options.map((o) => [o.value, o.label]));
             M.wa as never,
           );
           $<HTMLAnchorElement>('[data-success-wa]', root).href = whatsappUrl(form.dataset['whatsapp'] ?? '', msg);
-          $<HTMLElement>('[data-success-text]', root).textContent = M['successText']!.replace('{id}', String(out.id ?? '')).replace('{phone}', formatPhone(v.phone));
+          $<HTMLElement>('[data-success-text]', root).textContent = M['successText']!.replace('{id}', String(out.id ?? '')).replace('{phone}', ltr(formatPhone(v.phone)));
           form.classList.add('hidden');
           success.classList.remove('hidden');
           success.focus();
