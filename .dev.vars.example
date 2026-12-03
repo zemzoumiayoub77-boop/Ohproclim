@@ -3,3 +3,6 @@
 TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
 # Random string used to hash client IPs for rate limiting (never store raw IPs)
 IP_HASH_SALT=change-me-local-dev-only
+
+# Serve project photos from the local R2 emulator (production uses https://media.ohproclim.com)
+MEDIA_BASE_URL=/media

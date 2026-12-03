@@ -1,0 +1,190 @@
+---
+/**
+ * Home. Rendered on request: the latest projects and reviews come from D1,
+ * so new content appears without a redeploy.
+ */
+import { Image } from 'astro:assets';
+import { Phone, Mail, Compass, FileText, Sparkles, Users, ArrowRight } from '@lucide/astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Button from '@/components/ui/Button.astro';
+import SectionHeading from '@/components/ui/SectionHeading.astro';
+import WhatsAppIcon from '@/components/icons/WhatsAppIcon.astro';
+import ServicesGrid from '@/components/sections/ServicesGrid.astro';
+import ProjectGrid from '@/components/sections/ProjectGrid.astro';
+import ProcessSection from '@/components/sections/ProcessSection.astro';
+import ReviewCard from '@/components/cards/ReviewCard.astro';
+import FaqList from '@/components/sections/FaqList.astro';
+import { path, type Locale } from '@/i18n/config';
+import { useTranslations } from '@/i18n/ui';
+import { getCopy } from '@/content/pages';
+import { FAQ } from '@/content/faq';
+import { COMPANY, formatPhone, whatsappUrl } from '@/lib/company';
+import { listProjects, listReviews, safely } from '@/lib/server/repo';
+import heroImg from '@/assets/photos/rooftop-vrf-units.jpeg';
+import presentationImg from '@/assets/photos/kitchen-extraction-ducting.jpeg';
+
+export interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = useTranslations(locale);
+const copy = getCopy(locale);
+const C = copy.home;
+
+const [projects, reviews] = await Promise.all([
+  safely('home projects', [], () => listProjects(locale, 3)),
+  safely('home reviews', [], () => listReviews(3)),
+]);
+const whyIcons = [Compass, FileText, Sparkles, Users];
+---
+
+<BaseLayout title={copy.meta.home.title} description={copy.meta.home.description} locale={locale} route="home" overlayHeader>
+  <!-- HERO -->
+  <section class="relative isolate flex min-h-[min(92dvh,52rem)] items-end overflow-hidden bg-navy-950 pb-20 pt-36 lg:items-center lg:pb-24">
+    <Image src={heroImg} alt="" widths={[768, 1280, 1600]} sizes="100vw" format="webp" quality={72} loading="eager" fetchpriority="high" class="absolute inset-0 -z-10 size-full object-cover" />
+    <div aria-hidden="true" class="absolute inset-0 -z-10 bg-gradient-to-r from-navy-950/95 via-navy-950/75 to-navy-950/30 rtl:bg-gradient-to-l"></div>
+    <div aria-hidden="true" class="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-t from-navy-950/70 to-transparent"></div>
+    <div class="container-page">
+      <div class="max-w-2xl motion-safe:animate-fade-up">
+        <p class="eyebrow !text-brand-300"><span aria-hidden="true" class="h-px w-8 bg-brand-300"></span>{C.heroEyebrow}</p>
+        <h1 class="text-display mt-5 text-balance text-white">{C.heroTitle}</h1>
+        <p class="text-lead mt-6 max-w-xl text-pretty text-mist-300">{C.heroLead}</p>
+        <div class="mt-9 flex flex-col gap-3 sm:flex-row">
+          <Button href={path(locale, 'contact')} size="lg">{t('cta.quote')}</Button>
+          <Button href={whatsappUrl(t('whatsapp.prefill'))} variant="light" size="lg" target="_blank" rel="noopener noreferrer">
+            <WhatsAppIcon class="size-5" />{t('cta.whatsapp')}
+          </Button>
+        </div>
+        <p class="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 pe-16 text-sm text-mist-400 sm:pe-0">
+          <span class="inline-flex items-center gap-2"><Phone class="size-4 shrink-0" aria-hidden="true" />{C.heroNote}</span>
+          <a href={`tel:${COMPANY.phones[0]}`} class="whitespace-nowrap font-semibold text-white hover:text-brand-300" dir="ltr">{formatPhone(COMPANY.phones[0])}</a>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPANY PRESENTATION -->
+  <section class="py-24 lg:py-32">
+    <div class="container-page grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
+      <div class="overflow-hidden rounded-card shadow-lift">
+        <Image src={presentationImg} alt="" widths={[640, 960, 1280]} sizes="(min-width: 1024px) 50vw, 100vw" format="webp" quality={75} class="aspect-[4/3] size-full object-cover" />
+      </div>
+      <div>
+        <SectionHeading eyebrow={C.presentationEyebrow} title={C.presentationTitle} intro={C.presentationText} />
+        <a href={path(locale, 'about')} class="mt-8 inline-flex items-center gap-2 font-semibold text-brand-600 hover:text-brand-700">
+          {C.presentationCta}<ArrowRight class="size-4 rtl:rotate-180" aria-hidden="true" />
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- SERVICES -->
+  <section class="bg-mist-50 py-24 lg:py-32">
+    <div class="container-page">
+      <SectionHeading eyebrow={C.servicesEyebrow} title={C.servicesTitle} intro={C.servicesIntro} />
+      <div class="mt-14"><ServicesGrid locale={locale} /></div>
+    </div>
+  </section>
+
+  <!-- WHY US -->
+  <section class="py-24 lg:py-32">
+    <div class="container-page grid gap-12 lg:grid-cols-[1fr_1.5fr] lg:gap-16">
+      <SectionHeading eyebrow={C.whyEyebrow} title={C.whyTitle} />
+      <ul class="grid gap-x-10 gap-y-10 sm:grid-cols-2">
+        {
+          C.why.map(([title, body], i) => {
+            const Icon = whyIcons[i]!;
+            return (
+              <li>
+                <span class="flex size-11 items-center justify-center rounded-xl bg-navy-900 text-brand-300">
+                  <Icon class="size-5" aria-hidden="true" />
+                </span>
+                <h3 class="text-h3 mt-5">{title}</h3>
+                <p class="mt-2 leading-relaxed text-mist-600">{body}</p>
+              </li>
+            );
+          })
+        }
+      </ul>
+    </div>
+  </section>
+
+  <!-- PROJECTS (D1) -->
+  {
+    projects.length > 0 && (
+      <section class="border-t border-mist-200 py-24 lg:py-32">
+        <div class="container-page">
+          <div class="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
+            <SectionHeading eyebrow={C.projectsEyebrow} title={C.projectsTitle} intro={C.projectsIntro} />
+            <Button href={path(locale, 'projects')} variant="outline" class="self-start lg:self-auto">{t('cta.allProjects')}</Button>
+          </div>
+          <div class="mt-14"><ProjectGrid locale={locale} projects={projects} /></div>
+        </div>
+      </section>
+    )
+  }
+
+  <ProcessSection locale={locale} />
+
+  <!-- REVIEWS (D1) -->
+  {
+    reviews.length > 0 && (
+      <section class="bg-mist-50 py-24 lg:py-32">
+        <div class="container-page">
+          <div class="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
+            <SectionHeading eyebrow={C.reviewsEyebrow} title={C.reviewsTitle} />
+            <Button href={path(locale, 'reviews')} variant="outline" class="self-start lg:self-auto">{t('nav.reviews')}</Button>
+          </div>
+          <div class="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+            {reviews.map((r) => <ReviewCard locale={locale} name={r.name} city={r.city} rating={r.rating} body={r.body} date={r.createdAt} />)}
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  <!-- FAQ -->
+  <section class="py-24 lg:py-32">
+    <div class="container-page grid gap-12 lg:grid-cols-[1fr_1.4fr]">
+      <div>
+        <SectionHeading eyebrow={C.faqEyebrow} title={C.faqTitle} />
+        <Button href={path(locale, 'faq')} variant="outline" class="mt-8">{C.faqAll}</Button>
+      </div>
+      <FaqList items={FAQ[locale].slice(0, 3)} />
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section class="pb-24 lg:pb-32" aria-labelledby="home-contact">
+    <div class="container-page">
+      <div class="relative isolate overflow-hidden rounded-[1.75rem] bg-navy-900 px-7 py-14 text-white sm:px-12 lg:px-16 lg:py-16">
+        <div aria-hidden="true" class="absolute -end-32 -top-32 -z-10 size-[28rem] rounded-full bg-brand-600/25 blur-3xl"></div>
+        <div class="grid gap-12 lg:grid-cols-[1.3fr_1fr] lg:items-center">
+          <div>
+            <p class="eyebrow !text-brand-300"><span aria-hidden="true" class="h-px w-8 bg-brand-300"></span>{C.contactEyebrow}</p>
+            <h2 id="home-contact" class="text-h2 mt-4 text-balance text-white">{C.contactTitle}</h2>
+            <p class="text-lead mt-4 max-w-xl text-mist-300">{copy.cta.lead}</p>
+            <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Button href={whatsappUrl(t('whatsapp.prefill'))} variant="whatsapp" size="lg" target="_blank" rel="noopener noreferrer"><WhatsAppIcon class="size-5" />{t('cta.whatsapp')}</Button>
+              <Button href={path(locale, 'contact')} variant="light" size="lg">{t('cta.quote')}</Button>
+            </div>
+          </div>
+          <ul class="space-y-4 text-[1.0625rem]">
+            {COMPANY.phones.map((p) => (
+              <li>
+                <a href={`tel:${p}`} class="flex items-center gap-4 rounded-2xl bg-white/[0.05] px-5 py-4 ring-1 ring-white/10 transition-colors hover:bg-white/10">
+                  <Phone class="size-5 shrink-0 text-brand-300" aria-hidden="true" /><span class="font-semibold" dir="ltr">{formatPhone(p)}</span>
+                </a>
+              </li>
+            ))}
+            <li>
+              <a href={`mailto:${COMPANY.email}`} class="flex items-center gap-4 rounded-2xl bg-white/[0.05] px-5 py-4 ring-1 ring-white/10 transition-colors hover:bg-white/10">
+                <Mail class="size-5 shrink-0 text-brand-300" aria-hidden="true" /><span class="break-all font-semibold" dir="ltr">{COMPANY.email}</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

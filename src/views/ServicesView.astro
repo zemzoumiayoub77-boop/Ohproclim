@@ -1,0 +1,33 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/sections/PageHero.astro';
+import ServicesGrid from '@/components/sections/ServicesGrid.astro';
+import SystemsGrid from '@/components/sections/SystemsGrid.astro';
+import SectionHeading from '@/components/ui/SectionHeading.astro';
+import CtaBand from '@/components/sections/CtaBand.astro';
+import type { Locale } from '@/i18n/config';
+import { getCopy } from '@/content/pages';
+import type { SystemKey } from '@/content/services';
+
+export interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const copy = getCopy(locale);
+const C = copy.servicesPage;
+const all: SystemKey[] = ['mono', 'multi', 'ducted', 'cassette', 'console', 'reversible', 'cabinet', 'vrf'];
+---
+
+<BaseLayout title={copy.meta.services.title} description={copy.meta.services.description} locale={locale} route="services">
+  <PageHero eyebrow={C.eyebrow} title={C.title} lead={C.lead} />
+  <section class="py-24 lg:py-28">
+    <div class="container-page"><ServicesGrid locale={locale} headingLevel="h2" /></div>
+  </section>
+  <section class="bg-mist-50 py-24 lg:py-32">
+    <div class="container-page">
+      <SectionHeading title={C.systemsTitle} intro={C.systemsLead} />
+      <div class="mt-14"><SystemsGrid locale={locale} systems={all} /></div>
+    </div>
+  </section>
+  <CtaBand locale={locale} padTop />
+</BaseLayout>

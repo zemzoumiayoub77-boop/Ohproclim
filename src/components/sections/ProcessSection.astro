@@ -1,0 +1,39 @@
+---
+import { MessageCircle, ClipboardList, CalendarCheck, CircleCheck } from '@lucide/astro';
+import SectionHeading from '@/components/ui/SectionHeading.astro';
+import type { Locale } from '@/i18n/config';
+import { getCopy } from '@/content/pages';
+
+export interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const C = getCopy(locale).home;
+const icons = [MessageCircle, ClipboardList, CalendarCheck, CircleCheck];
+---
+
+<section class="relative overflow-hidden bg-navy-900 py-24 lg:py-32">
+  <div aria-hidden="true" class="absolute -end-40 -top-40 size-[36rem] rounded-full bg-brand-600/20 blur-3xl"></div>
+  <div class="container-page relative">
+    <SectionHeading eyebrow={C.processEyebrow} title={C.processTitle} tone="light" />
+    <ol class="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {
+        C.steps.map(([title, body], i) => {
+          const Icon = icons[i]!;
+          return (
+            <li class="relative rounded-card bg-white/[0.04] p-7 ring-1 ring-white/10">
+              <div class="flex items-center justify-between">
+                <span class="flex size-12 items-center justify-center rounded-2xl bg-brand-600 text-white">
+                  <Icon class="size-5" aria-hidden="true" />
+                </span>
+                <span class="text-4xl font-bold tabular-nums text-white/10" aria-hidden="true">{i + 1}</span>
+              </div>
+              <h3 class="text-h3 mt-6 text-white">{title}</h3>
+              <p class="mt-2.5 text-[0.9375rem] leading-relaxed text-mist-300">{body}</p>
+            </li>
+          );
+        })
+      }
+    </ol>
+  </div>
+</section>

@@ -1,0 +1,14 @@
+---
+// Generated route wrapper (fr). The page itself lives in src/views/.
+import ProjectDetailView from '@/views/ProjectDetailView.astro';
+import NotFoundView from '@/views/NotFoundView.astro';
+import { getProject } from '@/lib/server/repo';
+
+export const prerender = false; // read from D1 on each request
+
+const slug = Astro.params.slug ?? '';
+const project = /^[a-z0-9-]{2,100}$/.test(slug) ? await getProject('fr', slug) : null;
+if (!project) Astro.response.status = 404;
+---
+
+{project ? <ProjectDetailView locale="fr" project={project} /> : <NotFoundView locale="fr" />}

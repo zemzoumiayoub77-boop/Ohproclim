@@ -1,0 +1,76 @@
+---
+import { MapPin, Calendar, Wrench } from '@lucide/astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/sections/PageHero.astro';
+import CtaBand from '@/components/sections/CtaBand.astro';
+import { path, routeAlternates, type Locale } from '@/i18n/config';
+import { getCopy } from '@/content/pages';
+import { serviceByDbSlug } from '@/content/services';
+import type { ProjectDetail } from '@/lib/server/repo';
+
+export interface Props {
+  locale: Locale;
+  project: ProjectDetail;
+}
+const { locale, project: p } = Astro.props;
+const copy = getCopy(locale);
+const C = copy.projects;
+const service = serviceByDbSlug(p.serviceSlug);
+const alternates = routeAlternates('projects', () => [p.slug]);
+const total = p.images.length;
+---
+
+<BaseLayout
+  title={`${p.title}, ${p.city} · O&H PRO CLIM`}
+  description={p.summary || `${p.title}, ${p.city}`}
+  locale={locale}
+  route="projects"
+  alternates={alternates}
+  image={p.images[0]?.full}
+>
+  <PageHero eyebrow={C.eyebrow} title={p.title} back={{ href: path(locale, 'projects'), label: C.back }}>
+    <dl class="mt-8 flex flex-wrap gap-x-8 gap-y-3 text-[0.9375rem]">
+      <div class="flex items-center gap-2"><dt class="sr-only">{C.city}</dt><MapPin class="size-4 text-brand-600" aria-hidden="true" /><dd class="font-semibold">{p.city}</dd></div>
+      {service && (
+        <div class="flex items-center gap-2">
+          <dt class="sr-only">{C.service}</dt><Wrench class="size-4 text-brand-600" aria-hidden="true" />
+          <dd><a class="font-semibold text-brand-600 hover:text-brand-700" href={path(locale, 'services', service.slug[locale])}>{service.title[locale]}</a></dd>
+        </div>
+      )}
+      {p.year && <div class="flex items-center gap-2"><dt class="sr-only">{C.year}</dt><Calendar class="size-4 text-brand-600" aria-hidden="true" /><dd class="font-semibold tabular-nums">{p.year}</dd></div>}
+    </dl>
+    {p.summary && <p class="text-lead mt-6 max-w-2xl text-pretty text-mist-600">{p.summary}</p>}
+  </PageHero>
+
+  {
+    total > 0 && (
+      <section class="py-20 lg:py-24" aria-labelledby="photos">
+        <div class="container-page">
+          <h2 id="photos" class="sr-only">{C.photos}</h2>
+          <ul class:list={['grid gap-5', total > 1 && 'sm:grid-cols-2']}>
+            {p.images.map((img, i) => (
+              <li class:list={['overflow-hidden rounded-card bg-mist-100 shadow-card', total > 2 && i === 0 && 'sm:col-span-2']}>
+                <a href={img.full} target="_blank" rel="noopener" class="group block">
+                  <img
+                    src={img.src}
+                    srcset={img.srcset}
+                    sizes={total > 1 && !(total > 2 && i === 0) ? '(min-width: 640px) 50vw, 100vw' : '100vw'}
+                    width={img.width}
+                    height={img.height}
+                    alt={img.alt}
+                    loading={i === 0 ? 'eager' : 'lazy'}
+                    decoding="async"
+                    class:list={['w-full object-cover transition-transform duration-700 ease-out-quint group-hover:scale-[1.02]', total > 2 && i === 0 ? 'max-h-[44rem]' : 'aspect-[4/5]']}
+                  />
+                  <span class="sr-only">{C.photoOf.replace('{n}', String(i + 1)).replace('{total}', String(total))}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    )
+  }
+
+  <CtaBand locale={locale} padTop={total === 0} />
+</BaseLayout>

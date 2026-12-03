@@ -29,7 +29,6 @@ export const ROUTES = {
   faq: { fr: 'faq', ar: 'faq', en: 'faq' },
   contact: { fr: 'contact', ar: 'contact', en: 'contact' },
   privacy: { fr: 'confidentialite', ar: 'privacy', en: 'privacy' },
-  design: { fr: 'design', ar: 'design', en: 'design' },
 } as const satisfies Record<string, Record<Locale, string>>;
 
 export type RouteKey = keyof typeof ROUTES;
@@ -38,4 +37,12 @@ export type RouteKey = keyof typeof ROUTES;
 export function path(locale: Locale, route: RouteKey, ...rest: string[]): string {
   const segments = [locale, ROUTES[route][locale], ...rest].filter(Boolean);
   return `/${segments.join('/')}/`;
+}
+
+/** The URL of the *same* page in each language (language switcher, hreflang). */
+export type Alternates = Record<Locale, string>;
+
+/** Alternates for a route; `rest` gives the extra segments per locale (e.g. a localized slug). */
+export function routeAlternates(route: RouteKey, rest?: (locale: Locale) => string[]): Alternates {
+  return Object.fromEntries(LOCALES.map((l) => [l, path(l, route, ...(rest ? rest(l) : []))])) as Alternates;
 }

@@ -1,0 +1,26 @@
+---
+/** Accessible accordion built on <details>/<summary> (no JavaScript). */
+import { ChevronDown } from '@lucide/astro';
+import type { Faq } from '@/content/faq';
+
+export interface Props {
+  items: Faq[];
+  openFirst?: boolean;
+  headingLevel?: 'h2' | 'h3';
+}
+const { items, openFirst = true, headingLevel: H = 'h3' } = Astro.props;
+---
+
+<div class="divide-y divide-mist-200 border-y border-mist-200">
+  {
+    items.map((f, i) => (
+      <details class="group py-2" open={openFirst && i === 0}>
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-6 rounded-lg py-4 text-start [&::-webkit-details-marker]:hidden">
+          <H class="text-lg font-semibold text-navy-900">{f.q}</H>
+          <ChevronDown class="size-5 shrink-0 text-brand-600 transition-transform duration-300 group-open:rotate-180" aria-hidden="true" />
+        </summary>
+        <p class="pb-5 pe-10 leading-relaxed text-mist-600">{f.a}</p>
+      </details>
+    ))
+  }
+</div>

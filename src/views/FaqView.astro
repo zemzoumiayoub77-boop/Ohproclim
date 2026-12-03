@@ -1,0 +1,24 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/sections/PageHero.astro';
+import FaqList from '@/components/sections/FaqList.astro';
+import CtaBand from '@/components/sections/CtaBand.astro';
+import type { Locale } from '@/i18n/config';
+import { getCopy } from '@/content/pages';
+import { FAQ } from '@/content/faq';
+
+export interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const copy = getCopy(locale);
+const C = copy.faqPage;
+---
+
+<BaseLayout title={copy.meta.faq.title} description={copy.meta.faq.description} locale={locale} route="faq">
+  <PageHero eyebrow={C.eyebrow} title={C.title} lead={C.lead} />
+  <section class="py-24 lg:py-28">
+    <div class="container-page max-w-4xl"><FaqList items={FAQ[locale]} headingLevel="h2" /></div>
+  </section>
+  <CtaBand locale={locale} title={C.more} />
+</BaseLayout>

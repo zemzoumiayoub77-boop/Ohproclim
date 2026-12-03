@@ -1,0 +1,22 @@
+---
+import type { Locale } from '@/i18n/config';
+import { SYSTEMS, type SystemKey } from '@/content/services';
+
+export interface Props {
+  locale: Locale;
+  systems: SystemKey[];
+  columns?: 3 | 4;
+}
+const { locale, systems, columns = 4 } = Astro.props;
+---
+
+<ul class:list={['grid gap-4 sm:grid-cols-2', columns === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3']}>
+  {
+    systems.map((k) => (
+      <li class="rounded-2xl bg-white p-6 ring-1 ring-mist-200">
+        <h3 class="font-bold text-navy-900">{SYSTEMS[k].name[locale]}</h3>
+        <p class="mt-2 text-[0.9375rem] leading-relaxed text-mist-600">{SYSTEMS[k].text[locale]}</p>
+      </li>
+    ))
+  }
+</ul>

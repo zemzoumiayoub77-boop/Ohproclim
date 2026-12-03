@@ -1,0 +1,32 @@
+---
+import ProjectCard from '@/components/cards/ProjectCard.astro';
+import { path, type Locale } from '@/i18n/config';
+import { serviceByDbSlug } from '@/content/services';
+import type { ProjectSummary } from '@/lib/server/repo';
+
+export interface Props {
+  locale: Locale;
+  projects: ProjectSummary[];
+  headingLevel?: 'h2' | 'h3';
+  eagerFirst?: boolean;
+}
+const { locale, projects, headingLevel = 'h3', eagerFirst = false } = Astro.props;
+---
+
+<div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+  {
+    projects.map((p, i) => (
+      <ProjectCard
+        title={p.title}
+        city={p.city}
+        category={serviceByDbSlug(p.serviceSlug)?.title[locale]}
+        year={p.year}
+        href={path(locale, 'projects', p.slug)}
+        image={p.cover}
+        alt={p.cover?.alt ?? p.title}
+        loading={eagerFirst && i < 3 ? 'eager' : 'lazy'}
+        headingLevel={headingLevel}
+      />
+    ))
+  }
+</div>

@@ -1,0 +1,87 @@
+---
+import { CircleCheck, CircleAlert } from '@lucide/astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/sections/PageHero.astro';
+import ServicesGrid from '@/components/sections/ServicesGrid.astro';
+import SystemsGrid from '@/components/sections/SystemsGrid.astro';
+import CtaBand from '@/components/sections/CtaBand.astro';
+import ServiceIcon from '@/components/ui/ServiceIcon.astro';
+import Button from '@/components/ui/Button.astro';
+import WhatsAppIcon from '@/components/icons/WhatsAppIcon.astro';
+import { path, routeAlternates, type Locale } from '@/i18n/config';
+import { useTranslations } from '@/i18n/ui';
+import { getCopy } from '@/content/pages';
+import type { Service } from '@/content/services';
+import { whatsappUrl } from '@/lib/company';
+
+export interface Props {
+  locale: Locale;
+  service: Service;
+}
+const { locale, service: s } = Astro.props;
+const t = useTranslations(locale);
+const copy = getCopy(locale);
+const C = copy.serviceDetail;
+const title = s.title[locale];
+const alternates = routeAlternates('services', (l) => [s.slug[l]]);
+---
+
+<BaseLayout title={`${title} · O&H PRO CLIM`} description={s.summary[locale]} locale={locale} route="services" alternates={alternates}>
+  <PageHero eyebrow={copy.servicesPage.eyebrow} title={title} lead={s.summary[locale]} back={{ href: path(locale, 'services'), label: copy.servicesPage.title }}>
+    <div class="mt-9 flex flex-col gap-3 sm:flex-row">
+      <Button href={whatsappUrl(s.whatsapp[locale])} variant="whatsapp" size="lg" target="_blank" rel="noopener noreferrer"><WhatsAppIcon class="size-5" />{t('cta.whatsapp')}</Button>
+      <Button href={path(locale, 'contact')} variant="outline" size="lg">{t('nav.contact')}</Button>
+    </div>
+  </PageHero>
+
+  <section class="py-24 lg:py-28">
+    <div class="container-page grid gap-12 lg:grid-cols-[1.3fr_1fr] lg:gap-20">
+      <div>
+        <span class="flex size-13 items-center justify-center rounded-2xl bg-brand-50 text-brand-600 ring-1 ring-brand-100"><ServiceIcon name={s.icon} /></span>
+        <div class="mt-8 space-y-5 text-lg leading-relaxed text-mist-600">
+          {s.intro[locale].map((p) => <p>{p}</p>)}
+        </div>
+      </div>
+      <div class="space-y-6">
+        <div class="rounded-card bg-mist-50 p-7 ring-1 ring-mist-200 lg:p-8">
+          <h2 class="text-h3">{C.included}</h2>
+          <ul class="mt-5 space-y-3">
+            {s.included[locale].map((item) => (
+              <li class="flex gap-3 leading-relaxed text-navy-800"><CircleCheck class="mt-0.5 size-5 shrink-0 text-brand-600" aria-hidden="true" />{item}</li>
+            ))}
+          </ul>
+        </div>
+        {s.extra && (
+          <div class="rounded-card bg-white p-7 ring-1 ring-mist-200 lg:p-8">
+            <h2 class="text-h3">{s.extra.title[locale]}</h2>
+            <ul class="mt-5 space-y-3">
+              {s.extra.items[locale].map((item) => (
+                <li class="flex gap-3 leading-relaxed text-navy-800"><CircleAlert class="mt-0.5 size-5 shrink-0 text-ember-600" aria-hidden="true" />{item}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+
+  {
+    s.systems.length > 0 && (
+      <section class="bg-mist-50 py-24 lg:py-28">
+        <div class="container-page">
+          <h2 class="text-h2">{C.systems}</h2>
+          <div class="mt-12"><SystemsGrid locale={locale} systems={s.systems} columns={3} /></div>
+        </div>
+      </section>
+    )
+  }
+
+  <section class="py-24 lg:py-28">
+    <div class="container-page">
+      <h2 class="text-h2">{C.related}</h2>
+      <div class="mt-12"><ServicesGrid locale={locale} exclude={s.key} /></div>
+    </div>
+  </section>
+
+  <CtaBand locale={locale} title={C.ctaTitle} lead={C.ctaLead} whatsappMessage={s.whatsapp[locale]} />
+</BaseLayout>

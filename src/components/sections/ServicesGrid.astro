@@ -1,0 +1,33 @@
+---
+import ServiceCard from '@/components/cards/ServiceCard.astro';
+import ServiceIcon from '@/components/ui/ServiceIcon.astro';
+import { path, type Locale } from '@/i18n/config';
+import { useTranslations } from '@/i18n/ui';
+import { SERVICES, type ServiceKey } from '@/content/services';
+
+export interface Props {
+  locale: Locale;
+  exclude?: ServiceKey;
+  headingLevel?: 'h2' | 'h3';
+}
+const { locale, exclude, headingLevel = 'h3' } = Astro.props;
+const t = useTranslations(locale);
+const list = SERVICES.filter((s) => s.key !== exclude);
+---
+
+<div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+  {
+    list.map((s, i) => (
+      <ServiceCard
+        title={s.title[locale]}
+        summary={s.summary[locale]}
+        href={path(locale, 'services', s.slug[locale])}
+        linkLabel={t('cta.more')}
+        index={exclude ? undefined : i + 1}
+        headingLevel={headingLevel}
+      >
+        <ServiceIcon slot="icon" name={s.icon} />
+      </ServiceCard>
+    ))
+  }
+</div>

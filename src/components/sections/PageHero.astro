@@ -1,0 +1,39 @@
+---
+/**
+ * Header band for inner pages: eyebrow, H1, lead, optional back link.
+ */
+import { ArrowLeft } from '@lucide/astro';
+
+export interface Props {
+  eyebrow?: string;
+  title: string;
+  lead?: string;
+  back?: { href: string; label: string };
+}
+const { eyebrow, title, lead, back } = Astro.props;
+---
+
+<section class="relative overflow-hidden border-b border-mist-200 bg-mist-50">
+  <div aria-hidden="true" class="absolute -end-32 -top-40 size-[28rem] rounded-full bg-brand-100/60 blur-3xl"></div>
+  <div class="container-page relative py-16 lg:py-24">
+    {
+      back && (
+        <a href={back.href} class="mb-8 flex w-fit items-center gap-2 text-sm font-semibold text-brand-600 hover:text-brand-700">
+          <ArrowLeft class="size-4 rtl:rotate-180" aria-hidden="true" />
+          {back.label}
+        </a>
+      )
+    }
+    {
+      eyebrow && (
+        <p class="eyebrow">
+          <span aria-hidden="true" class="h-px w-8 bg-brand-500" />
+          {eyebrow}
+        </p>
+      )
+    }
+    <h1 class="text-display mt-4 max-w-4xl text-balance !text-[clamp(2.25rem,4.5vw,3.5rem)]">{title}</h1>
+    {lead && <p class="text-lead mt-5 max-w-2xl text-pretty text-mist-600">{lead}</p>}
+    <slot />
+  </div>
+</section>

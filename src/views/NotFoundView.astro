@@ -1,0 +1,24 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Button from '@/components/ui/Button.astro';
+import { path, type Locale } from '@/i18n/config';
+import { getCopy } from '@/content/pages';
+
+export interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const copy = getCopy(locale);
+const C = copy.notFound;
+---
+
+<BaseLayout title={copy.meta.notFound.title} locale={locale} route="home" noindex>
+  <section class="bg-mist-50">
+    <div class="container-page flex min-h-[60dvh] flex-col items-center justify-center py-24 text-center">
+      <p class="text-7xl font-extrabold tabular-nums text-brand-200" aria-hidden="true">404</p>
+      <h1 class="text-h2 mt-6">{C.title}</h1>
+      <p class="text-lead mt-4 max-w-xl text-mist-600">{C.lead}</p>
+      <Button href={path(locale, 'home')} size="lg" class="mt-10">{C.home}</Button>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,13 @@
+---
+// Generated route wrapper (en). The page itself lives in src/views/.
+import ServiceDetailView from '@/views/ServiceDetailView.astro';
+import { SERVICES, type Service } from '@/content/services';
+
+export function getStaticPaths() {
+  return SERVICES.map((service) => ({ params: { slug: service.slug.en }, props: { service } }));
+}
+
+const { service } = Astro.props as { service: Service };
+---
+
+<ServiceDetailView locale="en" service={service} />

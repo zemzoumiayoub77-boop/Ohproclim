@@ -1,0 +1,38 @@
+---
+/** Rendered on request from D1: a project published in the admin appears immediately. */
+import { FolderOpen } from '@lucide/astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/sections/PageHero.astro';
+import ProjectGrid from '@/components/sections/ProjectGrid.astro';
+import CtaBand from '@/components/sections/CtaBand.astro';
+import type { Locale } from '@/i18n/config';
+import { getCopy } from '@/content/pages';
+import { listProjects, safely } from '@/lib/server/repo';
+
+export interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const copy = getCopy(locale);
+const C = copy.projects;
+const projects = await safely('projects list', [], () => listProjects(locale));
+---
+
+<BaseLayout title={copy.meta.projects.title} description={copy.meta.projects.description} locale={locale} route="projects">
+  <PageHero eyebrow={C.eyebrow} title={C.title} lead={C.lead} />
+  <section class="py-24 lg:py-28">
+    <div class="container-page">
+      {
+        projects.length > 0 ? (
+          <ProjectGrid locale={locale} projects={projects} headingLevel="h2" eagerFirst />
+        ) : (
+          <div class="flex flex-col items-center rounded-card border border-dashed border-mist-300 px-6 py-20 text-center text-mist-500">
+            <FolderOpen class="size-10" aria-hidden="true" />
+            <p class="mt-4 text-lg">{C.empty}</p>
+          </div>
+        )
+      }
+    </div>
+  </section>
+  <CtaBand locale={locale} />
+</BaseLayout>

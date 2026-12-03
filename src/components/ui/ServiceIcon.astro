@@ -1,0 +1,14 @@
+---
+import { Snowflake, Wrench, ShieldCheck, House, Building, Wind } from '@lucide/astro';
+import type { Service } from '@/content/services';
+
+export interface Props {
+  name: Service['icon'];
+  class?: string;
+}
+const ICONS = { snowflake: Snowflake, wrench: Wrench, 'shield-check': ShieldCheck, house: House, building: Building, wind: Wind } as const;
+const { name, class: className = 'size-6' } = Astro.props;
+const Icon = ICONS[name];
+---
+
+<Icon class={className} stroke-width={1.75} aria-hidden="true" />

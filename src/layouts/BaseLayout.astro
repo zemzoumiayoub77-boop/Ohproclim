@@ -1,7 +1,8 @@
 ---
 /**
  * Base layout: language/direction-aware HTML shell with header, footer and
- * the floating WhatsApp button. SEO metadata is completed in Phase 11.
+ * the floating WhatsApp button. Canonical, hreflang and Open Graph tags here;
+ * sitemap, structured data and the social image come in Phase 11.
  */
 import '@fontsource-variable/plus-jakarta-sans/wght.css';
 import '@fontsource/ibm-plex-sans-arabic/arabic-400.css';
@@ -12,7 +13,7 @@ import '@/styles/global.css';
 import SiteHeader from '@/components/layout/SiteHeader.astro';
 import SiteFooter from '@/components/layout/SiteFooter.astro';
 import WhatsAppFloat from '@/components/layout/WhatsAppFloat.astro';
-import { LOCALE_META, type Locale, type RouteKey } from '@/i18n/config';
+import { LOCALES, LOCALE_META, DEFAULT_LOCALE, routeAlternates, type Alternates, type Locale, type RouteKey } from '@/i18n/config';
 import { useTranslations } from '@/i18n/ui';
 
 export interface Props {
@@ -20,13 +21,21 @@ export interface Props {
   description?: string;
   locale: Locale;
   route: RouteKey;
+  /** Same page in the other languages; defaults to the route's index page. */
+  alternates?: Alternates;
+  /** Absolute or root-relative image for social sharing. */
+  image?: string | undefined;
   noindex?: boolean;
   /** Let the first section sit under a transparent header (hero pages). */
   overlayHeader?: boolean;
 }
 
-const { title, description, locale, route, noindex = false, overlayHeader = false } = Astro.props;
+const { title, description, locale, route, image, noindex = false, overlayHeader = false } = Astro.props;
+const alternates = Astro.props.alternates ?? routeAlternates(route);
 const meta = LOCALE_META[locale];
+const site = Astro.site ?? new URL('https://www.ohproclim.com');
+const abs = (p: string) => new URL(p, site).href;
+const canonical = abs(alternates[locale]);
 const t = useTranslations(locale);
 ---
 
@@ -40,7 +49,18 @@ const t = useTranslations(locale);
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     {description && <meta name="description" content={description} />}
-    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    {noindex ? <meta name="robots" content="noindex, nofollow" /> : <link rel="canonical" href={canonical} />}
+    {!noindex && LOCALES.map((l) => <link rel="alternate" hreflang={LOCALE_META[l].hreflang} href={abs(alternates[l])} />)}
+    {!noindex && <link rel="alternate" hreflang="x-default" href={abs(alternates[DEFAULT_LOCALE])} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="O&H PRO CLIM" />
+    <meta property="og:title" content={title} />
+    {description && <meta property="og:description" content={description} />}
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={meta.ogLocale} />
+    {LOCALES.filter((l) => l !== locale).map((l) => <meta property="og:locale:alternate" content={LOCALE_META[l].ogLocale} />)}
+    {image && <meta property="og:image" content={abs(image)} />}
+    <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
     <meta name="theme-color" content="#0a1b33" />
   </head>
   <body class="min-h-dvh bg-white text-navy-900 antialiased">
@@ -49,7 +69,7 @@ const t = useTranslations(locale);
       class="sr-only z-[100] rounded-lg bg-navy-900 px-4 py-2 font-semibold text-white focus:not-sr-only focus:fixed focus:start-4 focus:top-4"
       >{t('skip')}</a
     >
-    <SiteHeader locale={locale} route={route} overlay={overlayHeader} />
+    <SiteHeader locale={locale} route={route} alternates={alternates} overlay={overlayHeader} />
     <main id="main" tabindex="-1" class="outline-none">
       <slot />
     </main>

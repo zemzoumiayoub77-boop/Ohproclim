@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+import { cardKey, isPublicMediaKey, mediaUrl, remoteImage } from '@/lib/media';
+import { normalizeForHash, reviewContentHash } from '@/lib/review-hash';
+
+describe('media keys', () => {
+  it('derives the card variant', () => {
+    expect(cardKey('projects/a-b/01.webp')).toBe('projects/a-b/01-800.webp');
+  });
+
+  it('only exposes project WebP files', () => {
+    expect(isPublicMediaKey('projects/hotel-rabat/01.webp')).toBe(true);
+    expect(isPublicMediaKey('projects/hotel-rabat/01-800.webp')).toBe(true);
+    for (const bad of ['quotes/1/a.webp', 'projects/../quotes/a.webp', 'projects/a/b.jpg', 'projects/a/b/c.webp', '/projects/a/b.webp', 'projects/A/b.webp']) {
+      expect(isPublicMediaKey(bad), bad).toBe(false);
+    }
+  });
+
+  it('builds URLs and a responsive srcset', () => {
+    expect(mediaUrl('https://media.ohproclim.com/', 'projects/a/01.webp')).toBe('https://media.ohproclim.com/projects/a/01.webp');
+    const img = remoteImage('/media', 'projects/a/01.webp', 1200, 1600);
+    expect(img.src).toBe('/media/projects/a/01-800.webp');
+    expect(img.srcset).toBe('/media/projects/a/01-800.webp 600w, /media/projects/a/01.webp 1200w');
+  });
+});
+
+describe('review content hash', () => {
+  it('ignores case and extra spaces', async () => {
+    expect(normalizeForHash('  Très   BIEN\n')).toBe('très bien');
+    expect(await reviewContentHash('Ghita', 'Très  satisfaite !')).toBe(await reviewContentHash(' ghita', 'très satisfaite !'));
+    expect(await reviewContentHash('Ghita', 'A')).not.toBe(await reviewContentHash('Ghita', 'B'));
+  });
+});

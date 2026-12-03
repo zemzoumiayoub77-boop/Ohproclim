@@ -8,16 +8,17 @@ import { Menu, X, Phone } from '@lucide/astro';
 import Wordmark from '@/components/brand/Wordmark.astro';
 import LanguageSwitcher from '@/components/layout/LanguageSwitcher.astro';
 import Button from '@/components/ui/Button.astro';
-import { path, type Locale, type RouteKey } from '@/i18n/config';
+import { path, type Alternates, type Locale, type RouteKey } from '@/i18n/config';
 import { useTranslations } from '@/i18n/ui';
 import { COMPANY, formatPhone } from '@/lib/company';
 
 export interface Props {
   locale: Locale;
   route: RouteKey;
+  alternates: Alternates;
   overlay?: boolean;
 }
-const { locale, route, overlay = false } = Astro.props;
+const { locale, route, alternates, overlay = false } = Astro.props;
 const t = useTranslations(locale);
 
 const links = [
@@ -62,8 +63,8 @@ const links = [
 
     <div class="flex items-center gap-3">
       <div class="hidden sm:block">
-        <span class="group-data-[state=overlay]/header:hidden"><LanguageSwitcher locale={locale} route={route} tone="dark" /></span>
-        <span class="hidden group-data-[state=overlay]/header:block"><LanguageSwitcher locale={locale} route={route} tone="light" /></span>
+        <span class="group-data-[state=overlay]/header:hidden"><LanguageSwitcher locale={locale} alternates={alternates} tone="dark" /></span>
+        <span class="hidden group-data-[state=overlay]/header:block"><LanguageSwitcher locale={locale} alternates={alternates} tone="light" /></span>
       </div>
       <div class="hidden md:block"><Button href={path(locale, 'contact')} size="sm">{t('cta.quote')}</Button></div>
       <button
@@ -105,7 +106,7 @@ const links = [
           <Phone class="size-4" aria-hidden="true" />
           <span dir="ltr">{formatPhone(COMPANY.phones[0])}</span>
         </a>
-        <div class="flex justify-center pt-2 sm:hidden"><LanguageSwitcher locale={locale} route={route} tone="dark" /></div>
+        <div class="flex justify-center pt-2 sm:hidden"><LanguageSwitcher locale={locale} alternates={alternates} tone="dark" /></div>
       </div>
     </nav>
   </div>

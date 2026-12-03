@@ -17,10 +17,12 @@ Rebuild of https://www.ohproclim.com on a zero-subscription stack:
 npm install
 cp .dev.vars.example .dev.vars     # local test secrets only
 npm run db:migrate:local           # create the local D1 database
-npm run dev                        # http://localhost:4321
+npm run migrate:legacy -- --local  # load the old site's projects/photos/review locally
+npm run preview                    # http://localhost:8787/fr/
 ```
 
-Check: http://localhost:4321/api/health returns `{"ok":true,"database":"ready",...}`.
+Check: http://localhost:8787/api/health returns `{"ok":true,"database":"ready",...}`.
+`npm run dev` (port 4321) also works for quick edits to static pages.
 
 ## Scripts
 
@@ -33,6 +35,7 @@ Check: http://localhost:4321/api/health returns `{"ok":true,"database":"ready",.
 | `npm test` | D1 schema tests (Vitest, in-memory SQLite) |
 | `npm run db:migrate:local` | Apply `migrations/*.sql` to the local D1 |
 | `npm run db:migrate:remote` | Apply migrations to the **production** D1 (Phase 14 only) |
+| `npm run migrate:legacy` | Convert the legacy photos to WebP and build `.migration/seed.sql`; `-- --local` also loads them into the local D1/R2. `-- --remote --confirm-remote` is for Phase 14, with owner approval |
 | `npm run cf-typegen` | Regenerate `worker-configuration.d.ts` after editing `wrangler.jsonc` |
 | `npm run deploy` | Build + deploy (**do not run before Phase 14 approval**) |
 
@@ -43,13 +46,17 @@ astro.config.mjs        Astro + Cloudflare adapter + i18n (fr default, ar, en)
 wrangler.jsonc          Cloudflare bindings: DB (D1), MEDIA + PRIVATE (R2), vars
 migrations/             D1 SQL migrations (source of truth for the schema)
 src/
-  layouts/              Page shells (lang + dir aware)
-  lib/server/           Server-only code (bindings, DB, security)
-  pages/                Routes; /api/* are server endpoints
+  content/              Page copy, services and FAQ in FR / AR / EN
+  components/           Header, footer, cards, page sections
+  layouts/              Page shells (lang + dir aware, canonical + hreflang)
+  views/                One file per page, shared by the three languages
+  lib/server/           Server-only code (bindings, D1 queries)
+  pages/                Routes: thin /fr /ar /en wrappers around views/; /api/* endpoints
   styles/global.css     Tailwind entry + design tokens
 tests/                  Vitest tests
 docs/audit/             Phase 0 audit, decisions, Cloudflare verification
-docs/phase-1/           Phase 1 report
+docs/phase-N/           Phase reports and screenshots
+scripts/                Legacy migration (Firestore/GitHub Pages → D1 + R2)
 legacy/                 The old site, untouched (reference only)
 backups/                Phase 0 backups (legacy archive + Firestore export)
 ```

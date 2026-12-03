@@ -7,6 +7,7 @@ import WhatsAppIcon from '@/components/icons/WhatsAppIcon.astro';
 import { path, type Locale } from '@/i18n/config';
 import { useTranslations } from '@/i18n/ui';
 import { COMPANY, formatPhone, whatsappUrl } from '@/lib/company';
+import { SERVICES } from '@/content/services';
 
 export interface Props {
   locale: Locale;
@@ -23,7 +24,6 @@ const nav = [
   ['faq', t('nav.faq')],
   ['contact', t('nav.contact')],
 ] as const;
-const services = ['installation', 'maintenance', 'repair', 'residential', 'commercial', 'ventilation'] as const;
 const linkCls = 'text-mist-300 transition-colors hover:text-white';
 ---
 
@@ -62,7 +62,7 @@ const linkCls = 'text-mist-300 transition-colors hover:text-white';
     <div>
       <h2 class="text-sm font-bold tracking-wide text-white">{t('footer.services')}</h2>
       <ul class="mt-5 grid gap-3 text-[0.9375rem]">
-        {services.map((s) => <li><a class={linkCls} href={path(locale, 'services')}>{t(`service.${s}`)}</a></li>)}
+        {SERVICES.map((s) => <li><a class={linkCls} href={path(locale, 'services', s.slug[locale])}>{s.title[locale]}</a></li>)}
       </ul>
     </div>
 
