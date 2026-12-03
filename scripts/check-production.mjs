@@ -1,0 +1,88 @@
+#!/usr/bin/env node
+/**
+ * Production safety check (Phase 9), run automatically by `npm run deploy`
+ * and on its own with `npm run check:prod`.
+ *
+ * Refuses to deploy while the configuration is not production-ready:
+ * Cloudflare Access not configured, Turnstile still on its test key, local
+ * development bypass present, public *.workers.dev address enabled, etc.
+ *
+ *   node scripts/check-production.mjs            wrangler.jsonc only
+ *   node scripts/check-production.mjs --secrets  also lists the Worker's
+ *                                                secrets on Cloudflare (login needed)
+ */
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const TEST_SITE_KEYS = /^[123]x0{20,}A{2}$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** JSON with comments (wrangler.jsonc) -> object. Strings are kept intact. */
+export function parseJsonc(text) {
+  let out = '';
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '"') {
+      const start = i;
+      for (i++; i < text.length && text[i] !== '"'; i++) if (text[i] === '\\') i++;
+      out += text.slice(start, i + 1);
+    } else if (c === '/' && text[i + 1] === '/') {
+      while (i < text.length && text[i] !== '\n') i++;
+      out += '\n';
+    } else if (c === '/' && text[i + 1] === '*') {
+      i = text.indexOf('*/', i + 2) + 1;
+    } else out += c;
+  }
+  return JSON.parse(out.replace(/,(\s*[}\]])/g, '$1'));
+}
+
+/** Returns the list of problems ([] = ready). */
+export function checkConfig(cfg) {
+  const problems = [];
+  const v = cfg.vars ?? {};
+  const db = (cfg.d1_databases ?? []).find((d) => d.binding === 'DB');
+  if (!db || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(db.database_id ?? '') || /^[0-]+$/.test(db.database_id))
+    problems.push('d1_databases: the real D1 database_id is missing (npx wrangler d1 create ohproclim-db).');
+  if (!/^[a-z0-9-]+\.cloudflareaccess\.com$/.test(v.ACCESS_TEAM_DOMAIN ?? ''))
+    problems.push('vars.ACCESS_TEAM_DOMAIN: Cloudflare Access team domain missing (e.g. ohproclim.cloudflareaccess.com).');
+  if (!/^[0-9a-f]{32,128}$/.test(v.ACCESS_AUD ?? '')) problems.push('vars.ACCESS_AUD: Access application AUD tag missing.');
+  if (!EMAIL.test(v.ADMIN_EMAIL ?? '')) problems.push('vars.ADMIN_EMAIL: the administrator e-mail is missing.');
+  if (!v.TURNSTILE_SITE_KEY || TEST_SITE_KEYS.test(v.TURNSTILE_SITE_KEY))
+    problems.push('vars.TURNSTILE_SITE_KEY: still the Turnstile TEST key (forms would accept robots).');
+  if ('DEV_ADMIN_EMAIL' in v) problems.push('vars.DEV_ADMIN_EMAIL: the local development bypass must never be in production.');
+  if (v.PUBLIC_SITE_URL !== 'https://www.ohproclim.com') problems.push('vars.PUBLIC_SITE_URL must be https://www.ohproclim.com.');
+  if (!/^https:\/\//.test(v.MEDIA_BASE_URL ?? '')) problems.push('vars.MEDIA_BASE_URL must be an https:// address.');
+  if (cfg.workers_dev !== false) problems.push('workers_dev must be false (no public *.workers.dev address).');
+  if (cfg.preview_urls !== false) problems.push('preview_urls must be false.');
+  const routes = [...(cfg.routes ?? []), ...(cfg.route ? [cfg.route] : [])];
+  if (routes.length === 0) problems.push('routes: the custom domain (www.ohproclim.com) is not configured yet.');
+  return problems;
+}
+
+/** Problems with the Worker's secrets, given the names set on Cloudflare. */
+export function checkSecrets(names) {
+  const problems = [];
+  for (const s of ['TURNSTILE_SECRET_KEY', 'IP_HASH_SALT'])
+    if (!names.includes(s)) problems.push(`secret ${s} is not set (npx wrangler secret put ${s}).`);
+  if (names.includes('DEV_ADMIN_EMAIL')) problems.push('secret DEV_ADMIN_EMAIL must be deleted (npx wrangler secret delete DEV_ADMIN_EMAIL).');
+  return problems;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  const problems = checkConfig(parseJsonc(readFileSync(`${root}/wrangler.jsonc`, 'utf8')));
+  if (process.argv.includes('--secrets')) {
+    try {
+      const out = execFileSync('npx', ['wrangler', 'secret', 'list', '--format', 'json'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+      problems.push(...checkSecrets(JSON.parse(out.slice(out.indexOf('['))).map((s) => s.name)));
+    } catch (err) {
+      problems.push(`could not list the Worker secrets (${String(err.message ?? err).split('\n')[0]}).`);
+    }
+  }
+  if (problems.length) {
+    console.error('✗ Not ready for production:\n' + problems.map((p) => `  - ${p}`).join('\n'));
+    process.exit(1);
+  }
+  console.log('✓ Production configuration checked.');
+}

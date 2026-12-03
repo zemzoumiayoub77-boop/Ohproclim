@@ -13,6 +13,12 @@
 
   "observability": { "enabled": true },
 
+  // Security (Phase 9): no public *.workers.dev address and no preview URLs.
+  // The site is only reachable on its own domain, where Cloudflare Access
+  // protects /admin. (The Worker also verifies the Access token itself.)
+  "workers_dev": false,
+  "preview_urls": false,
+
   // Cloudflare D1 (SQLite). Create with:  npx wrangler d1 create ohproclim-db
   // then paste the returned id below (Phase 14). Local dev works without it.
   "d1_databases": [

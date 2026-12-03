@@ -13,3 +13,5 @@ dist/
 .DS_Store
 *.log
 .migration/
+# D1 backups (customer data: never commit)
+backups/d1/

@@ -4,20 +4,27 @@
  * a summary of each section and what is left to complete. Server-rendered,
  * no client JavaScript.
  */
-import { ArrowRight, BuildingComplex, CircleAlert, CircleQuestionMark, FileText, FolderKanban, Languages, MessageSquareQuote, Plus, Wrench } from '@lucide/astro';
+import { ArrowRight, BuildingComplex, ClockFading, CircleAlert, CircleQuestionMark, FileText, FolderKanban, Languages, MessageSquareQuote, Plus, Wrench } from '@lucide/astro';
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { getOverview, type Overview } from '@/lib/server/admin-content';
+import { listAdminLog, LOG_RETENTION_DAYS, type AdminLogEntry } from '@/lib/server/admin-log';
 import { getDb } from '@/lib/server/env';
 import { formatDate } from '@/components/admin/ui';
 
 export const prerender = false;
 
 let o: Overview | null = null;
+let log: AdminLogEntry[] = [];
 try {
-  o = await getOverview(getDb());
+  [o, log] = await Promise.all([getOverview(getDb()), listAdminLog(getDb(), 8)]);
 } catch (err) {
   console.error('[admin] overview failed', err);
 }
+/** Date and time in Morocco, e.g. "3 déc. 2026, 18:42". */
+const when = (iso: string) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString('fr-FR', { timeZone: 'Africa/Casablanca', dateStyle: 'medium', timeStyle: 'short' });
+};
 const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
 const STATUS: Record<string, string> = { new: 'Nouvelle', contacted: 'Client contacté' };
 const card = 'rounded-3xl bg-white p-5 shadow-card ring-1 ring-mist-200/80 sm:p-6';
@@ -138,6 +145,29 @@ const todo = o
             </ul>
           </section>
         </div>
+        <section class:list={[card, 'mt-6']} aria-labelledby="log-title">
+          <div class="flex items-center gap-2">
+            <ClockFading class="size-5 text-brand-600" aria-hidden="true" />
+            <h2 id="log-title" class="text-lg font-bold">Dernières modifications</h2>
+          </div>
+          <p class="mt-1 text-sm text-mist-600">
+            Chaque modification faite dans l’administration est enregistrée ici (conservée {Math.round(LOG_RETENTION_DAYS / 30)} mois). Si vous voyez une action que vous n’avez pas faite, contactez la personne qui gère le site.
+          </p>
+          {log.length === 0 ? (
+            <p class="mt-4 text-sm text-mist-500">Aucune modification enregistrée pour le moment.</p>
+          ) : (
+            <ul class="mt-4 divide-y divide-mist-100 border-t border-mist-100">
+              {log.map((e) => (
+                <li class="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-2.5 text-sm">
+                  <span class="font-medium">{e.label}</span>
+                  <span class="ms-auto text-mist-500">
+                    {when(e.createdAt)} · <span class="break-all">{e.email}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
         {o.reviews.hidden > 0 && (
           <p class="mt-6 flex items-center gap-2 text-sm text-mist-500">
             <CircleAlert class="size-4" aria-hidden="true" />{plural(o.reviews.hidden, 'avis masqué', 'avis masqués')} (non visibles sur le site).

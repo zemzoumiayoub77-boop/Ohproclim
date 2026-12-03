@@ -1,0 +1,130 @@
+# Security guide
+
+How the site is protected, how to check it, and what to do if something goes wrong.
+Everything below runs on Cloudflare's free plan; no paid service is needed.
+
+## 1. Who can change the site
+
+Only **one administrator e-mail** can open `/admin` and use `/api/admin/*`. Two locks protect them, one behind the other:
+
+1. **Cloudflare Access** (Zero Trust, free) sits in front of `/admin`. It sends a one-time code to the authorised e-mail, with no password to steal. It is set up in Phase 14.
+2. **The Worker checks again on every request** (`src/middleware.ts` → `src/lib/server/access.ts`):
+   - It verifies the signed Access token: RSA signature from the team's public keys, issuer, audience, expiry and e-mail.
+   - Missing settings mean **access refused** (fail closed).
+   - This also protects the site if Access were ever misconfigured.
+
+For every **change** (POST, PUT, PATCH, DELETE), the middleware also:
+
+| Check | Why | Refused with |
+|---|---|---|
+| The request comes from the site's own pages (`Origin` and `Sec-Fetch-Site`), as JSON or a file upload | Stops another website from making the director's browser change the site (CSRF) | 403 |
+| At most **300 changes per 10 minutes** and **2,000 per day** for the admin | Stops a runaway script or a stolen session from rewriting everything at once. Normal work, even a project with 30 photos, stays far below this | 429 |
+| The change is written to the **admin log** once it succeeds | The director sees what changed and when: "Dernières modifications" on the dashboard, kept 12 months | — |
+
+**Other rules:**
+- Admin responses are never cached, never indexed by search engines, and cannot be shown inside another site.
+- In Phase 14, the site is served **only on its own domain**: `workers_dev` and `preview_urls` are off in `wrangler.jsonc`, so there is no second `*.workers.dev` address to attack.
+
+**Local development only:** `DEV_ADMIN_EMAIL` in `.dev.vars` opens `/admin` on `http://localhost` without Access. It is ignored on any other host and whenever Access is configured. `npm run check:prod` refuses to deploy if it is present.
+
+## 2. Data entered on the site
+
+**Validation:** every input is checked **on the server** (type, length, format, allowed values), with the same rules repeated in the browser for clear messages:
+
+| Area | Validation |
+|---|---|
+| Projects | `src/lib/admin/project-input.ts` |
+| Services, FAQ | `src/lib/admin/content-input.ts` |
+| Company information | `src/lib/admin/company-input.ts` (phones, e-mail, ICE 15 digits, https Instagram/Facebook only) |
+| Reviews | `src/lib/reviews/review-input.ts` (no links) |
+| Quote requests | `src/lib/quotes/quote-input.ts` |
+| Statuses and moves | Fixed lists only; item numbers must be digits |
+
+**Database rules:** the database repeats the main rules (CHECK constraints on lengths, statuses and formats), so bad data cannot be stored even by mistake.
+
+**Size limits:** request bodies are limited: 8 KB for a review, 32 KB to 128 KB of JSON in the admin, and a 2 MB photo for a quote request. Photos are checked by their real content, not their name.
+
+**SQL injection:** every query is a **prepared statement** with bound values. The test `tests/security.test.ts` scans all the code and fails if SQL text is ever built from a variable.
+
+**No hidden code in text:** all text is shown on the site as plain text, never as HTML, so a `<script>` typed in a form is displayed, not run.
+
+**Public forms (reviews, quote requests):**
+- same-origin check;
+- an invisible "honeypot" field that catches robots;
+- **Cloudflare Turnstile**, the free anti-robot check;
+- limits per visitor (reviews 2 / 10 min and 5 / day, quotes 3 / 10 min and 10 / day) and for the whole site (200 reviews / day, 300 quotes / day);
+- duplicate protection.
+
+Visitor IP addresses are never stored: only a salted fingerprint is kept, for the limits.
+
+## 3. Browser protections (all pages)
+
+| Header | Effect |
+|---|---|
+| `Content-Security-Policy` | Code runs only from the site itself; public pages also allow Turnstile. Images come only from the site and `media.ohproclim.com`. Data is sent only to the site. No plugins, and no framing by other sites. |
+| `Strict-Transport-Security` | Browsers always use HTTPS for www.ohproclim.com (1 year). Subdomains such as webmail are not forced. |
+| `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` | No framing, no file-type guessing, fewer details sent to other sites, no camera, microphone or location access |
+
+## 4. Checking the protections
+
+| Command | What it proves |
+|---|---|
+| `npm test` | Code audit: every route is checked by the guard, every admin change is logged, SQL is never built from variables, public forms check the origin. Also covers the admin log, the admin limit, the headers and the deploy check. |
+| `node scripts/security-smoke.mjs locked <url>` | Against a server started **with** Access settings: every admin page and API, with every method, is refused. This covers no token and forged tokens (unsigned, HMAC, unknown RSA key, other e-mail, garbage), sent in the header or the cookie. Nothing leaks. |
+| `node scripts/security-smoke.mjs open <url>` | Against a local server with the admin signed in: changes from another site, without `Origin`, as HTML forms or as plain text are refused. Oversized bodies, non-numeric and SQL-like ids are refused. The headers are present on every page type. |
+| `npm run check:prod` | The configuration is ready for production. It is run automatically by `npm run deploy`, which stops if anything is missing. |
+
+The exact commands to start the test servers are at the top of `scripts/security-smoke.mjs`.
+
+## 5. Backups and restore
+
+**D1 Time Travel** (automatic, free):
+- Restores the database to **any minute of the last 7 days** (Workers Free plan).
+- It is **not** a long-term backup.
+
+```bash
+npx wrangler d1 time-travel info ohproclim-db                                   # current bookmark
+npx wrangler d1 time-travel restore ohproclim-db --timestamp=2026-12-24T09:00:00Z
+```
+
+A restore replaces the whole database with its state at that moment. Changes made after that moment are lost, but you can restore forward again within the 7 days.
+
+**Manual backup** (keep at least one recent copy outside Cloudflare):
+
+```bash
+npm run backup             # production (Cloudflare login needed)
+npm run backup -- --local  # local development database
+```
+
+- **Output:** a file in `backups/d1/` containing the tables, rows, indexes and triggers. The script **checks every backup by restoring it into an empty temporary database** and comparing the row counts.
+- **Why a script:** the plain `wrangler d1 export` file cannot be restored as is, because two tables reference each other; the script writes the statements in a safe order.
+- **Privacy:** backups contain customer data (quote requests). They are ignored by Git; keep them private.
+- **Photos:** project photos live in R2 and are not in this file. Their originals are in the Phase 0 backups and the legacy site archive.
+
+**Restore a manual backup into a new, empty production database:**
+
+```bash
+npx wrangler d1 create ohproclim-db-restore
+# put its id in wrangler.jsonc (or use --database-id), then:
+npx wrangler d1 execute ohproclim-db-restore --remote --file backups/d1/ohproclim-prod-YYYYMMDD-HHMM.sql
+```
+
+## 6. If something goes wrong
+
+| Situation | What to do |
+|---|---|
+| Unknown action in "Dernières modifications" | In the Cloudflare Zero Trust dashboard, find the admin user and **revoke their sessions**. Check the Access policy still lists only the director's e-mail. Undo the change in the admin, or restore with Time Travel. |
+| Lost access to the admin e-mail | Change `ADMIN_EMAIL` in `wrangler.jsonc` **and** the e-mail in the Access policy, then redeploy. |
+| Secret exposed (Turnstile key, IP salt) | Create a new one, run `npx wrangler secret put <NAME>`, and delete the old one in the Turnstile dashboard. A new IP salt only resets the visitor limits. |
+| Wave of spam reviews or quotes | Hide or delete them in the admin. Limits and Turnstile already slow robots; Turnstile can be set to "Managed" or "Interactive" in the dashboard. |
+| "Trop de modifications en peu de temps" | Wait 10 minutes. This is the safety limit described in §1. |
+| D1 daily limit reached (free plan: 5 M rows read, 100 k rows written per day) | The site shows the built-in content until 00:00 UTC; forms are unavailable until then. See `docs/audit/CLOUDFLARE_FREE_PLAN_VERIFICATION.md`. |
+
+## 7. Recommended Cloudflare Access settings (Phase 14)
+
+- **Application:** self-hosted, covering `www.ohproclim.com/admin` **and** `www.ohproclim.com/api/admin`.
+- **Policy:** Allow, Include, Emails, the director's e-mail only.
+- **Login method:** one-time PIN (e-mail code).
+- **Session duration:** 24 hours.
+- The audience (AUD) tag goes into `ACCESS_AUD`, and the team domain into `ACCESS_TEAM_DOMAIN`.
+- Then run `npm run check:prod`.

@@ -42,7 +42,10 @@ Cloudflare Access; see `docs/phase-5/PHASE_5_REPORT.md` → "Activating Cloudfla
 | `npm run db:migrate:remote` | Apply migrations to the **production** D1 (Phase 14 only) |
 | `npm run migrate:legacy` | Convert the legacy photos to WebP and build `.migration/seed.sql` (projects, photos, review, services with their texts, FAQ); `-- --local` also loads them into the local D1/R2. Services and FAQ are seeded once only: after that the admin owns them and re-running never overwrites or re-creates them. `-- --remote --confirm-remote` is for Phase 14, with owner approval |
 | `npm run cf-typegen` | Regenerate `worker-configuration.d.ts` after editing `wrangler.jsonc` |
-| `npm run deploy` | Build + deploy (**do not run before Phase 14 approval**) |
+| `npm run check:prod` | Production readiness check (Access, Turnstile key, D1 id, no dev bypass, no workers.dev); fails until Phase 14 settings are filled |
+| `npm run backup` | Full D1 backup to `backups/d1/` (git-ignored), checked by a test restore; `-- --local` for the local database. See `docs/SECURITY.md` |
+| `node scripts/security-smoke.mjs locked\|open <url>` | Live security check against a running server (Access refused for every admin route, CSRF, headers) |
+| `npm run deploy` | Runs `check:prod`, type checks and tests, then builds and deploys (**do not run before Phase 14 approval**) |
 
 ## Project layout
 
@@ -58,15 +61,16 @@ src/
   lib/server/           Server-only code (bindings, D1 queries, Access verification)
   lib/admin/            Project form validation shared by the admin UI and the API
   components/admin/     Admin screens (React islands) and in-browser photo compression
-  middleware.ts         Protects /admin and /api/admin (Access JWT + same-origin check)
+  middleware.ts         Security headers everywhere; protects /admin and /api/admin (Access JWT, same-origin check, admin rate limit, admin log)
   pages/                Routes: thin /fr /ar /en wrappers around views/; /api/* endpoints
   styles/global.css     Tailwind entry + design tokens
 tests/                  Vitest tests
+docs/SECURITY.md        Security model, checks, backups/restore, incident steps
 docs/audit/             Phase 0 audit, decisions, Cloudflare verification
 docs/phase-N/           Phase reports and screenshots
-scripts/                Legacy migration (Firestore/GitHub Pages → D1 + R2)
+scripts/                Legacy migration, production check, D1 backup, live security check
 legacy/                 The old site, untouched (reference only)
-backups/                Phase 0 backups (legacy archive + Firestore export)
+backups/                Phase 0 backups (legacy archive + Firestore export); backups/d1/ = D1 exports (git-ignored)
 ```
 
 ## Secrets

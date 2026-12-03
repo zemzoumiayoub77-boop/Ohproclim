@@ -271,13 +271,12 @@ export interface Overview {
 }
 
 export async function getOverview(db: Db): Promise<Overview> {
-  const since = "strftime('%Y-%m-%dT%H:%M:%SZ','now','-30 days')";
   const [q, r, p, s, f, recent, services, faqs, company] = await Promise.all([
     db
-      .prepare(`SELECT SUM(status = 'new') AS n, SUM(status = 'contacted') AS c, SUM(created_at >= ${since}) AS m FROM quote_requests`)
+      .prepare(`SELECT SUM(status = 'new') AS n, SUM(status = 'contacted') AS c, SUM(created_at >= strftime('%Y-%m-%dT%H:%M:%SZ','now','-30 days')) AS m FROM quote_requests`)
       .first<{ n: number | null; c: number | null; m: number | null }>(),
     db
-      .prepare(`SELECT SUM(status = 'published') AS p, SUM(status = 'hidden') AS h, SUM(created_at >= ${since}) AS m FROM testimonials`)
+      .prepare(`SELECT SUM(status = 'published') AS p, SUM(status = 'hidden') AS h, SUM(created_at >= strftime('%Y-%m-%dT%H:%M:%SZ','now','-30 days')) AS m FROM testimonials`)
       .first<{ p: number | null; h: number | null; m: number | null }>(),
     db.prepare("SELECT SUM(status = 'published') AS p, SUM(status = 'draft') AS d FROM projects").first<{ p: number | null; d: number | null }>(),
     db.prepare("SELECT SUM(status = 'published') AS p, SUM(status = 'draft') AS d FROM services").first<{ p: number | null; d: number | null }>(),

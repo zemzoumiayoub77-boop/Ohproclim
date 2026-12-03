@@ -1,29 +1,19 @@
 /**
- * Guards the administrator area. Runs on every server-rendered request:
+ * Runs on every server-rendered request (all pages and APIs).
+ *  - Every response gets the security headers (src/lib/server/security.ts).
  *  - /admin/*      pages: Cloudflare Access identity required, else 403 page.
- *  - /api/admin/*  APIs:  identity required (401 JSON) and, for every
- *                  state-changing method, a same-origin JSON/upload request
- *                  (CSRF protection, 403 JSON).
+ *  - /api/admin/*  APIs:  identity required (401 JSON); for every
+ *                  state-changing method: same-origin JSON/upload request
+ *                  (CSRF protection, 403), per-admin rate limit (429), and
+ *                  the change is written to the admin log once it succeeds.
  * Admin responses are never cached or indexed and cannot be framed.
- * Public pages pass through untouched.
  */
 import { defineMiddleware } from 'astro:middleware';
 import { checkSameOrigin, verifyAdmin } from '@/lib/server/access';
-import { getEnv } from '@/lib/server/env';
-
-const isAdminPath = (p: string) => p === '/admin' || p.startsWith('/admin/');
-const isAdminApi = (p: string) => p === '/api/admin' || p.startsWith('/api/admin/');
-const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
-
-function harden(res: Response): Response {
-  const out = new Response(res.body, res);
-  out.headers.set('cache-control', 'no-store');
-  out.headers.set('x-robots-tag', 'noindex, nofollow');
-  out.headers.set('x-frame-options', 'DENY');
-  out.headers.set('x-content-type-options', 'nosniff');
-  out.headers.set('referrer-policy', 'same-origin');
-  return out;
-}
+import { logAdminAction } from '@/lib/server/admin-log';
+import { getDb, getEnv } from '@/lib/server/env';
+import { consume } from '@/lib/server/rate-limit';
+import { ADMIN_WRITE_LIMITS, isAdminApi, isAdminPath, SAFE_METHODS, securityHeaders, withHeaders } from '@/lib/server/security';
 
 const json = (status: number, error: string) =>
   new Response(JSON.stringify({ error }), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
@@ -39,9 +29,17 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname } = context.url;
   const page = isAdminPath(pathname);
   const api = isAdminApi(pathname);
-  if (!(page || api) || context.isPrerendered) return next();
-
   const env = getEnv();
+  const headers = securityHeaders({
+    admin: page || api,
+    mediaBase: String(env.MEDIA_BASE_URL ?? ''),
+    https: context.url.protocol === 'https:',
+  });
+
+  if (context.isPrerendered) return next();
+  if (!(page || api)) return withHeaders(await next(), headers);
+
+  const method = context.request.method;
   const result = await verifyAdmin(context.request, {
     ACCESS_TEAM_DOMAIN: String(env.ACCESS_TEAM_DOMAIN ?? ''),
     ACCESS_AUD: String(env.ACCESS_AUD ?? ''),
@@ -50,18 +48,38 @@ export const onRequest = defineMiddleware(async (context, next) => {
   });
 
   if (!result.ok) {
-    console.warn(`[admin] access denied (${result.reason}) ${context.request.method} ${pathname}`);
-    return harden(
+    console.warn(`[admin] access denied (${result.reason}) ${method} ${pathname}`);
+    return withHeaders(
       api
         ? json(401, 'Session expirée ou accès non autorisé. Rechargez la page pour vous reconnecter.')
         : new Response(DENIED_PAGE, { status: 403, headers: { 'content-type': 'text/html; charset=utf-8' } }),
+      headers,
     );
   }
+  context.locals.admin = result.admin;
 
-  if (api && !SAFE_METHODS.has(context.request.method) && !checkSameOrigin(context.request)) {
-    return harden(json(403, 'Requête refusée (origine non vérifiée).'));
+  const write = api && !SAFE_METHODS.has(method);
+  if (!write) return withHeaders(await next(), headers);
+
+  if (!checkSameOrigin(context.request)) {
+    console.warn(`[admin] cross-origin request refused ${method} ${pathname}`);
+    return withHeaders(json(403, 'Requête refusée (origine non vérifiée).'), headers);
   }
 
-  context.locals.admin = result.admin;
-  return harden(await next());
+  const db = getDb();
+  if (!(await consume(db, `admin:${result.admin.email}`, ADMIN_WRITE_LIMITS))) {
+    console.warn(`[admin] rate limit reached ${method} ${pathname}`);
+    return withHeaders(json(429, 'Trop de modifications en peu de temps. Patientez quelques minutes puis réessayez.'), headers);
+  }
+
+  const res = await next();
+  if (res.status < 400) {
+    try {
+      await logAdminAction(db, { email: result.admin.email, method, path: pathname, status: res.status });
+    } catch (err) {
+      // The change itself succeeded: a logging problem must not hide it.
+      console.error('[admin] could not write the admin log', err);
+    }
+  }
+  return withHeaders(res, headers);
 });
