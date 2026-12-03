@@ -65,7 +65,7 @@ Key properties:
 | `npm install` | ✅ 391 packages |
 | `wrangler d1 migrations apply DB --local` | ✅ 29 commands, 8 tables + 10 triggers |
 | `npm test` (schema tests: constraints, FKs, cascades, triggers, defaults) | ✅ **19/19 passed** |
-| `npm run check` (Astro + TS strictest) | ✅ 0 errors, 0 warnings |
+| `npm run check` (Astro + TS strictest for `src/`, plus `tsc` for `tests/` with Node types) | ✅ 0 errors, 0 warnings |
 | `npm run build` (with and without `.dev.vars`) | ✅ |
 | Built Worker under `wrangler dev`: `/` 200, `/api/health` 200 `{"ok":true,"database":"ready"}` (no-store), unknown route 404, `/_astro/*` `max-age=31536000, immutable` | ✅ |
 | `astro dev`: `/` 200, `/api/health` reads local D1 | ✅ |
