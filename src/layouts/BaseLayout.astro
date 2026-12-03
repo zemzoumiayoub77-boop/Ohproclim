@@ -1,0 +1,29 @@
+---
+/**
+ * Phase 1 base layout: language + direction aware shell.
+ * Header, footer, SEO and fonts arrive in Phases 2–3 and 11.
+ */
+import '@/styles/global.css';
+
+export interface Props {
+  title: string;
+  lang?: 'fr' | 'ar' | 'en';
+  noindex?: boolean;
+}
+
+const { title, lang = 'fr', noindex = false } = Astro.props;
+const dir = lang === 'ar' ? 'rtl' : 'ltr';
+---
+
+<!doctype html>
+<html lang={lang} dir={dir}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+  </head>
+  <body class="min-h-dvh bg-mist-50 text-navy-900 antialiased">
+    <slot />
+  </body>
+</html>

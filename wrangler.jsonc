@@ -1,0 +1,47 @@
+/**
+ * Cloudflare Workers configuration: O&H PRO CLIM v2.
+ * Docs: https://developers.cloudflare.com/workers/wrangler/configuration/
+ *
+ * `main` and the ASSETS binding are supplied by @astrojs/cloudflare.
+ * Nothing here is deployed until Phase 14 (owner approval required).
+ */
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ohproclim",
+  "compatibility_date": "2026-11-25",
+  "compatibility_flags": ["nodejs_compat"],
+
+  "observability": { "enabled": true },
+
+  // Cloudflare D1 (SQLite). Create with:  npx wrangler d1 create ohproclim-db
+  // then paste the returned id below (Phase 14). Local dev works without it.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ohproclim-db",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // Cloudflare R2.
+  //  - MEDIA:   public bucket for website images (served at media.ohproclim.com)
+  //  - PRIVATE: private bucket for quote-request attachments (never public)
+  "r2_buckets": [
+    { "binding": "MEDIA", "bucket_name": "ohproclim-media" },
+    { "binding": "PRIVATE", "bucket_name": "ohproclim-private" }
+  ],
+
+  // Non-secret configuration. Secrets (TURNSTILE_SECRET_KEY, IP_HASH_SALT)
+  // are set with `wrangler secret put` in production and `.dev.vars` locally.
+  "vars": {
+    "PUBLIC_SITE_URL": "https://www.ohproclim.com",
+    "MEDIA_BASE_URL": "https://media.ohproclim.com",
+    // Cloudflare Access (Zero Trust): filled in Phase 14.
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": "",
+    // Turnstile site key (public). Default = Cloudflare's official
+    // "always passes" TEST key; replaced by the real key in Phase 14.
+    "TURNSTILE_SITE_KEY": "1x00000000000000000000AA"
+  }
+}

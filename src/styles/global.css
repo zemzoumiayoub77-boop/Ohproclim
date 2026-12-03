@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+/*
+ * Phase 1: minimal design tokens only. The full visual identity
+ * (navy / white / light grey / elegant blue) is built in Phase 2.
+ */
+@theme {
+  --color-navy-950: #071426;
+  --color-navy-900: #0b1f3a;
+  --color-navy-800: #12305a;
+  --color-brand-600: #1d63d8;
+  --color-brand-500: #2f7cf0;
+  --color-mist-50: #f5f7fa;
+  --color-mist-100: #eceff4;
+}
+
+/* Logical properties keep layouts correct in RTL (Arabic). */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+}
