@@ -1,0 +1,43 @@
+---
+/**
+ * Customer review card. All customer text is rendered as plain text
+ * (Astro escapes expressions), never as HTML (brief, Phase 6).
+ */
+import { Star, Quote } from '@lucide/astro';
+import type { Locale } from '@/i18n/config';
+import { useTranslations } from '@/i18n/ui';
+
+export interface Props {
+  locale: Locale;
+  name: string;
+  city?: string | null;
+  rating: number;
+  body: string;
+  date: string; // ISO
+}
+const { locale, name, city, rating, body, date } = Astro.props;
+const t = useTranslations(locale);
+const n = Math.min(5, Math.max(1, Math.round(rating)));
+const dateLabel = new Intl.DateTimeFormat(locale === 'ar' ? 'ar-MA' : locale === 'en' ? 'en-GB' : 'fr-FR', {
+  year: 'numeric',
+  month: 'long',
+}).format(new Date(date));
+const initial = name.trim().charAt(0).toUpperCase() || '?';
+---
+
+<figure class="relative flex h-full flex-col rounded-card bg-white p-7 shadow-card ring-1 ring-mist-200/80 lg:p-8">
+  <Quote class="absolute end-7 top-7 size-9 text-brand-100 rtl:-scale-x-100" aria-hidden="true" />
+  <div class="flex gap-1" role="img" aria-label={t('review.ratingLabel', { n })}>
+    {Array.from({ length: 5 }, (_, i) => <Star class:list={['size-[1.15rem]', i < n ? 'fill-amber-400 text-amber-400' : 'fill-mist-200 text-mist-200']} aria-hidden="true" />)}
+  </div>
+  <blockquote class="mt-5 grow text-[1.0625rem] leading-relaxed text-navy-800">
+    <p dir="auto" class="whitespace-pre-line break-words text-start">{body}</p>
+  </blockquote>
+  <figcaption class="mt-6 flex items-center gap-3.5 border-t border-mist-100 pt-5">
+    <span class="flex size-11 shrink-0 items-center justify-center rounded-full bg-navy-900 font-bold text-white" aria-hidden="true">{initial}</span>
+    <span class="min-w-0">
+      <span dir="auto" class="block truncate font-semibold text-navy-900">{name}</span>
+      <span class="block text-sm text-mist-500">{[city, dateLabel].filter(Boolean).join(' · ')}</span>
+    </span>
+  </figcaption>
+</figure>

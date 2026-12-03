@@ -1,0 +1,151 @@
+---
+/**
+ * Sticky site header. Desktop: inline navigation. Mobile: accessible
+ * disclosure menu (tiny vanilla script, no framework JS).
+ * `overlay`: transparent over a dark hero until the page scrolls.
+ */
+import { Menu, X, Phone } from '@lucide/astro';
+import Wordmark from '@/components/brand/Wordmark.astro';
+import LanguageSwitcher from '@/components/layout/LanguageSwitcher.astro';
+import Button from '@/components/ui/Button.astro';
+import { path, type Locale, type RouteKey } from '@/i18n/config';
+import { useTranslations } from '@/i18n/ui';
+import { COMPANY, formatPhone } from '@/lib/company';
+
+export interface Props {
+  locale: Locale;
+  route: RouteKey;
+  overlay?: boolean;
+}
+const { locale, route, overlay = false } = Astro.props;
+const t = useTranslations(locale);
+
+const links = [
+  { key: 'services', label: t('nav.services') },
+  { key: 'projects', label: t('nav.projects') },
+  { key: 'about', label: t('nav.about') },
+  { key: 'reviews', label: t('nav.reviews') },
+  { key: 'faq', label: t('nav.faq') },
+  { key: 'contact', label: t('nav.contact') },
+] as const satisfies readonly { key: RouteKey; label: string }[];
+---
+
+<header
+  data-site-header
+  data-overlay={overlay ? 'true' : 'false'}
+  class="group/header sticky top-0 z-50 transition-[background-color,box-shadow,color] duration-300 data-[overlay=true]:fixed data-[overlay=true]:inset-x-0 data-[state=solid]:bg-white/90 data-[state=solid]:shadow-header data-[state=solid]:backdrop-blur-md data-[overlay=false]:bg-white/90 data-[overlay=false]:backdrop-blur-md"
+  data-state={overlay ? 'overlay' : 'solid'}
+>
+  <div class="container-page flex h-18 items-center justify-between gap-6 lg:h-20">
+    <a href={path(locale, 'home')} class="shrink-0 rounded-md text-[1.05rem] lg:text-[1.15rem]" aria-label={`${COMPANY.name}, ${t('nav.home')}`}>
+      <span class="group-data-[state=overlay]/header:hidden"><Wordmark tone="dark" /></span>
+      <span class="hidden group-data-[state=overlay]/header:inline"><Wordmark tone="light" /></span>
+    </a>
+
+    <nav aria-label={t('nav.main')} class="hidden lg:block">
+      <ul class="flex items-center gap-1">
+        {
+          links.map((l) => (
+            <li>
+              <a
+                href={path(locale, l.key)}
+                aria-current={l.key === route ? 'page' : undefined}
+                class="relative rounded-full px-3.5 py-2 text-[0.9375rem] font-medium text-mist-600 transition-colors hover:text-navy-900 aria-[current=page]:text-navy-900 group-data-[state=overlay]/header:text-white/80 group-data-[state=overlay]/header:hover:text-white group-data-[state=overlay]/header:aria-[current=page]:text-white after:absolute after:inset-x-3.5 after:-bottom-0.5 after:h-0.5 after:origin-center after:scale-x-0 after:rounded-full after:bg-brand-500 after:transition-transform after:duration-300 aria-[current=page]:after:scale-x-100 hover:after:scale-x-100"
+              >
+                {l.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="flex items-center gap-3">
+      <div class="hidden sm:block">
+        <span class="group-data-[state=overlay]/header:hidden"><LanguageSwitcher locale={locale} route={route} tone="dark" /></span>
+        <span class="hidden group-data-[state=overlay]/header:block"><LanguageSwitcher locale={locale} route={route} tone="light" /></span>
+      </div>
+      <div class="hidden md:block"><Button href={path(locale, 'contact')} size="sm">{t('cta.quote')}</Button></div>
+      <button
+        type="button"
+        data-menu-toggle
+        aria-expanded="false"
+        aria-controls="mobile-menu"
+        class="inline-flex size-11 items-center justify-center rounded-full text-navy-900 ring-1 ring-mist-200 transition-colors hover:bg-mist-100 lg:hidden group-data-[state=overlay]/header:text-white group-data-[state=overlay]/header:ring-white/25 group-data-[state=overlay]/header:hover:bg-white/10"
+      >
+        <span class="sr-only" data-label-open>{t('nav.open')}</span>
+        <span class="sr-only hidden" data-label-close>{t('nav.close')}</span>
+        <Menu class="size-5" data-icon-open aria-hidden="true" />
+        <X class="hidden size-5" data-icon-close aria-hidden="true" />
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile menu -->
+  <div id="mobile-menu" hidden class="border-t border-mist-200 bg-white text-navy-900 shadow-lift lg:hidden">
+    <nav aria-label={t('nav.main')} class="container-page py-5">
+      <ul class="grid gap-1">
+        {
+          links.map((l) => (
+            <li>
+              <a
+                href={path(locale, l.key)}
+                aria-current={l.key === route ? 'page' : undefined}
+                class="flex items-center justify-between rounded-xl px-4 py-3.5 text-lg font-semibold hover:bg-mist-50 aria-[current=page]:bg-brand-50 aria-[current=page]:text-brand-700"
+              >
+                {l.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <div class="mt-5 grid gap-3 border-t border-mist-200 pt-5">
+        <Button href={path(locale, 'contact')} size="lg" class="w-full">{t('cta.quote')}</Button>
+        <a href={`tel:${COMPANY.phones[0]}`} class="flex items-center justify-center gap-2 rounded-full py-3 font-semibold text-navy-800 ring-1 ring-mist-200">
+          <Phone class="size-4" aria-hidden="true" />
+          <span dir="ltr">{formatPhone(COMPANY.phones[0])}</span>
+        </a>
+        <div class="flex justify-center pt-2 sm:hidden"><LanguageSwitcher locale={locale} route={route} tone="dark" /></div>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<script>
+  function initHeader() {
+    const header = document.querySelector<HTMLElement>('[data-site-header]');
+    if (!header) return;
+    const toggle = header.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+    const menu = header.querySelector<HTMLElement>('#mobile-menu');
+    const overlay = header.dataset.overlay === 'true';
+
+    const setState = () => {
+      const open = toggle?.getAttribute('aria-expanded') === 'true';
+      header.dataset.state = !overlay || open || window.scrollY > 24 ? 'solid' : 'overlay';
+    };
+    window.addEventListener('scroll', setState, { passive: true });
+    setState();
+
+    if (!toggle || !menu) return;
+    const setOpen = (open: boolean) => {
+      toggle.setAttribute('aria-expanded', String(open));
+      menu.hidden = !open;
+      toggle.querySelector('[data-icon-open]')?.classList.toggle('hidden', open);
+      toggle.querySelector('[data-icon-close]')?.classList.toggle('hidden', !open);
+      toggle.querySelector('[data-label-open]')?.classList.toggle('hidden', open);
+      toggle.querySelector('[data-label-close]')?.classList.toggle('hidden', !open);
+      document.documentElement.classList.toggle('overflow-hidden', open);
+      setState();
+    };
+    toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+        setOpen(false);
+        toggle.focus();
+      }
+    });
+    menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
+    window.matchMedia('(min-width: 64rem)').addEventListener('change', (m) => m.matches && setOpen(false));
+  }
+  initHeader();
+</script>

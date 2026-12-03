@@ -1,0 +1,33 @@
+---
+/**
+ * Service card. `icon` is a Lucide icon component (zero client JS).
+ */
+import { ArrowRight } from '@lucide/astro';
+
+export interface Props {
+  title: string;
+  summary: string;
+  href: string;
+  linkLabel: string;
+  icon: (props: Record<string, unknown>) => unknown;
+  index?: number;
+}
+const { title, summary, href, linkLabel, icon: Icon, index } = Astro.props;
+---
+
+<article
+  class="group relative flex h-full flex-col rounded-card bg-white p-7 shadow-card ring-1 ring-mist-200/80 transition-[box-shadow,transform] duration-300 ease-out-quint hover:-translate-y-1 hover:shadow-lift lg:p-8"
+>
+  <div class="flex items-start justify-between">
+    <span class="flex size-13 items-center justify-center rounded-2xl bg-brand-50 text-brand-600 ring-1 ring-brand-100 transition-colors duration-300 group-hover:bg-brand-600 group-hover:text-white">
+      <Icon class="size-6" stroke-width={1.75} aria-hidden="true" />
+    </span>
+    {index !== undefined && <span class="text-sm font-semibold tabular-nums text-mist-300" aria-hidden="true">{String(index).padStart(2, '0')}</span>}
+  </div>
+  <h3 class="text-h3 mt-6 text-navy-900">{title}</h3>
+  <p class="mt-3 grow text-[0.9375rem] leading-relaxed text-mist-600">{summary}</p>
+  <a href={href} class="mt-6 inline-flex items-center gap-2 text-[0.9375rem] font-semibold text-brand-600 after:absolute after:inset-0 after:rounded-card hover:text-brand-700">
+    {linkLabel}
+    <ArrowRight class="size-4 transition-transform duration-300 group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" aria-hidden="true" />
+  </a>
+</article>

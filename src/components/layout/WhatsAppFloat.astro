@@ -1,0 +1,26 @@
+---
+/** Floating WhatsApp button (bottom-end corner; mirrors in RTL). */
+import WhatsAppIcon from '@/components/icons/WhatsAppIcon.astro';
+import type { Locale } from '@/i18n/config';
+import { useTranslations } from '@/i18n/ui';
+import { whatsappUrl } from '@/lib/company';
+
+export interface Props {
+  locale: Locale;
+}
+const t = useTranslations(Astro.props.locale);
+---
+
+<a
+  href={whatsappUrl(t('whatsapp.prefill'))}
+  target="_blank"
+  rel="noopener noreferrer"
+  aria-label={t('whatsapp.label')}
+  class="group fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] end-5 z-40 flex items-center gap-3 rounded-full bg-whatsapp-600 p-3.5 text-white shadow-lift transition-transform duration-300 ease-out-quint hover:-translate-y-0.5 hover:bg-whatsapp-700 sm:end-6"
+>
+  <WhatsAppIcon class="size-7" />
+  <span
+    class="pointer-events-none absolute end-full me-3 hidden whitespace-nowrap rounded-full bg-navy-900 px-3.5 py-2 text-sm font-semibold text-white opacity-0 shadow-card transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 md:block"
+    aria-hidden="true">{t('whatsapp.label')}</span
+  >
+</a>

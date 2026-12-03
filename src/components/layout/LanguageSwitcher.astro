@@ -1,0 +1,52 @@
+---
+import { LOCALES, LOCALE_META, path, type Locale, type RouteKey } from '@/i18n/config';
+import { useTranslations } from '@/i18n/ui';
+
+export interface Props {
+  locale: Locale;
+  route: RouteKey;
+  tone?: 'dark' | 'light';
+}
+const { locale, route, tone = 'dark' } = Astro.props;
+const t = useTranslations(locale);
+---
+
+<nav aria-label={t('lang.switch')}>
+  <ul
+    class:list={[
+      'flex items-center rounded-full p-1 text-sm font-semibold',
+      tone === 'dark' ? 'bg-mist-100' : 'bg-white/10 ring-1 ring-white/15',
+    ]}
+  >
+    {
+      LOCALES.map((l) => {
+        const active = l === locale;
+        return (
+          <li>
+            <a
+              href={path(l, route)}
+              hreflang={l}
+              lang={l}
+              aria-current={active ? 'true' : undefined}
+              title={LOCALE_META[l].label}
+              class:list={[
+                'inline-flex h-8 min-w-9 items-center justify-center rounded-full px-2.5 transition-colors duration-200',
+                l === 'ar' && 'font-arabic text-[0.95rem]',
+                active
+                  ? tone === 'dark'
+                    ? 'bg-white text-navy-900 shadow-sm'
+                    : 'bg-white text-navy-900'
+                  : tone === 'dark'
+                    ? 'text-mist-600 hover:text-navy-900'
+                    : 'text-white/80 hover:text-white',
+              ]}
+            >
+              <span aria-hidden="true">{LOCALE_META[l].short}</span>
+              <span class="sr-only">{LOCALE_META[l].label}</span>
+            </a>
+          </li>
+        );
+      })
+    }
+  </ul>
+</nav>

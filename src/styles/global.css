@@ -1,21 +1,148 @@
 @import "tailwindcss";
 
 /*
- * Phase 1: minimal design tokens only. The full visual identity
- * (navy / white / light grey / elegant blue) is built in Phase 2.
+ * O&H PRO CLIM: design tokens (Phase 2)
+ * Navy · white · light grey · elegant blue. All text/background pairs used
+ * meet WCAG 2.2 AA (≥ 4.5:1 body text), checked during Phase 2.
  */
 @theme {
-  --color-navy-950: #071426;
-  --color-navy-900: #0b1f3a;
-  --color-navy-800: #12305a;
-  --color-brand-600: #1d63d8;
-  --color-brand-500: #2f7cf0;
-  --color-mist-50: #f5f7fa;
-  --color-mist-100: #eceff4;
+  /* Navy */
+  --color-navy-950: #06111f;
+  --color-navy-900: #0a1b33;
+  --color-navy-800: #10284a;
+  --color-navy-700: #173762;
+  --color-navy-600: #21487d;
+
+  /* Elegant blue (brand) */
+  --color-brand-50: #eef5ff;
+  --color-brand-100: #dbe8fe;
+  --color-brand-200: #bdd5fd;
+  --color-brand-300: #8fb8fa;
+  --color-brand-400: #5b93f4;
+  --color-brand-500: #3572ea;
+  --color-brand-600: #1f57d4;
+  --color-brand-700: #1a46ab;
+  --color-brand-800: #1b3d88;
+
+  /* Light greys */
+  --color-mist-50: #f6f8fb;
+  --color-mist-100: #eef2f7;
+  --color-mist-200: #e1e7ef;
+  --color-mist-300: #c9d3e0;
+  --color-mist-400: #94a3b8;
+  --color-mist-500: #5b6b82;
+  --color-mist-600: #475569;
+
+  /* WhatsApp (darkened for white-text contrast) */
+  --color-whatsapp-600: #128c4a;
+  --color-whatsapp-700: #0f7a3e;
+
+  /* Feedback */
+  --color-danger-600: #c2261d;
+  --color-success-600: #127a3e;
+
+  /* Type */
+  --font-sans: "Plus Jakarta Sans Variable", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-arabic: "IBM Plex Sans Arabic", "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+
+  /* Depth */
+  --shadow-card: 0 1px 2px rgb(10 27 51 / 0.04), 0 4px 16px -4px rgb(10 27 51 / 0.08);
+  --shadow-lift: 0 2px 4px rgb(10 27 51 / 0.05), 0 18px 40px -12px rgb(10 27 51 / 0.22);
+  --shadow-header: 0 1px 0 rgb(10 27 51 / 0.06), 0 8px 24px -16px rgb(10 27 51 / 0.25);
+
+  --radius-card: 1.25rem;
+
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-fade-up: fade-up 0.7s var(--ease-out-quint) both;
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: none; }
+  }
 }
 
-/* Logical properties keep layouts correct in RTL (Arabic). */
-html {
-  -webkit-text-size-adjust: 100%;
-  text-rendering: optimizeLegibility;
+/* Page container */
+@utility container-page {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 78rem;
+  padding-inline: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+/* Fluid display type */
+@utility text-display {
+  font-size: clamp(2.25rem, 1.4rem + 3.6vw, 4.25rem);
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  font-weight: 750;
+}
+@utility text-h2 {
+  font-size: clamp(1.75rem, 1.25rem + 2vw, 2.75rem);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  font-weight: 720;
+}
+@utility text-h3 {
+  font-size: 1.1875rem;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  font-weight: 680;
+}
+@utility text-lead {
+  font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+  line-height: 1.65;
+}
+@utility eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-brand-600);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    scroll-padding-top: 6rem;
+    color-scheme: light;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11";
+  }
+
+  /* Arabic: dedicated font, slightly larger and airier; NEVER letter-spacing
+     (it breaks the joining of Arabic letters). */
+  :lang(ar) body { font-family: var(--font-arabic); font-feature-settings: normal; }
+  :lang(ar) * { letter-spacing: 0 !important; }
+  :lang(ar) .eyebrow { text-transform: none; font-size: 0.9375rem; }
+  :lang(ar) .text-display { line-height: 1.25; }
+  :lang(ar) .text-h2 { line-height: 1.35; }
+  :lang(ar) p { line-height: 1.85; }
+
+  ::selection { background: var(--color-brand-200); color: var(--color-navy-950); }
+
+  :focus-visible {
+    outline: 3px solid var(--color-brand-500);
+    outline-offset: 3px;
+    border-radius: 0.5rem;
+  }
+
+  img, svg, video { display: block; max-width: 100%; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }

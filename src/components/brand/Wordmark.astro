@@ -1,0 +1,18 @@
+---
+/**
+ * Typographic wordmark, a temporary stand-in until the owner provides the
+ * logo source file (REQUIRED_FROM_OWNER D1a). Mirrors the existing logo's
+ * lettering: "O&H" in blue, "PRO CLIM" in dark. Always LTR (brand name).
+ */
+export interface Props {
+  tone?: 'dark' | 'light';
+  class?: string;
+}
+const { tone = 'dark', class: className = '' } = Astro.props;
+---
+
+<span dir="ltr" class:list={['inline-flex items-baseline gap-2 font-sans leading-none whitespace-nowrap', className]}>
+  <span class:list={['text-[1.35em] font-extrabold tracking-tight', tone === 'dark' ? 'text-brand-600' : 'text-brand-300']}>O&amp;H</span>
+  <span aria-hidden="true" class:list={['h-[1.05em] w-px self-center', tone === 'dark' ? 'bg-mist-300' : 'bg-white/25']}></span>
+  <span class:list={['text-[1.05em] font-bold tracking-[0.06em]', tone === 'dark' ? 'text-navy-900' : 'text-white']}>PRO CLIM</span>
+</span>
