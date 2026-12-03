@@ -1,10 +1,11 @@
 ---
 /** Rendered on request from D1: new reviews appear immediately. */
-import { Star, MessageSquareQuote } from '@lucide/astro';
+import { Star, MessageSquareQuote, PenLine, CircleCheck } from '@lucide/astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageHero from '@/components/sections/PageHero.astro';
 import ReviewCard from '@/components/cards/ReviewCard.astro';
 import CtaBand from '@/components/sections/CtaBand.astro';
+import ReviewForm from '@/components/sections/ReviewForm.astro';
 import type { Locale } from '@/i18n/config';
 import { getCopy } from '@/content/pages';
 import { listReviews, reviewStats, safely } from '@/lib/server/repo';
@@ -20,14 +21,16 @@ const [reviews, stats] = await Promise.all([
   safely('reviews stats', { count: 0, average: null }, () => reviewStats()),
 ]);
 const nf = new Intl.NumberFormat(locale === 'ar' ? 'ar-MA' : locale === 'en' ? 'en-GB' : 'fr-FR', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+const thanks = Astro.url.searchParams.has('merci');
 const countLabel = stats.count === 1 ? C.countOne : C.count.replace('{n}', String(stats.count));
 ---
 
 <BaseLayout title={copy.meta.reviews.title} description={copy.meta.reviews.description} locale={locale} route="reviews">
   <PageHero eyebrow={C.eyebrow} title={C.title} lead={C.lead}>
+    <div class="mt-8 flex flex-wrap items-center gap-4">
     {
       stats.count > 0 && stats.average !== null && (
-        <div class="mt-8 inline-flex items-center gap-4 rounded-2xl bg-white px-5 py-4 shadow-card ring-1 ring-mist-200">
+        <div class="inline-flex items-center gap-4 rounded-2xl bg-white px-5 py-4 shadow-card ring-1 ring-mist-200">
           <Star class="size-7 fill-amber-400 text-amber-400" aria-hidden="true" />
           <p>
             <span class="block text-2xl font-bold tabular-nums">{nf.format(stats.average)}<span class="text-base font-semibold text-mist-500"> / 5</span></span>
@@ -36,13 +39,25 @@ const countLabel = stats.count === 1 ? C.countOne : C.count.replace('{n}', Strin
         </div>
       )
     }
+      <a href="#review-form" class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-3.5 font-semibold text-white shadow-[0_10px_24px_-12px_rgb(23_104_158/0.55)] transition-colors hover:bg-brand-700">
+        <PenLine class="size-4" aria-hidden="true" />{C.leave}
+      </a>
+    </div>
   </PageHero>
-  <section class="py-24 lg:py-28">
+  <section id="reviews" class="scroll-mt-24 py-24 lg:py-28">
     <div class="container-page">
+      {
+        thanks && (
+          <p role="status" class="mb-10 flex items-center gap-3 rounded-2xl bg-emerald-50 px-5 py-4 font-semibold text-emerald-900 ring-1 ring-emerald-200" data-thanks>
+            <CircleCheck class="size-5 shrink-0" aria-hidden="true" />
+            {C.thanks}
+          </p>
+        )
+      }
       {
         reviews.length > 0 ? (
           <div class="grid gap-5 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
-            {reviews.map((r) => <ReviewCard locale={locale} name={r.name} city={r.city} rating={r.rating} body={r.body} date={r.createdAt} />)}
+            {reviews.map((r) => <ReviewCard id={r.id} locale={locale} name={r.name} city={r.city} rating={r.rating} body={r.body} date={r.createdAt} />)}
           </div>
         ) : (
           <div class="flex flex-col items-center rounded-card border border-dashed border-mist-300 px-6 py-20 text-center text-mist-500">
@@ -53,5 +68,13 @@ const countLabel = stats.count === 1 ? C.countOne : C.count.replace('{n}', Strin
       }
     </div>
   </section>
-  <CtaBand locale={locale} />
+  <ReviewForm locale={locale} />
+  <CtaBand locale={locale} padTop />
+  {
+    thanks && (
+      <script is:inline>
+        history.replaceState(null, '', location.pathname + location.hash);
+      </script>
+    )
+  }
 </BaseLayout>

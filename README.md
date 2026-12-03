@@ -37,7 +37,7 @@ Cloudflare Access; see `docs/phase-5/PHASE_5_REPORT.md` → "Activating Cloudfla
 | `npm run build` | Production build into `dist/` (static pages + Worker) |
 | `npm run preview` | Build, then run the real Worker locally with `wrangler dev` (port 8787) |
 | `npm run check` | TypeScript / Astro type check |
-| `npm test` | Unit tests (Vitest): schema, admin project management, Access token checks, image validation, i18n |
+| `npm test` | Unit tests (Vitest): schema, admin projects, reviews (validation, Turnstile, rate limits, duplicates), Access token checks, image validation, i18n |
 | `npm run db:migrate:local` | Apply `migrations/*.sql` to the local D1 |
 | `npm run db:migrate:remote` | Apply migrations to the **production** D1 (Phase 14 only) |
 | `npm run migrate:legacy` | Convert the legacy photos to WebP and build `.migration/seed.sql`; `-- --local` also loads them into the local D1/R2. `-- --remote --confirm-remote` is for Phase 14, with owner approval |

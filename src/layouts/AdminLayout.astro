@@ -6,16 +6,19 @@
  */
 import '@fontsource-variable/plus-jakarta-sans/wght.css';
 import '@/styles/global.css';
-import { ExternalLink, FolderKanban, LogOut } from '@lucide/astro';
+import { ExternalLink, FolderKanban, LogOut, MessageSquareQuote } from '@lucide/astro';
 import Wordmark from '@/components/brand/Wordmark.astro';
 
 export interface Props {
   title: string;
-  section: 'projects';
+  section: 'projects' | 'reviews';
 }
 const { title, section } = Astro.props;
 const admin = Astro.locals.admin;
-const NAV = [{ key: 'projects', label: 'Réalisations', href: '/admin/projects', icon: FolderKanban }] as const;
+const NAV = [
+  { key: 'projects', label: 'Réalisations', href: '/admin/projects', icon: FolderKanban },
+  { key: 'reviews', label: 'Avis', href: '/admin/reviews', icon: MessageSquareQuote },
+] as const;
 // Cloudflare Access logout endpoint (ends the Access session on this domain).
 const logoutHref = '/cdn-cgi/access/logout';
 ---
@@ -50,7 +53,7 @@ const logoutHref = '/cdn-cgi/access/logout';
                 ]}
               >
                 <Icon class="size-4 shrink-0" aria-hidden="true" />
-                {label}
+                <span class:list={[section !== key && 'max-sm:sr-only']}>{label}</span>
               </a>
             ))
           }

@@ -133,7 +133,10 @@ const whyIcons = [Compass, FileText, Sparkles, Users];
         <div class="container-page">
           <div class="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
             <SectionHeading eyebrow={C.reviewsEyebrow} title={C.reviewsTitle} />
-            <Button href={path(locale, 'reviews')} variant="outline" class="self-start lg:self-auto">{t('nav.reviews')}</Button>
+            <div class="flex flex-wrap gap-3 self-start lg:self-auto">
+              <Button href={`${path(locale, 'reviews')}#review-form`} variant="outline">{copy.reviews.leave}</Button>
+              <Button href={path(locale, 'reviews')} variant="outline">{t('nav.reviews')}</Button>
+            </div>
           </div>
           <div class="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
             {reviews.map((r) => <ReviewCard locale={locale} name={r.name} city={r.city} rating={r.rating} body={r.body} date={r.createdAt} />)}

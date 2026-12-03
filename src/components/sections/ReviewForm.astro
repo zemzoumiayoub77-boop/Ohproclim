@@ -1,0 +1,312 @@
+---
+/**
+ * Public review form. Reviews are published immediately (brief, Phase 6).
+ * The visitor's text is only ever sent as JSON and rendered back by Astro
+ * as escaped text, never as HTML.
+ * Cloudflare Turnstile is loaded only when the form comes near the screen.
+ */
+import { Star, Send } from '@lucide/astro';
+import type { Locale } from '@/i18n/config';
+import { path } from '@/i18n/config';
+import { getCopy } from '@/content/pages';
+import { REVIEW_LIMITS } from '@/lib/reviews/review-input';
+import { getEnv } from '@/lib/server/env';
+
+export interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const F = getCopy(locale).reviews.form;
+const siteKey = String(getEnv().TURNSTILE_SITE_KEY);
+const bodyHint = F.bodyHint.replace('{min}', String(REVIEW_LIMITS.bodyMin)).replace('{max}', String(REVIEW_LIMITS.bodyMax));
+const input =
+  'mt-2 block w-full rounded-xl border-0 bg-white px-4 py-3 text-base text-navy-900 ring-1 ring-mist-300 placeholder:text-mist-400 focus:ring-2 focus:ring-brand-600 focus:outline-none aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-red-600';
+---
+
+<section id="review-form" class="scroll-mt-24 bg-mist-50 py-24 lg:py-28" aria-labelledby="review-form-title">
+  <div class="container-page grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+    <div>
+      <h2 id="review-form-title" class="text-h2 text-balance text-navy-900">{F.title}</h2>
+      <p class="text-lead mt-5 text-pretty text-mist-600">{F.lead}</p>
+      <p class="mt-6 text-sm leading-relaxed text-mist-500">
+        {F.notice} <a href={path(locale, 'privacy')} class="font-semibold text-brand-600 underline-offset-2 hover:underline">{F.privacy}</a>
+      </p>
+    </div>
+
+    <form
+      id="review-form-el"
+      class="rounded-card bg-white p-6 shadow-card ring-1 ring-mist-200/80 sm:p-8"
+      novalidate
+      data-locale={locale}
+      data-sitekey={siteKey}
+      data-messages={JSON.stringify(F)}
+      data-limits={JSON.stringify(REVIEW_LIMITS)}
+    >
+      <noscript><p class="mb-6 rounded-xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">{F.noscript}</p></noscript>
+      <div class="grid gap-6 sm:grid-cols-2">
+        <div>
+          <label for="rv-name" class="text-sm font-semibold text-navy-900">{F.name}</label>
+          <input id="rv-name" name="name" class={input} autocomplete="name" maxlength={REVIEW_LIMITS.nameMax + 10} required dir="auto" aria-describedby="rv-name-err" />
+          <p id="rv-name-err" class="mt-1.5 hidden text-sm font-medium text-red-700" data-error="name"></p>
+        </div>
+        <div>
+          <label for="rv-city" class="text-sm font-semibold text-navy-900">{F.city} <span class="font-normal text-mist-500">({F.optional})</span></label>
+          <input id="rv-city" name="city" class={input} autocomplete="address-level2" maxlength={REVIEW_LIMITS.cityMax + 10} dir="auto" aria-describedby="rv-city-err" />
+          <p id="rv-city-err" class="mt-1.5 hidden text-sm font-medium text-red-700" data-error="city"></p>
+        </div>
+      </div>
+
+      <fieldset class="mt-6" aria-describedby="rv-rating-err">
+        <legend class="text-sm font-semibold text-navy-900">{F.rating}</legend>
+        <div class="mt-2 flex gap-1" data-stars>
+          {
+            [1, 2, 3, 4, 5].map((n) => (
+              <label class="group cursor-pointer rounded-lg p-1 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600" data-star={n}>
+                <input type="radio" name="rating" value={n} class="sr-only" required />
+                <Star class="size-9 fill-mist-200 text-mist-200 transition-colors duration-150" aria-hidden="true" />
+                <span class="sr-only">{(n === 1 ? F.star : F.stars).replace('{n}', String(n))}</span>
+              </label>
+            ))
+          }
+        </div>
+        <p id="rv-rating-err" class="mt-1.5 hidden text-sm font-medium text-red-700" data-error="rating"></p>
+      </fieldset>
+
+      <div class="mt-6">
+        <div class="flex items-baseline justify-between gap-4">
+          <label for="rv-body" class="text-sm font-semibold text-navy-900">{F.body}</label>
+          <span class="text-xs tabular-nums text-mist-500" data-counter aria-hidden="true">0 / {REVIEW_LIMITS.bodyMax}</span>
+        </div>
+        <textarea id="rv-body" name="body" rows="5" class:list={[input, 'resize-y']} required dir="auto" maxlength={REVIEW_LIMITS.bodyMax + 50} aria-describedby="rv-body-hint rv-body-err"></textarea>
+        <p id="rv-body-hint" class="mt-1.5 text-xs text-mist-500">{bodyHint}</p>
+        <p id="rv-body-err" class="mt-1.5 hidden text-sm font-medium text-red-700" data-error="body"></p>
+      </div>
+
+      <!-- Honeypot: hidden from people (sr-only + aria-hidden, no off-screen offset so RTL pages
+           don't get a huge horizontal scroll); robots tend to fill it. -->
+      <div class="sr-only" aria-hidden="true">
+        <label for="rv-website">Website</label>
+        <input id="rv-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+      </div>
+
+      <div class="mt-6 min-h-[65px]" data-turnstile></div>
+
+      <div role="alert" class="mt-4 hidden rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-900 ring-1 ring-red-200" data-form-error></div>
+
+      <button
+        type="submit"
+        class="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-6 py-3.5 text-base font-semibold text-white shadow-[0_10px_24px_-12px_rgb(23_104_158/0.55)] transition-colors hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-wait disabled:opacity-70 sm:w-auto"
+        data-submit
+      >
+        <Send class="size-4 rtl:-scale-x-100" aria-hidden="true" />
+        <span data-submit-label>{F.submit}</span>
+      </button>
+    </form>
+  </div>
+</section>
+
+<script>
+  import { parseReviewInput, type ReviewFieldErrors } from '@/lib/reviews/review-input';
+
+  type Messages = {
+    submit: string;
+    sending: string;
+    captchaWait: string;
+    errors: Record<string, string>;
+  };
+  type Limits = { nameMin: number; nameMax: number; cityMax: number; bodyMin: number; bodyMax: number };
+  interface TurnstileApi {
+    render(el: HTMLElement, opts: Record<string, unknown>): string;
+    reset(id?: string): void;
+    getResponse(id?: string): string | undefined;
+  }
+  const w = window as unknown as { turnstile?: TurnstileApi; ohTurnstileReady?: () => void };
+
+  const form = document.getElementById('review-form-el') as HTMLFormElement | null;
+  if (form) {
+    const M = JSON.parse(form.dataset['messages'] ?? '{}') as Messages;
+    const L = JSON.parse(form.dataset['limits'] ?? '{}') as Limits;
+    const locale = form.dataset['locale'] ?? 'fr';
+    const submitBtn = form.querySelector<HTMLButtonElement>('[data-submit]')!;
+    const submitLabel = form.querySelector<HTMLElement>('[data-submit-label]')!;
+    const formError = form.querySelector<HTMLElement>('[data-form-error]')!;
+    const counter = form.querySelector<HTMLElement>('[data-counter]')!;
+    const body = form.querySelector<HTMLTextAreaElement>('#rv-body')!;
+    const tsBox = form.querySelector<HTMLElement>('[data-turnstile]')!;
+    let widgetId: string | undefined;
+    let token = '';
+
+    // ---- Turnstile: load the script only when the form is about to be seen
+    function renderWidget() {
+      if (!w.turnstile || widgetId !== undefined) return;
+      widgetId = w.turnstile.render(tsBox, {
+        sitekey: form!.dataset['sitekey'],
+        language: locale,
+        theme: 'light',
+        size: 'flexible',
+        callback: (t: string) => {
+          token = t;
+          if (formError.dataset['wait']) showFormError('');
+        },
+        'expired-callback': () => (token = ''),
+        'error-callback': () => {
+          token = '';
+        },
+      });
+    }
+    function loadTurnstile() {
+      if (document.getElementById('cf-turnstile-js')) return;
+      w.ohTurnstileReady = renderWidget;
+      const s = document.createElement('script');
+      s.id = 'cf-turnstile-js';
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=ohTurnstileReady';
+      s.async = true;
+      s.defer = true;
+      document.head.appendChild(s);
+    }
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          io.disconnect();
+          loadTurnstile();
+        }
+      }, { rootMargin: '600px 0px' });
+      io.observe(form);
+    } else {
+      loadTurnstile();
+    }
+    form.addEventListener('focusin', loadTurnstile, { once: true });
+
+    // ---- Stars
+    const starLabels = Array.from(form.querySelectorAll<HTMLLabelElement>('[data-star]'));
+    const paint = (value: number) =>
+      starLabels.forEach((l) => {
+        const on = Number(l.dataset['star']) <= value;
+        const svg = l.querySelector('svg');
+        svg?.classList.toggle('fill-amber-400', on);
+        svg?.classList.toggle('text-amber-400', on);
+        svg?.classList.toggle('fill-mist-200', !on);
+        svg?.classList.toggle('text-mist-200', !on);
+      });
+    const checked = () => Number(form.querySelector<HTMLInputElement>('input[name=rating]:checked')?.value ?? 0);
+    starLabels.forEach((l) => {
+      l.addEventListener('mouseenter', () => paint(Number(l.dataset['star'])));
+      l.addEventListener('mouseleave', () => paint(checked()));
+    });
+    form.addEventListener('change', (e) => {
+      if ((e.target as HTMLInputElement).name === 'rating') {
+        paint(checked());
+        setFieldError('rating', undefined);
+      }
+    });
+
+    // ---- Counter
+    const updateCounter = () => {
+      const n = body.value.trim().length;
+      counter.textContent = `${n} / ${L.bodyMax}`;
+      counter.classList.toggle('text-red-700', n > L.bodyMax);
+    };
+    body.addEventListener('input', updateCounter);
+
+    // ---- Errors
+    function message(field: string, code: string): string {
+      const E = M.errors;
+      if (code === 'required') return field === 'rating' ? E['rating']! : E['required']!;
+      if (code === 'invalid') return E['rating']!;
+      if (code === 'links') return E['links']!;
+      if (code === 'tooShort') return (field === 'body' ? E['bodyTooShort']! : E['nameTooShort']!).replace('{n}', String(field === 'body' ? L.bodyMin : L.nameMin));
+      if (code === 'tooLong') return E['tooLong']!.replace('{n}', String(field === 'body' ? L.bodyMax : field === 'city' ? L.cityMax : L.nameMax));
+      return E['server']!;
+    }
+    function setFieldError(field: string, code: string | undefined) {
+      const el = form!.querySelector<HTMLElement>(`[data-error="${field}"]`);
+      const control = form!.querySelector<HTMLElement>(field === 'rating' ? 'fieldset' : `[name="${field}"]`);
+      if (!el) return;
+      el.textContent = code ? message(field, code) : '';
+      el.classList.toggle('hidden', !code);
+      if (field !== 'rating') control?.setAttribute('aria-invalid', code ? 'true' : 'false');
+    }
+    function showErrors(errors: ReviewFieldErrors) {
+      for (const f of ['name', 'city', 'rating', 'body'] as const) setFieldError(f, errors[f]);
+      const first = (['name', 'city', 'rating', 'body'] as const).find((f) => errors[f]);
+      if (first) (form!.querySelector<HTMLElement>(first === 'rating' ? 'input[name=rating]' : `[name="${first}"]`))?.focus();
+    }
+    function showFormError(text: string, wait = false) {
+      formError.textContent = text;
+      formError.classList.toggle('hidden', !text);
+      if (wait) formError.dataset['wait'] = '1';
+      else delete formError.dataset['wait'];
+    }
+    for (const f of ['name', 'city', 'body']) {
+      form.querySelector(`[name="${f}"]`)?.addEventListener('input', () => setFieldError(f, undefined));
+    }
+
+    // ---- Submit
+    let busy = false;
+    let leaving = false;
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (busy) return; // double-click protection
+      showFormError('');
+      const data = new FormData(form);
+      const payload = {
+        name: data.get('name'),
+        city: data.get('city'),
+        rating: data.get('rating') ?? '',
+        body: data.get('body'),
+        website: data.get('website'),
+        lang: locale,
+      };
+      const parsed = parseReviewInput(payload);
+      if (!parsed.ok) {
+        showErrors(parsed.errors);
+        showFormError(M.errors['fix']!);
+        return;
+      }
+      showErrors({});
+      const t = token || (widgetId !== undefined ? w.turnstile?.getResponse(widgetId) : '') || '';
+      if (!t) {
+        loadTurnstile();
+        showFormError(M.captchaWait, true);
+        return;
+      }
+
+      busy = true;
+      submitBtn.disabled = true;
+      submitLabel.textContent = M.sending;
+      try {
+        const res = await fetch('/api/reviews', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ ...payload, turnstileToken: t }),
+        });
+        const out = (await res.json().catch(() => ({}))) as { id?: number | null; error?: string; fields?: ReviewFieldErrors };
+        if (res.ok) {
+          const url = new URL(window.location.href);
+          // A new value each time so a second review also reloads the page.
+          url.searchParams.set('merci', String(out.id ?? Date.now()));
+          url.hash = out.id ? `avis-${out.id}` : 'reviews';
+          leaving = true;
+          window.location.assign(url.toString());
+          return;
+        }
+        if (out.error === 'validation' && out.fields) {
+          showErrors(out.fields);
+          showFormError(M.errors['fix']!);
+        } else {
+          showFormError(M.errors[out.error ?? 'server'] ?? M.errors['server']!);
+        }
+      } catch {
+        showFormError(M.errors['network']!);
+      } finally {
+        if (leaving) return;
+        // Tokens are single-use: get a fresh one for a new attempt.
+        token = '';
+        if (widgetId !== undefined) w.turnstile?.reset(widgetId);
+        busy = false;
+        submitBtn.disabled = false;
+        submitLabel.textContent = M.submit;
+      }
+    });
+  }
+</script>
