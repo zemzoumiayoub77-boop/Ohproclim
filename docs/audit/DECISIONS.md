@@ -11,7 +11,9 @@ Recorded: 2026-12-03. Source: owner's message after the Phase 0 report. These de
 | D5 | **City field optional** in customer reviews. | `testimonials.city` nullable. The form shows it as optional. |
 | D6 | **Canonical domain = `https://www.ohproclim.com/`**; `ohproclim.com` redirects to it (301). | Note: today it is the **reverse** (GitHub Pages redirects `www` → apex). Handled at cut-over (Phase 14). |
 | D7 | **Address, opening hours, ICE, RC are left pending.** Nothing invented. | Fields exist in `company_settings` but stay empty. The UI and JSON-LD omit empty fields; the legal page shows "en cours" placeholders **only in the admin preview**, never invented values. |
-| D8 | **No paid service and no payment card without explicit approval.** | ⚠️ Blocks Cloudflare Access and R2 as planned. Both require payment details on the account (see CLOUDFLARE_FREE_PLAN_VERIFICATION.md §3). Decision pending: options A/B in that file. |
+| D8 | **No paid service and no payment card without explicit approval.** | Superseded for the card by D9. No *paid* plan or add-on is ever activated without a further explicit approval. |
+| D9 | **Option A approved (2026-12-03)**: a payment card may be added to the company's Cloudflare account to activate the **Zero Trust Free** plan and the **R2** free tier (expected cost €0). | Architecture as in MIGRATION_PLAN §3: Cloudflare Access (email one-time PIN) + R2 + `media.ohproclim.com`. The owner enters the card in the dashboard themselves; Claude never handles payment details. Safeguards: R2 stays on Standard storage (free tier); billing notifications enabled; R2 usage shown in the admin overview. |
+| D10 | **Phone numbers confirmed (2026-12-03)**: `+212 649-811813` and `+212 660-027984` are correct. | Both published. WhatsApp keeps the number used by the current site (`212649811813`, phone 1) unless the owner says otherwise. |
 
 Standing instructions (apply to every phase):
 

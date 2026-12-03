@@ -44,7 +44,7 @@ Limits change. **Re-check this table on the day of setup (Phase 14).** Nothing h
 
 Risk if a card is added: **Access Free** never charges. **R2 bills automatically** beyond 10 GB / 1 M writes / 10 M reads per month. For this site (a few hundred WebP photos ≈ < 0.5 GB, a few thousand writes/month) the real-world risk is very low, but it is not zero. Mitigation: Cloudflare billing notifications + R2 usage checks in the admin overview.
 
-### Options (owner decision required before Phase 1, per D8)
+### Options: **decided 2026-12-03, Option A approved (DECISIONS.md D9)**
 
 - **Option A: approve adding a card** (expected cost €0). Architecture as planned: Cloudflare Access (email OTP) + R2 + `media.ohproclim.com`.
 - **Option B: no card.** Fully free stack without Access or R2:
