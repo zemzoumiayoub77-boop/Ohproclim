@@ -28,10 +28,10 @@ export default defineConfig({
   i18n: {
     locales: ['fr', 'ar', 'en'],
     defaultLocale: 'fr',
-    routing: {
-      prefixDefaultLocale: true,
-      redirectToDefaultLocale: false,
-    },
+    // Manual: every public page already lives under /fr, /ar or /en and "/"
+    // redirects by browser language (src/pages/index.ts). The built-in
+    // routing would answer 404 for pages outside a locale, such as /admin.
+    routing: 'manual',
   },
 
   integrations: [react()],

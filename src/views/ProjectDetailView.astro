@@ -1,5 +1,5 @@
 ---
-import { MapPin, Calendar, Wrench } from '@lucide/astro';
+import { MapPin, Calendar, Wrench, Building } from '@lucide/astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageHero from '@/components/sections/PageHero.astro';
 import CtaBand from '@/components/sections/CtaBand.astro';
@@ -37,6 +37,7 @@ const total = p.images.length;
           <dd><a class="font-semibold text-brand-600 hover:text-brand-700" href={path(locale, 'services', service.slug[locale])}>{service.title[locale]}</a></dd>
         </div>
       )}
+      {p.clientName && <div class="flex items-center gap-2"><dt class="sr-only">{C.client}</dt><Building class="size-4 text-brand-600" aria-hidden="true" /><dd class="font-semibold">{p.clientName}</dd></div>}
       {p.year && <div class="flex items-center gap-2"><dt class="sr-only">{C.year}</dt><Calendar class="size-4 text-brand-600" aria-hidden="true" /><dd class="font-semibold tabular-nums">{p.year}</dd></div>}
     </dl>
     {p.summary && <p class="text-lead mt-6 max-w-2xl text-pretty text-mist-600">{p.summary}</p>}

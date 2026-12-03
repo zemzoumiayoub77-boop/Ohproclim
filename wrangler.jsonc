@@ -37,9 +37,12 @@
   "vars": {
     "PUBLIC_SITE_URL": "https://www.ohproclim.com",
     "MEDIA_BASE_URL": "https://media.ohproclim.com",
-    // Cloudflare Access (Zero Trust): filled in Phase 14.
+    // Cloudflare Access (Zero Trust): filled in Phase 14. While empty, every
+    // /admin and /api/admin request is refused (fail closed).
     "ACCESS_TEAM_DOMAIN": "",
     "ACCESS_AUD": "",
+    // The one administrator email allowed in (must match the Access policy).
+    "ADMIN_EMAIL": "",
     // Turnstile site key (public). Default = Cloudflare's official
     // "always passes" TEST key; replaced by the real key in Phase 14.
     "TURNSTILE_SITE_KEY": "1x00000000000000000000AA"

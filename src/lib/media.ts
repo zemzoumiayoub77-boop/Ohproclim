@@ -1,9 +1,11 @@
 /**
  * Project photos live in the R2 bucket `ohproclim-media`.
  *
- * Key convention (used by the migration script and, later, the admin upload):
+ * Key convention (migration script and admin upload):
  *   projects/<project-slug>/<name>.webp       full size, long side ≤ 1600 px
  *   projects/<project-slug>/<name>-800.webp   card size, long side ≤ 800 px
+ * WebP is preferred. Browsers that cannot encode WebP (older Safari) upload
+ * JPEG instead, with the same naming and a .jpg extension.
  *
  * In production MEDIA_BASE_URL is the R2 public custom domain
  * (https://media.ohproclim.com). In local development it is "/media" and the
@@ -14,7 +16,7 @@ export const CARD_WIDTH = 800;
 export const FULL_WIDTH = 1600;
 
 export function cardKey(key: string): string {
-  return key.replace(/\.webp$/i, `-${CARD_WIDTH}.webp`);
+  return key.replace(/\.(webp|jpg)$/i, `-${CARD_WIDTH}.$1`);
 }
 
 export function mediaUrl(base: string, key: string): string {
@@ -44,5 +46,5 @@ export function remoteImage(base: string, key: string, width: number, height: nu
 
 /** Only keys under these prefixes may be served publicly. */
 export function isPublicMediaKey(key: string): boolean {
-  return /^projects\/[a-z0-9-]+\/[a-z0-9-]+\.webp$/.test(key);
+  return /^projects\/[a-z0-9-]+\/[a-z0-9-]+\.(webp|jpg)$/.test(key) && key.length <= 300;
 }

@@ -1,0 +1,14 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import ProjectEditor from '@/components/admin/ProjectEditor';
+import { listServiceOptions } from '@/lib/server/admin-projects';
+import { getDb, getEnv } from '@/lib/server/env';
+
+export const prerender = false;
+
+const services = await listServiceOptions(getDb());
+---
+
+<AdminLayout title="Nouveau projet" section="projects">
+  <ProjectEditor client:load project={null} services={services} mediaBase={String(getEnv().MEDIA_BASE_URL)} />
+</AdminLayout>

@@ -1,0 +1,8 @@
+---
+/**
+ * /admin: the dashboard overview arrives in Phase 8; until then the
+ * administrator lands directly on the projects.
+ */
+export const prerender = false;
+return Astro.redirect('/admin/projects', 302);
+---

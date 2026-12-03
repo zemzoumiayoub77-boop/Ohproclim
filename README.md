@@ -24,6 +24,11 @@ npm run preview                    # http://localhost:8787/fr/
 Check: http://localhost:8787/api/health returns `{"ok":true,"database":"ready",...}`.
 `npm run dev` (port 4321) also works for quick edits to static pages.
 
+**Administration (local):** http://localhost:8787/admin. Locally the login is
+simulated with `DEV_ADMIN_EMAIL` from `.dev.vars` (only on `localhost`, only while
+Cloudflare Access is not configured). In production `/admin` is protected by
+Cloudflare Access; see `docs/phase-5/PHASE_5_REPORT.md` → "Activating Cloudflare Access".
+
 ## Scripts
 
 | Command | What it does |
@@ -32,7 +37,7 @@ Check: http://localhost:8787/api/health returns `{"ok":true,"database":"ready",.
 | `npm run build` | Production build into `dist/` (static pages + Worker) |
 | `npm run preview` | Build, then run the real Worker locally with `wrangler dev` (port 8787) |
 | `npm run check` | TypeScript / Astro type check |
-| `npm test` | D1 schema tests (Vitest, in-memory SQLite) |
+| `npm test` | Unit tests (Vitest): schema, admin project management, Access token checks, image validation, i18n |
 | `npm run db:migrate:local` | Apply `migrations/*.sql` to the local D1 |
 | `npm run db:migrate:remote` | Apply migrations to the **production** D1 (Phase 14 only) |
 | `npm run migrate:legacy` | Convert the legacy photos to WebP and build `.migration/seed.sql`; `-- --local` also loads them into the local D1/R2. `-- --remote --confirm-remote` is for Phase 14, with owner approval |
@@ -50,7 +55,10 @@ src/
   components/           Header, footer, cards, page sections
   layouts/              Page shells (lang + dir aware, canonical + hreflang)
   views/                One file per page, shared by the three languages
-  lib/server/           Server-only code (bindings, D1 queries)
+  lib/server/           Server-only code (bindings, D1 queries, Access verification)
+  lib/admin/            Project form validation shared by the admin UI and the API
+  components/admin/     Admin screens (React islands) and in-browser photo compression
+  middleware.ts         Protects /admin and /api/admin (Access JWT + same-origin check)
   pages/                Routes: thin /fr /ar /en wrappers around views/; /api/* endpoints
   styles/global.css     Tailwind entry + design tokens
 tests/                  Vitest tests
@@ -70,4 +78,6 @@ Never commit secrets. Locally they live in `.dev.vars` (git-ignored). In product
 | `TURNSTILE_SECRET_KEY` | Server-side verification of the anti-spam widget |
 | `IP_HASH_SALT` | Salt for hashing client IPs (rate limiting); raw IPs are never stored |
 
-Public, non-secret settings are in `wrangler.jsonc` → `vars`.
+Public, non-secret settings are in `wrangler.jsonc` → `vars` (including
+`ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` and `ADMIN_EMAIL` for the admin area; while
+they are empty, the admin area refuses every request).

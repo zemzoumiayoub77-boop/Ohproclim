@@ -1,0 +1,80 @@
+---
+/**
+ * Administrator area shell (French, never indexed). Access is enforced by
+ * src/middleware.ts before this renders. Phase 8 adds the other sections
+ * (overview, services, reviews, quotes, FAQ, company information).
+ */
+import '@fontsource-variable/plus-jakarta-sans/wght.css';
+import '@/styles/global.css';
+import { ExternalLink, FolderKanban, LogOut } from '@lucide/astro';
+import Wordmark from '@/components/brand/Wordmark.astro';
+
+export interface Props {
+  title: string;
+  section: 'projects';
+}
+const { title, section } = Astro.props;
+const admin = Astro.locals.admin;
+const NAV = [{ key: 'projects', label: 'Réalisations', href: '/admin/projects', icon: FolderKanban }] as const;
+// Cloudflare Access logout endpoint (ends the Access session on this domain).
+const logoutHref = '/cdn-cgi/access/logout';
+---
+
+<!doctype html>
+<html lang="fr" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title} · Administration O&amp;H PRO CLIM</title>
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+  </head>
+  <body class="min-h-dvh bg-mist-50 font-sans text-navy-900 antialiased">
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow-lift">Aller au contenu</a>
+    <header class="sticky top-0 z-30 border-b border-mist-200 bg-white/95 backdrop-blur">
+      <div class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
+        <a href="/admin" class="flex shrink-0 items-center gap-3 text-[0.8rem]" aria-label="Administration O&H PRO CLIM">
+          <span class="sm:hidden"><Wordmark markOnly /></span>
+          <span class="hidden sm:block"><Wordmark /></span>
+          <span class="hidden rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700 ring-1 ring-brand-100 md:inline">Administration</span>
+        </a>
+        <nav aria-label="Administration" class="ms-1 flex min-w-0 items-center gap-1 sm:ms-2">
+          {
+            NAV.map(({ key, label, href, icon: Icon }) => (
+              <a
+                href={href}
+                aria-current={section === key ? 'page' : undefined}
+                class:list={[
+                  'inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition-colors',
+                  section === key ? 'bg-brand-50 text-brand-700' : 'text-mist-600 hover:bg-mist-100 hover:text-navy-900',
+                ]}
+              >
+                <Icon class="size-4 shrink-0" aria-hidden="true" />
+                {label}
+              </a>
+            ))
+          }
+        </nav>
+        <div class="ms-auto flex shrink-0 items-center gap-1">
+          <a href="/fr/" target="_blank" rel="noopener" class="inline-flex shrink-0 items-center gap-2 rounded-xl px-2.5 py-2 text-sm font-semibold text-mist-600 hover:bg-mist-100 hover:text-navy-900 sm:px-3">
+            <ExternalLink class="size-5 shrink-0 sm:size-4" aria-hidden="true" /><span class="hidden sm:inline">Voir le site</span><span class="sr-only sm:hidden">Voir le site</span>
+          </a>
+          <a href={logoutHref} class="inline-flex shrink-0 items-center gap-2 rounded-xl px-2.5 py-2 text-sm font-semibold text-mist-600 hover:bg-mist-100 hover:text-navy-900 sm:px-3">
+            <LogOut class="size-5 shrink-0 sm:size-4" aria-hidden="true" /><span class="hidden sm:inline">Se déconnecter</span><span class="sr-only sm:hidden">Se déconnecter</span>
+          </a>
+        </div>
+      </div>
+      {
+        admin?.dev && (
+          <p class="border-t border-amber-200 bg-amber-50 px-4 py-1.5 text-center text-xs font-medium text-amber-900">
+            Mode développement local : connexion simulée ({admin.email}). En production, l’accès passe par Cloudflare Access.
+          </p>
+        )
+      }
+    </header>
+    <main id="main" class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+      <slot />
+    </main>
+    {admin && !admin.dev && <p class="pb-8 text-center text-xs text-mist-500">Connecté : {admin.email}</p>}
+  </body>
+</html>

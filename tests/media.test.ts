@@ -5,12 +5,14 @@ import { normalizeForHash, reviewContentHash } from '@/lib/review-hash';
 describe('media keys', () => {
   it('derives the card variant', () => {
     expect(cardKey('projects/a-b/01.webp')).toBe('projects/a-b/01-800.webp');
+    expect(cardKey('projects/a-b/a-b-01-x1y2z3.jpg')).toBe('projects/a-b/a-b-01-x1y2z3-800.jpg');
   });
 
-  it('only exposes project WebP files', () => {
+  it('only exposes project WebP files (JPEG fallback for old Safari)', () => {
     expect(isPublicMediaKey('projects/hotel-rabat/01.webp')).toBe(true);
     expect(isPublicMediaKey('projects/hotel-rabat/01-800.webp')).toBe(true);
-    for (const bad of ['quotes/1/a.webp', 'projects/../quotes/a.webp', 'projects/a/b.jpg', 'projects/a/b/c.webp', '/projects/a/b.webp', 'projects/A/b.webp']) {
+    expect(isPublicMediaKey('projects/hotel-rabat/hotel-rabat-02-k3f9qa.jpg')).toBe(true);
+    for (const bad of ['quotes/1/a.webp', 'projects/../quotes/a.webp', 'projects/a/b.png', 'projects/a/b.jpeg', 'projects/a/b.svg', 'projects/a/b/c.webp', '/projects/a/b.webp', 'projects/A/b.webp']) {
       expect(isPublicMediaKey(bad), bad).toBe(false);
     }
   });

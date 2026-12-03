@@ -105,6 +105,7 @@ const fr = {
     service: 'Service',
     year: 'Année',
     city: 'Ville',
+    client: 'Client',
     photoOf: 'Photo {n} sur {total}',
   },
   reviews: {
@@ -262,6 +263,7 @@ const ar: Copy = {
     service: 'الخدمة',
     year: 'السنة',
     city: 'المدينة',
+    client: 'الزبون',
     photoOf: 'الصورة {n} من {total}',
   },
   reviews: {
@@ -417,6 +419,7 @@ const en: Copy = {
     service: 'Service',
     year: 'Year',
     city: 'City',
+    client: 'Client',
     photoOf: 'Photo {n} of {total}',
   },
   reviews: {

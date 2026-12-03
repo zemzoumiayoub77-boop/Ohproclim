@@ -1,6 +1,7 @@
 /**
- * Read-only queries for the public pages (D1). Writes come in later phases
- * (reviews: Phase 6, quotes: Phase 7, admin: Phase 8).
+ * Read-only queries for the public pages (D1). Only published projects are
+ * read, on every request: a project published in /admin appears at once.
+ * Admin writes live in admin-projects.ts.
  */
 import type { Locale } from '@/i18n/config';
 import { getDb, getEnv } from '@/lib/server/env';
@@ -15,6 +16,8 @@ interface ProjectRow extends Localized<'title'>, Localized<'summary'> {
   city_ar: string;
   city_en: string;
   project_date: string | null;
+  client_name: string | null;
+  cover_image_id: number | null;
   service_slug: string | null;
   cover_key: string | null;
   cover_width: number | null;
@@ -38,6 +41,8 @@ export interface ProjectSummary {
   city: string;
   year: string | null;
   serviceSlug: string | null;
+  /** Shown only when the admin filled it in (client's agreement required). */
+  clientName: string | null;
   cover: (RemoteImage & { alt: string }) | null;
 }
 
@@ -64,7 +69,7 @@ function pick(row: object, field: string, locale: Locale): string {
 }
 
 const PROJECT_SELECT = `
-  SELECT p.id, p.slug, p.city, p.city_ar, p.city_en, p.project_date,
+  SELECT p.id, p.slug, p.city, p.city_ar, p.city_en, p.project_date, p.client_name, p.cover_image_id,
          p.title_fr, p.title_ar, p.title_en, p.summary_fr, p.summary_ar, p.summary_en,
          s.slug AS service_slug,
          i.r2_key AS cover_key, i.width AS cover_width, i.height AS cover_height,
@@ -83,6 +88,7 @@ function toSummary(row: ProjectRow, locale: Locale, base: string): ProjectSummar
     city: (locale === 'ar' ? row.city_ar : locale === 'en' ? row.city_en : '') || row.city,
     year: row.project_date ? row.project_date.slice(0, 4) : null,
     serviceSlug: row.service_slug,
+    clientName: row.client_name,
     cover:
       row.cover_key && row.cover_width && row.cover_height
         ? { ...remoteImage(base, row.cover_key, row.cover_width, row.cover_height), alt: pick(row, 'cover_alt', locale) || title }
@@ -105,8 +111,8 @@ export async function getProject(locale: Locale, slug: string): Promise<ProjectD
   const row = await db.prepare(`${PROJECT_SELECT} AND p.slug = ?1`).bind(slug).first<ProjectRow>();
   if (!row) return null;
   const { results } = await db
-    .prepare('SELECT id, r2_key, width, height, alt_fr, alt_ar, alt_en FROM project_images WHERE project_id = ?1 ORDER BY sort_order ASC, id ASC')
-    .bind(row.id)
+    .prepare('SELECT id, r2_key, width, height, alt_fr, alt_ar, alt_en FROM project_images WHERE project_id = ?1 ORDER BY id = ?2 DESC, sort_order ASC, id ASC')
+    .bind(row.id, row.cover_image_id)
     .all<ImageRow>();
   const summary = toSummary(row, locale, base);
   return {
