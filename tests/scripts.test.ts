@@ -1,11 +1,13 @@
 /**
  * Phase 9: deployment safety check and D1 backup helpers.
  */
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checkConfig, checkSecrets, parseJsonc } from '../scripts/check-production.mjs';
+import { checkBuckets, checkConfig, checkSecrets, parseJsonc } from '../scripts/check-production.mjs';
 import { fixSequences, insertCounts, splitSchema } from '../scripts/backup-d1.mjs';
+import { devVarValues, scanDir, scanText } from '../scripts/check-client-bundle.mjs';
 
 const READY = {
   workers_dev: false,
@@ -74,5 +76,52 @@ describe('D1 backup file', () => {
     expect(out).toContain("SET seq = MAX(seq, 42) WHERE name = 'quote_requests'");
     expect(out).toContain('WHERE NOT EXISTS');
     expect(insertCounts(`INSERT INTO "faqs" ("id") VALUES(1);\nINSERT INTO "faqs" ("id") VALUES(2);\n${out}`)).toEqual({ faqs: 2 });
+  });
+});
+
+describe('no secrets in browser files (check-client-bundle)', () => {
+  const dir = () => {
+    const d = mkdtempSync(join(tmpdir(), 'bundle-'));
+    mkdirSync(join(d, '_astro'));
+    writeFileSync(join(d, '_astro', 'ok.js'), 'const siteKey="1x00000000000000000000AA";fetch("/api/quotes")');
+    return d;
+  };
+
+  it('a clean bundle passes (the public Turnstile site key is allowed)', () => {
+    expect(scanDir(dir())).toEqual([]);
+  });
+
+  it('catches secrets, their names, server code and the private bucket', () => {
+    const d = dir();
+    writeFileSync(join(d, '_astro', 'bad.js'), 'x="1x0000000000000000000000000000000AA";y=env.IP_HASH_SALT;fetch("https://a.r2.cloudflarestorage.com");db.prepare("SELECT 1");b="ohproclim-private"');
+    const found = scanDir(d).join('\n');
+    for (const label of ['Turnstile secret key', 'IP_HASH_SALT', 'R2 / S3 credentials', 'database query', 'private bucket']) expect(found).toContain(label);
+  });
+
+  it('catches the values of local secrets, but not the media path', () => {
+    const vars = devVarValues('TURNSTILE_SECRET_KEY=abc123secret456\nIP_HASH_SALT="pepper-pepper-pepper"\nMEDIA_BASE_URL=/media\n# comment');
+    expect(vars.map((v) => v.name)).toEqual(['TURNSTILE_SECRET_KEY', 'IP_HASH_SALT']);
+    expect(scanText('<p>pepper-pepper-pepper</p>', 'page /fr/', vars)).toEqual(['page /fr/: value of IP_HASH_SALT from .dev.vars']);
+  });
+});
+
+describe('R2 public exposure (check:prod --secrets)', () => {
+  const off = "Public access via the r2.dev URL is disabled.";
+  const none = 'There are no custom domains connected to this bucket.';
+  const media = "Listing custom domains connected to bucket 'ohproclim-media'...\ndomain:            media.ohproclim.com\nenabled:           Yes";
+  it('accepts: private bucket without any public address, media only on media.ohproclim.com', () => {
+    expect(checkBuckets({ privateDevUrl: off, privateDomains: none, mediaDevUrl: off, mediaDomains: media })).toEqual([]);
+  });
+  it('refuses a public private bucket and a misconfigured media bucket', () => {
+    const p = checkBuckets({
+      privateDevUrl: "Public access is enabled at 'https://pub-abc.r2.dev'.",
+      privateDomains: 'domain: files.ohproclim.com',
+      mediaDevUrl: "Public access is enabled at 'https://pub-def.r2.dev'.",
+      mediaDomains: none,
+    }).join('\n');
+    expect(p).toContain('ohproclim-private has a public r2.dev URL');
+    expect(p).toContain('files.ohproclim.com');
+    expect(p).toContain('r2.dev URL on');
+    expect(p).toContain('not connected to media.ohproclim.com');
   });
 });

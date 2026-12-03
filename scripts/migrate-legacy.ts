@@ -202,7 +202,13 @@ export const LEGACY_REVIEWS = [
 const ROOT = join(import.meta.dirname, '..');
 const OUT = join(ROOT, '.migration');
 const PHOTOS = join(ROOT, 'legacy', 'realisations');
-const BUCKET = 'ohproclim-media';
+// Phase 10: the PRIVATE bucket keeps the master copy of every project photo;
+// the public MEDIA bucket only holds photos of published projects (all legacy
+// projects are published).
+const BUCKETS = [
+  { name: 'ohproclim-private', cache: 'private, no-store' },
+  { name: 'ohproclim-media', cache: 'public, max-age=86400' },
+];
 
 const q = (s: string | null) => (s === null ? 'NULL' : `'${s.replaceAll("'", "''")}'`);
 
@@ -331,9 +337,11 @@ async function main(): Promise<void> {
   wrangler(['d1', 'migrations', 'apply', 'DB', flag]);
   console.log(`Seeding D1 (${target})…`);
   wrangler(['d1', 'execute', 'DB', flag, '--file', seedFile, '--yes']);
-  console.log(`Uploading ${media.length} objects to R2 ${BUCKET} (${target})…`);
-  for (const m of media) {
-    wrangler(['r2', 'object', 'put', `${BUCKET}/${m.key}`, '--file', m.file, '--content-type', 'image/webp', '--cache-control', 'public, max-age=604800', flag]);
+  for (const bucket of BUCKETS) {
+    console.log(`Uploading ${media.length} objects to R2 ${bucket.name} (${target})…`);
+    for (const m of media) {
+      wrangler(['r2', 'object', 'put', `${bucket.name}/${m.key}`, '--file', m.file, '--content-type', 'image/webp', '--cache-control', bucket.cache, flag]);
+    }
   }
   console.log('Done.');
 }

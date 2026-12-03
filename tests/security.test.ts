@@ -82,6 +82,23 @@ describe('route audit', () => {
   });
 });
 
+describe('browser code never imports server code', () => {
+  it('React islands and page scripts only import types from src/lib/server', () => {
+    const problems: string[] = [];
+    const client = walk(join(ROOT, 'src')).filter((p) => /\.tsx$/.test(p));
+    for (const p of client) {
+      for (const m of read(p).matchAll(/^import (?!type )[^;]*from '(@\/lib\/server[^']*|cloudflare:workers)'/gm)) problems.push(`${rel(p)}: ${m[0]}`);
+    }
+    for (const p of walk(join(ROOT, 'src')).filter((x) => x.endsWith('.astro'))) {
+      for (const block of read(p).matchAll(/<script(?![^>]*is:inline)[^>]*>([\s\S]*?)<\/script>/g)) {
+        if (/@\/lib\/server|cloudflare:workers/.test(block[1]!)) problems.push(`${rel(p)}: <script> imports server code`);
+      }
+    }
+    expect(client.length).toBeGreaterThan(5);
+    expect(problems).toEqual([]);
+  });
+});
+
 describe('SQL audit: prepared statements only', () => {
   // Constants holding fixed SQL text (column lists, SELECT ... FROM ...).
   const FIXED = new Set(['SELECT', 'SERVICE_SELECT', 'FAQ_SELECT', 'PROJECT_SELECT', 'SERVICE_COLUMNS', 'IMAGE_SELECT', 'REVIEW_SELECT']);

@@ -8,8 +8,9 @@
  * development bypass present, public *.workers.dev address enabled, etc.
  *
  *   node scripts/check-production.mjs            wrangler.jsonc only
- *   node scripts/check-production.mjs --secrets  also lists the Worker's
- *                                                secrets on Cloudflare (login needed)
+ *   node scripts/check-production.mjs --secrets  also checks on Cloudflare (login
+ *                                                needed): the Worker's secrets, and that
+ *                                                the private R2 bucket has no public address
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -69,6 +70,23 @@ export function checkSecrets(names) {
   return problems;
 }
 
+/**
+ * Public exposure of the R2 buckets, from the output of
+ * `wrangler r2 bucket dev-url get <bucket>` and `wrangler r2 bucket domain list <bucket>`.
+ * The private bucket must have no public address at all; the media bucket
+ * is public only through media.ohproclim.com (r2.dev URL off).
+ */
+export function checkBuckets({ privateDevUrl, privateDomains, mediaDevUrl, mediaDomains }) {
+  const problems = [];
+  const devOn = (t) => /Public access is enabled at/.test(t);
+  const domains = (t) => (/There are no custom domains connected/.test(t) ? [] : [...t.matchAll(/domain:\s*(\S+)/g)].map((m) => m[1]));
+  if (devOn(privateDevUrl)) problems.push('PRIVATE bucket ohproclim-private has a public r2.dev URL: disable it (npx wrangler r2 bucket dev-url disable ohproclim-private).');
+  if (domains(privateDomains).length) problems.push(`PRIVATE bucket ohproclim-private has a public custom domain (${domains(privateDomains).join(', ')}): remove it.`);
+  if (devOn(mediaDevUrl)) problems.push('MEDIA bucket ohproclim-media has its r2.dev URL on: disable it, photos must be served only by media.ohproclim.com.');
+  if (!domains(mediaDomains).includes('media.ohproclim.com')) problems.push('MEDIA bucket ohproclim-media is not connected to media.ohproclim.com.');
+  return problems;
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = fileURLToPath(new URL('..', import.meta.url));
   const problems = checkConfig(parseJsonc(readFileSync(`${root}/wrangler.jsonc`, 'utf8')));
@@ -78,6 +96,19 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       problems.push(...checkSecrets(JSON.parse(out.slice(out.indexOf('['))).map((s) => s.name)));
     } catch (err) {
       problems.push(`could not list the Worker secrets (${String(err.message ?? err).split('\n')[0]}).`);
+    }
+    try {
+      const w = (...a) => execFileSync('npx', ['wrangler', 'r2', 'bucket', ...a], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+      problems.push(
+        ...checkBuckets({
+          privateDevUrl: w('dev-url', 'get', 'ohproclim-private'),
+          privateDomains: w('domain', 'list', 'ohproclim-private'),
+          mediaDevUrl: w('dev-url', 'get', 'ohproclim-media'),
+          mediaDomains: w('domain', 'list', 'ohproclim-media'),
+        }),
+      );
+    } catch (err) {
+      problems.push(`could not check the R2 buckets' public access (${String(err.message ?? err).split('\n')[0]}).`);
     }
   }
   if (problems.length) {

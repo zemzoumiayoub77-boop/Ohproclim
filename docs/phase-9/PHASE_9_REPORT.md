@@ -19,7 +19,7 @@ The full security guide (how it works, how to check it, backups, incidents) is i
 - Every successful change made in the admin is recorded: what, when (Morocco time) and by which e-mail.
 - Refused or failed requests are not recorded.
 - Entries are kept 12 months, then deleted automatically.
-- If the director sees an action they did not make, `docs/SECURITY.md` §6 says what to do.
+- If the director sees an action they did not make, `docs/SECURITY.md` ("If something goes wrong") says what to do.
 
 ![Dernières modifications](screenshots/01-dernieres-modifications.png)
 
@@ -52,7 +52,7 @@ The full security guide (how it works, how to check it, backups, incidents) is i
 - **Fix:** `npm run backup` writes the file in a safe order and keeps the numbering counters correct, so quote "n°" values are never reused.
 - **Checked every time:** each backup is restored into an empty temporary database and the row counts are compared.
 - **Locally:** 7 tables, 46 rows, restored identically.
-- **Time Travel:** D1 adds automatic point-in-time restore for the last **7 days** on the free plan; the commands are in `docs/SECURITY.md` §5.
+- **Time Travel:** D1 adds automatic point-in-time restore for the last **7 days** on the free plan; the commands are in `docs/SECURITY.md` ("Backups and restore").
 
 ## Tests
 

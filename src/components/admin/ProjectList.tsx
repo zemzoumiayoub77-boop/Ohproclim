@@ -4,17 +4,16 @@
 import { useState } from 'react';
 import { Camera, Eye, EyeOff, ExternalLink, ImageOff, MapPin, Pencil, Plus, Trash2 } from 'lucide-react';
 import type { AdminProjectListItem } from '@/lib/server/admin-projects';
-import { cardKey, mediaUrl } from '@/lib/media';
+import { adminMediaUrl, cardKey } from '@/lib/media';
 import { api } from './api';
 import { btn, ConfirmDialog, formatProjectDate, Notice, StatusBadge, type NoticeState } from './ui';
 
 interface Props {
   initial: AdminProjectListItem[];
-  mediaBase: string;
   initialNotice?: NoticeState | null;
 }
 
-export default function ProjectList({ initial, mediaBase, initialNotice = null }: Props) {
+export default function ProjectList({ initial, initialNotice = null }: Props) {
   const [projects, setProjects] = useState(initial);
   const [notice, setNotice] = useState<NoticeState | null>(initialNotice);
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -91,7 +90,7 @@ export default function ProjectList({ initial, mediaBase, initialNotice = null }
               <a href={`/admin/projects/${p.id}`} className="block shrink-0" tabIndex={-1} aria-hidden="true">
                 {p.cover ? (
                   <img
-                    src={mediaUrl(mediaBase, cardKey(p.cover.key))}
+                    src={adminMediaUrl(cardKey(p.cover.key))}
                     alt=""
                     width={160}
                     height={112}

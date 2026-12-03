@@ -40,8 +40,9 @@ Cloudflare Access; see `docs/phase-5/PHASE_5_REPORT.md` → "Activating Cloudfla
 | `npm test` | Unit tests (Vitest): schema, admin projects, reviews (validation, Turnstile, rate limits, duplicates), Access token checks, image validation, i18n |
 | `npm run db:migrate:local` | Apply `migrations/*.sql` to the local D1 |
 | `npm run db:migrate:remote` | Apply migrations to the **production** D1 (Phase 14 only) |
-| `npm run migrate:legacy` | Convert the legacy photos to WebP and build `.migration/seed.sql` (projects, photos, review, services with their texts, FAQ); `-- --local` also loads them into the local D1/R2. Services and FAQ are seeded once only: after that the admin owns them and re-running never overwrites or re-creates them. `-- --remote --confirm-remote` is for Phase 14, with owner approval |
+| `npm run migrate:legacy` | Convert the legacy photos to WebP and build `.migration/seed.sql` (projects, photos, review, services with their texts, FAQ); `-- --local` also loads them into the local D1/R2. Photos go to the private bucket (master copies) and, as all legacy projects are published, to the public one. Services and FAQ are seeded once only: after that the admin owns them and re-running never overwrites or re-creates them. `-- --remote --confirm-remote` is for Phase 14, with owner approval |
 | `npm run cf-typegen` | Regenerate `worker-configuration.d.ts` after editing `wrangler.jsonc` |
+| `npm run check:bundle` | After a build: no secret or server code in the browser files (`-- --pages http://localhost:8787` also scans live pages) |
 | `npm run check:prod` | Production readiness check (Access, Turnstile key, D1 id, no dev bypass, no workers.dev); fails until Phase 14 settings are filled |
 | `npm run backup` | Full D1 backup to `backups/d1/` (git-ignored), checked by a test restore; `-- --local` for the local database. See `docs/SECURITY.md` |
 | `node scripts/security-smoke.mjs locked\|open <url>` | Live security check against a running server (Access refused for every admin route, CSRF, headers) |

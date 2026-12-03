@@ -5,7 +5,8 @@
 import type { APIRoute } from 'astro';
 import { AdminError, deleteProjectImage, moveImage, setCoverImage } from '@/lib/server/admin-projects';
 import { handle, idParam, json, readJson } from '@/lib/server/api';
-import { getDb, getEnv } from '@/lib/server/env';
+import { getBuckets, getDb } from '@/lib/server/env';
+import { removeImages } from '@/lib/server/media-store';
 
 export const prerender = false;
 
@@ -25,7 +26,7 @@ export const DELETE: APIRoute = (ctx) =>
   handle('delete image', async () => {
     const { keys, coverImageId } = await deleteProjectImage(getDb(), idParam(ctx, 'id'), idParam(ctx, 'imageId'));
     try {
-      await getEnv().MEDIA.delete(keys);
+      await removeImages(getBuckets(), keys);
     } catch (err) {
       console.error('[admin-api] R2 delete failed for', keys, err);
     }

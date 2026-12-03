@@ -16,3 +16,9 @@ export function getEnv(): AppEnv {
 export function getDb(): D1Database {
   return getEnv().DB;
 }
+
+/** The two R2 buckets (see src/lib/server/media-store.ts). */
+export function getBuckets(): import('@/lib/server/media-store').Buckets {
+  const env = getEnv();
+  return { PRIVATE: env.PRIVATE, MEDIA: env.MEDIA };
+}

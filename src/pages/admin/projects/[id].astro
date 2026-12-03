@@ -2,7 +2,7 @@
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import ProjectEditor from '@/components/admin/ProjectEditor';
 import { AdminError, getAdminProject, listServiceOptions, type AdminProject } from '@/lib/server/admin-projects';
-import { getDb, getEnv } from '@/lib/server/env';
+import { getDb } from '@/lib/server/env';
 
 export const prerender = false;
 
@@ -22,7 +22,7 @@ const services = project ? await listServiceOptions(getDb()) : [];
 <AdminLayout title={project ? project.titleFr : 'Projet introuvable'} section="projects">
   {
     project ? (
-      <ProjectEditor client:load project={project} services={services} mediaBase={String(getEnv().MEDIA_BASE_URL)} created={Astro.url.searchParams.get('created') === '1'} />
+      <ProjectEditor client:load project={project} services={services} created={Astro.url.searchParams.get('created') === '1'} />
     ) : (
       <div class="rounded-3xl bg-white p-8 text-center shadow-card ring-1 ring-mist-200/80">
         <h1 class="text-xl font-bold">Projet introuvable</h1>

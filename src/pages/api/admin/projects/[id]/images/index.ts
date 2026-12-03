@@ -5,16 +5,18 @@
  * 800 px), converted it to WebP (JPEG on browsers without WebP encoding) and
  * removed its metadata (GPS position, camera...). The server trusts none of
  * that: it checks sizes, reads the real format and dimensions from the bytes,
- * then stores both files in R2 under a descriptive key and records the photo
- * in D1. R2 credentials never leave the Worker (binding, no secret keys).
+ * then stores both files in the PRIVATE bucket (and in the public one only if
+ * the project is already published) and records the photo in D1.
+ * R2 credentials never leave the Worker (binding, no secret keys).
  */
 import type { APIRoute } from 'astro';
 import { UPLOAD } from '@/lib/admin/project-input';
 import { sniffImage, type SniffedImage } from '@/lib/image-sniff';
 import { cardKey } from '@/lib/media';
+import { removeImages, storeImage } from '@/lib/server/media-store';
 import { AdminError, addProjectImage, nextImageKey } from '@/lib/server/admin-projects';
 import { handle, idParam, json } from '@/lib/server/api';
-import { getDb, getEnv } from '@/lib/server/env';
+import { getBuckets, getDb } from '@/lib/server/env';
 
 export const prerender = false;
 
@@ -62,16 +64,15 @@ export const POST: APIRoute = (ctx) =>
     }
 
     const db = getDb();
-    const media = getEnv().MEDIA;
-    const { key, sortOrder } = await nextImageKey(db, id, f.ext);
-    const httpMetadata = { contentType: f.mime, cacheControl: 'public, max-age=31536000, immutable' };
-    await Promise.all([media.put(key, full.bytes, { httpMetadata }), media.put(cardKey(key), card.bytes, { httpMetadata })]);
+    const buckets = getBuckets();
+    const { key, sortOrder, published } = await nextImageKey(db, id, f.ext);
+    await storeImage(buckets, [{ key, bytes: full.bytes, mime: f.mime }, { key: cardKey(key), bytes: card.bytes, mime: f.mime }], published);
 
     try {
       const result = await addProjectImage(db, id, { key, sortOrder, mime: f.mime, width: f.width, height: f.height, bytes: full.bytes.byteLength });
       return json(result, 201);
     } catch (err) {
-      await media.delete([key, cardKey(key)]).catch(() => undefined);
+      await removeImages(buckets, [key, cardKey(key)]).catch(() => undefined);
       throw err;
     }
   });

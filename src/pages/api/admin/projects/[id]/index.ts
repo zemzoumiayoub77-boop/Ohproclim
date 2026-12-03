@@ -7,7 +7,8 @@ import type { APIRoute } from 'astro';
 import { parseProjectInput } from '@/lib/admin/project-input';
 import { AdminError, deleteProject, getAdminProject, updateProject } from '@/lib/server/admin-projects';
 import { handle, idParam, json, readJson } from '@/lib/server/api';
-import { getDb, getEnv } from '@/lib/server/env';
+import { getBuckets, getDb } from '@/lib/server/env';
+import { removeImages } from '@/lib/server/media-store';
 
 export const prerender = false;
 
@@ -29,7 +30,7 @@ export const DELETE: APIRoute = (ctx) =>
     // the site. A failed R2 delete only leaves unused files, logged for cleanup.
     if (keys.length) {
       try {
-        await getEnv().MEDIA.delete(keys);
+        await removeImages(getBuckets(), keys);
       } catch (err) {
         console.error('[admin-api] R2 delete failed for', keys, err);
       }

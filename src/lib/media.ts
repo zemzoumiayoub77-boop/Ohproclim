@@ -48,3 +48,8 @@ export function remoteImage(base: string, key: string, width: number, height: nu
 export function isPublicMediaKey(key: string): boolean {
   return /^projects\/[a-z0-9-]+\/[a-z0-9-]+\.(webp|jpg)$/.test(key) && key.length <= 300;
 }
+
+/** Admin-only address of a project photo (private master copy, drafts included). */
+export function adminMediaUrl(key: string): string {
+  return mediaUrl('/api/admin/media', key);
+}

@@ -21,6 +21,9 @@ function toError(status: number, body: unknown): ApiError {
 }
 
 export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string, body?: unknown): Promise<T> {
+  // POST/PUT/PATCH always send JSON (an empty object if no data): the server's
+  // CSRF check refuses changes that are not JSON or file uploads.
+  if (body === undefined && (method === 'POST' || method === 'PUT' || method === 'PATCH')) body = {};
   let res: Response;
   try {
     res = await fetch(url, {

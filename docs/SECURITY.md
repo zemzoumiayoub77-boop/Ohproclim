@@ -57,7 +57,48 @@ For every **change** (POST, PUT, PATCH, DELETE), the middleware also:
 
 Visitor IP addresses are never stored: only a salted fingerprint is kept, for the limits.
 
-## 3. Browser protections (all pages)
+## 3. Photos (Cloudflare R2)
+
+| Bucket | Public? | Holds |
+|---|---|---|
+| `ohproclim-private` | **Never** (no r2.dev URL, no domain) | The master copy of **every** project photo, drafts included, and the photos sent with quote requests (`quotes/`) |
+| `ohproclim-media` | Yes, only through `media.ohproclim.com` | Copies of the photos of **published** projects only |
+
+**What happens to a project's photos:**
+- **Upload:** the photo goes to the private bucket. If the project is already published, it also goes to the public bucket at once.
+- **Publish:** the photos are copied to the public bucket **before** the project appears on the site. If a master copy is missing, publishing is refused, so the site never shows a broken photo.
+- **Unpublish:** the project disappears from the site first, then its public copies are removed.
+- **Delete** (photo or project): every copy is removed.
+
+**Who can see what:**
+- **Admin:** photos are shown through `/api/admin/media/…`, protected by Access and never cached. Drafts can be previewed without being public.
+- **Quote photos:** they have their own Access-protected route, tied to their request.
+
+**Cache:**
+- Public photos are cached for **1 day**.
+- A photo removed from the public bucket can still be served from a cache for up to 24 hours, and only to someone who already has its exact address.
+
+**Secrets:**
+- All uploads go through the Worker's R2 bindings, so **no R2 key or token exists in the browser or in the code**.
+- `npm run check:bundle` (run in CI and by `npm run deploy`) scans every file sent to browsers and fails on any secret, secret name, server code or private bucket reference.
+- With `--pages <url>`, it also scans the server-rendered public pages.
+
+**Storage check and repair** ("Photos et stockage" card on the dashboard):
+- **What it shows:** the space used against the 10 GB free allowance, with a warning above 80 % (R2 bills beyond the free tier).
+- **What it checks:** each photo must be where it should be.
+- **What "Réparer" fixes, after a confirmation:**
+  - public copies of drafts are removed;
+  - missing public copies of published photos are restored;
+  - missing master copies are recreated;
+  - unused private files are deleted.
+- **What it never touches:**
+  - files uploaded less than an hour ago, so an upload in progress is safe;
+  - anything outside `projects/` in the public bucket.
+- **What it cannot fix:** a photo found nowhere. The card names its project, so the photo can be uploaded again.
+
+**Deploy check:** `npm run check:prod -- --secrets` also verifies on Cloudflare that the private bucket has no public address, and that the media bucket is public only through `media.ohproclim.com`.
+
+## 4. Browser protections (all pages)
 
 | Header | Effect |
 |---|---|
@@ -65,18 +106,19 @@ Visitor IP addresses are never stored: only a salted fingerprint is kept, for th
 | `Strict-Transport-Security` | Browsers always use HTTPS for www.ohproclim.com (1 year). Subdomains such as webmail are not forced. |
 | `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` | No framing, no file-type guessing, fewer details sent to other sites, no camera, microphone or location access |
 
-## 4. Checking the protections
+## 5. Checking the protections
 
 | Command | What it proves |
 |---|---|
 | `npm test` | Code audit: every route is checked by the guard, every admin change is logged, SQL is never built from variables, public forms check the origin. Also covers the admin log, the admin limit, the headers and the deploy check. |
 | `node scripts/security-smoke.mjs locked <url>` | Against a server started **with** Access settings: every admin page and API, with every method, is refused. This covers no token and forged tokens (unsigned, HMAC, unknown RSA key, other e-mail, garbage), sent in the header or the cookie. Nothing leaks. |
 | `node scripts/security-smoke.mjs open <url>` | Against a local server with the admin signed in: changes from another site, without `Origin`, as HTML forms or as plain text are refused. Oversized bodies, non-numeric and SQL-like ids are refused. The headers are present on every page type. |
+| `npm run check:bundle` | No secret, secret name, server code or private bucket reference in the files sent to browsers. Run in CI and by `npm run deploy`. |
 | `npm run check:prod` | The configuration is ready for production. It is run automatically by `npm run deploy`, which stops if anything is missing. |
 
 The exact commands to start the test servers are at the top of `scripts/security-smoke.mjs`.
 
-## 5. Backups and restore
+## 6. Backups and restore
 
 **D1 Time Travel** (automatic, free):
 - Restores the database to **any minute of the last 7 days** (Workers Free plan).
@@ -99,7 +141,7 @@ npm run backup -- --local  # local development database
 - **Output:** a file in `backups/d1/` containing the tables, rows, indexes and triggers. The script **checks every backup by restoring it into an empty temporary database** and comparing the row counts.
 - **Why a script:** the plain `wrangler d1 export` file cannot be restored as is, because two tables reference each other; the script writes the statements in a safe order.
 - **Privacy:** backups contain customer data (quote requests). They are ignored by Git; keep them private.
-- **Photos:** project photos live in R2 and are not in this file. Their originals are in the Phase 0 backups and the legacy site archive.
+- **Photos:** project photos live in R2 (private master copies) and are not in this file. The legacy originals are also in the Phase 0 backups.
 
 **Restore a manual backup into a new, empty production database:**
 
@@ -109,7 +151,7 @@ npx wrangler d1 create ohproclim-db-restore
 npx wrangler d1 execute ohproclim-db-restore --remote --file backups/d1/ohproclim-prod-YYYYMMDD-HHMM.sql
 ```
 
-## 6. If something goes wrong
+## 7. If something goes wrong
 
 | Situation | What to do |
 |---|---|
@@ -118,9 +160,10 @@ npx wrangler d1 execute ohproclim-db-restore --remote --file backups/d1/ohprocli
 | Secret exposed (Turnstile key, IP salt) | Create a new one, run `npx wrangler secret put <NAME>`, and delete the old one in the Turnstile dashboard. A new IP salt only resets the visitor limits. |
 | Wave of spam reviews or quotes | Hide or delete them in the admin. Limits and Turnstile already slow robots; Turnstile can be set to "Managed" or "Interactive" in the dashboard. |
 | "Trop de modifications en peu de temps" | Wait 10 minutes. This is the safety limit described in §1. |
+| "Photos et stockage" shows "À corriger" | Click "Réparer". If a photo is reported as missing, delete it in the project and upload it again. |
 | D1 daily limit reached (free plan: 5 M rows read, 100 k rows written per day) | The site shows the built-in content until 00:00 UTC; forms are unavailable until then. See `docs/audit/CLOUDFLARE_FREE_PLAN_VERIFICATION.md`. |
 
-## 7. Recommended Cloudflare Access settings (Phase 14)
+## 8. Recommended Cloudflare Access settings (Phase 14)
 
 - **Application:** self-hosted, covering `www.ohproclim.com/admin` **and** `www.ohproclim.com/api/admin`.
 - **Policy:** Allow, Include, Emails, the director's e-mail only.

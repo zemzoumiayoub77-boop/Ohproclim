@@ -24,5 +24,7 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
+      - name: No secrets or server code in browser files
+        run: npm run check:bundle
       - name: Apply D1 migrations to a throw-away local database
         run: npx wrangler d1 migrations apply DB --local

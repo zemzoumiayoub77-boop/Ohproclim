@@ -303,7 +303,11 @@ export async function updateProject(db: Db, id: number, v: ProjectInput): Promis
   return { slug };
 }
 
-export async function setProjectStatus(db: Db, id: number, status: ProjectStatus): Promise<void> {
+/**
+ * Changes the status. `beforePublish` runs after the checks and before the
+ * project goes live (used to copy its photos to the public bucket).
+ */
+export async function setProjectStatus(db: Db, id: number, status: ProjectStatus, beforePublish?: (keys: string[]) => Promise<void>): Promise<void> {
   const row = await projectRow(db, id);
   if (status === 'published') {
     if (!row.cover_image_id) {
@@ -312,8 +316,14 @@ export async function setProjectStatus(db: Db, id: number, status: ProjectStatus
     if (!row.title_fr.trim() || !row.city.trim()) {
       throw new AdminError(400, 'Le titre en français et la ville sont obligatoires pour publier.');
     }
+    if (beforePublish) await beforePublish(await projectImageKeys(db, id));
   }
   await db.prepare('UPDATE projects SET status = ?2 WHERE id = ?1').bind(id, status).run();
+}
+
+/** Every R2 key (full and card sizes) of a project's photos. */
+export async function projectImageKeys(db: Db, id: number): Promise<string[]> {
+  return (await projectImages(db, id)).flatMap((img) => imageObjectKeys(img.key));
 }
 
 /** Deletes the project and its image rows; returns the R2 keys to remove. */
@@ -339,7 +349,7 @@ export function randomSuffix(length = 6): string {
  * Descriptive R2 key for a new photo of a project, e.g.
  * projects/climatisation-villa-rabat/climatisation-villa-rabat-03-k3f9qa.webp
  */
-export async function nextImageKey(db: Db, projectId: number, ext: 'webp' | 'jpg'): Promise<{ key: string; sortOrder: number }> {
+export async function nextImageKey(db: Db, projectId: number, ext: 'webp' | 'jpg'): Promise<{ key: string; sortOrder: number; published: boolean }> {
   const row = await projectRow(db, projectId);
   const stats = await db
     .prepare('SELECT COUNT(*) AS n, COALESCE(MAX(sort_order), -1) AS max_order FROM project_images WHERE project_id = ?1')
@@ -351,7 +361,7 @@ export async function nextImageKey(db: Db, projectId: number, ext: 'webp' | 'jpg
   }
   const sortOrder = (stats?.max_order ?? -1) + 1;
   const name = `${row.slug.slice(0, 60).replace(/-+$/, '')}-${String(sortOrder + 1).padStart(2, '0')}-${randomSuffix()}`;
-  return { key: `projects/${row.slug}/${name}.${ext}`, sortOrder };
+  return { key: `projects/${row.slug}/${name}.${ext}`, sortOrder, published: row.status === 'published' };
 }
 
 export interface NewImage {

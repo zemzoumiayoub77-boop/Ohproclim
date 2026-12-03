@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent,
 import { ArrowDown, ArrowLeft, ArrowUp, Camera, ExternalLink, Eye, EyeOff, LoaderCircle, Save, Star, Trash2, Upload } from 'lucide-react';
 import { LIMITS, MIN_YEAR, parseProjectInput, UPLOAD, type FieldErrors, type ProjectInput } from '@/lib/admin/project-input';
 import type { AdminImage, AdminProject, ServiceOption } from '@/lib/server/admin-projects';
-import { cardKey, mediaUrl } from '@/lib/media';
+import { adminMediaUrl, cardKey } from '@/lib/media';
 import { api, ApiError, uploadForm } from './api';
 import { processImage, checkPickedFile } from '@/lib/client/image-process';
 import { btn, ConfirmDialog, monthName, Notice, StatusBadge, type NoticeState } from './ui';
@@ -15,7 +15,6 @@ import { btn, ConfirmDialog, monthName, Notice, StatusBadge, type NoticeState } 
 interface Props {
   project: AdminProject | null;
   services: ServiceOption[];
-  mediaBase: string;
   created?: boolean;
 }
 
@@ -96,7 +95,7 @@ const LANGS = [
   { code: 'En', label: 'English (anglais)', lang: 'en', dir: 'ltr', required: false },
 ] as const;
 
-export default function ProjectEditor({ project: initial, services, mediaBase, created = false }: Props) {
+export default function ProjectEditor({ project: initial, services, created = false }: Props) {
   const [project, setProject] = useState<AdminProject | null>(initial);
   const [form, setForm] = useState<Form>(() => toForm(initial));
   const [saved, setSaved] = useState<Form>(() => toForm(initial));
@@ -538,8 +537,8 @@ export default function ProjectEditor({ project: initial, services, mediaBase, c
                       return (
                         <li key={img.id} className={`overflow-hidden rounded-2xl bg-white ring-1 ${isCover ? 'ring-2 ring-brand-600' : 'ring-mist-200'}`}>
                           <div className="relative">
-                            <a href={mediaUrl(mediaBase, img.key)} target="_blank" rel="noopener" aria-label={`Agrandir la photo ${i + 1}`}>
-                              <img src={mediaUrl(mediaBase, cardKey(img.key))} alt="" width={img.width} height={img.height} loading="lazy" className="aspect-[4/3] w-full bg-mist-100 object-cover" />
+                            <a href={adminMediaUrl(img.key)} target="_blank" rel="noopener" aria-label={`Agrandir la photo ${i + 1}`}>
+                              <img src={adminMediaUrl(cardKey(img.key))} alt="" width={img.width} height={img.height} loading="lazy" className="aspect-[4/3] w-full bg-mist-100 object-cover" />
                             </a>
                             {isCover && (
                               <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-brand-600 px-2 py-0.5 text-xs font-semibold text-white shadow">
@@ -634,7 +633,7 @@ export default function ProjectEditor({ project: initial, services, mediaBase, c
           </p>
         ) : confirm?.type === 'image' ? (
           <div className="flex items-center gap-4">
-            <img src={mediaUrl(mediaBase, cardKey(confirm.image.key))} alt="" className="size-20 shrink-0 rounded-xl object-cover" />
+            <img src={adminMediaUrl(cardKey(confirm.image.key))} alt="" className="size-20 shrink-0 rounded-xl object-cover" />
             <p>La photo sera supprimée du site. Cette action est définitive.</p>
           </div>
         ) : null}
