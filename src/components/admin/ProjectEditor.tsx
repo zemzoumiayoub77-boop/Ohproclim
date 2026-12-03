@@ -9,7 +9,7 @@ import { LIMITS, MIN_YEAR, parseProjectInput, UPLOAD, type FieldErrors, type Pro
 import type { AdminImage, AdminProject, ServiceOption } from '@/lib/server/admin-projects';
 import { cardKey, mediaUrl } from '@/lib/media';
 import { api, ApiError, uploadForm } from './api';
-import { processImage, checkPickedFile } from './image-process';
+import { processImage, checkPickedFile } from '@/lib/client/image-process';
 import { btn, ConfirmDialog, monthName, Notice, StatusBadge, type NoticeState } from './ui';
 
 interface Props {

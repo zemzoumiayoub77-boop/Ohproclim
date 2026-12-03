@@ -1,5 +1,5 @@
 /**
- * Browser-side photo preparation (runs on the admin's phone or computer,
+ * Browser-side photo preparation (runs on the visitor/admin device,
  * so it costs no Worker CPU time):
  *  - checks the format and the size of the original photo,
  *  - applies the camera orientation,
@@ -113,6 +113,24 @@ export async function processImage(file: File): Promise<ProcessedImage> {
     const card = await encode(resize({ image: fullCanvas, width: f.width, height: f.height, close: () => undefined }, k.width, k.height), UPLOAD.maxCardBytes, mime);
     if (card.type !== full.type) throw new Error('La compression de la photo a échoué.');
     return { full, card, width: f.width, height: f.height, ext: mime === 'image/webp' ? 'webp' : 'jpg' };
+  } finally {
+    src.close();
+  }
+}
+
+/**
+ * One compressed photo (long side ≤ 1600 px, WebP or JPEG, no metadata):
+ * used for the optional photo of a quote request.
+ */
+export async function compressPhoto(file: File): Promise<{ blob: Blob; width: number; height: number; ext: 'webp' | 'jpg' }> {
+  const problem = checkPickedFile(file);
+  if (problem) throw new Error(problem);
+  const src = await decode(file);
+  try {
+    if (Math.max(src.width, src.height) < UPLOAD.minLongSide) throw new Error('too-small');
+    const f = fit(src.width, src.height, UPLOAD.fullLongSide);
+    const blob = await encode(resize(src, f.width, f.height), UPLOAD.maxFullBytes, 'image/webp');
+    return { blob, width: f.width, height: f.height, ext: blob.type === 'image/webp' ? 'webp' : 'jpg' };
   } finally {
     src.close();
   }

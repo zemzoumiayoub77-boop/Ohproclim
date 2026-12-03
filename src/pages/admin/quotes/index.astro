@@ -1,0 +1,14 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import QuotesAdmin from '@/components/admin/QuotesAdmin';
+import { listQuotes } from '@/lib/server/quotes';
+import { getDb } from '@/lib/server/env';
+
+export const prerender = false;
+
+const quotes = await listQuotes(getDb());
+---
+
+<AdminLayout title="Demandes de devis" section="quotes">
+  <QuotesAdmin client:load initial={quotes} />
+</AdminLayout>

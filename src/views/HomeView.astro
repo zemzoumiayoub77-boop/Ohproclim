@@ -50,7 +50,7 @@ const whyIcons = [Compass, FileText, Sparkles, Users];
         <h1 class="text-display mt-5 text-balance text-white">{C.heroTitle}</h1>
         <p class="text-lead mt-6 max-w-xl text-pretty text-mist-300">{C.heroLead}</p>
         <div class="mt-9 flex flex-col gap-3 sm:flex-row">
-          <Button href={path(locale, 'contact')} size="lg">{t('cta.quote')}</Button>
+          <Button href={`${path(locale, 'contact')}#quote-form`} size="lg">{t('cta.quote')}</Button>
           <Button href={whatsappUrl(t('whatsapp.prefill'))} variant="light" size="lg" target="_blank" rel="noopener noreferrer">
             <WhatsAppIcon class="size-5" />{t('cta.whatsapp')}
           </Button>
@@ -169,7 +169,7 @@ const whyIcons = [Compass, FileText, Sparkles, Users];
             <p class="text-lead mt-4 max-w-xl text-mist-300">{copy.cta.lead}</p>
             <div class="mt-8 flex flex-col gap-3 sm:flex-row">
               <Button href={whatsappUrl(t('whatsapp.prefill'))} variant="whatsapp" size="lg" target="_blank" rel="noopener noreferrer"><WhatsAppIcon class="size-5" />{t('cta.whatsapp')}</Button>
-              <Button href={path(locale, 'contact')} variant="light" size="lg">{t('cta.quote')}</Button>
+              <Button href={`${path(locale, 'contact')}#quote-form`} variant="light" size="lg">{t('cta.quote')}</Button>
             </div>
           </div>
           <ul class="space-y-4 text-[1.0625rem]">

@@ -30,7 +30,7 @@ const alternates = routeAlternates('services', (l) => [s.slug[l]]);
   <PageHero eyebrow={copy.servicesPage.eyebrow} title={title} lead={s.summary[locale]} back={{ href: path(locale, 'services'), label: copy.servicesPage.title }}>
     <div class="mt-9 flex flex-col gap-3 sm:flex-row">
       <Button href={whatsappUrl(s.whatsapp[locale])} variant="whatsapp" size="lg" target="_blank" rel="noopener noreferrer"><WhatsAppIcon class="size-5" />{t('cta.whatsapp')}</Button>
-      <Button href={path(locale, 'contact')} variant="outline" size="lg">{t('nav.contact')}</Button>
+      <Button href={`${path(locale, 'contact')}?service=${s.dbSlug}#quote-form`} variant="outline" size="lg">{t('cta.quote')}</Button>
     </div>
   </PageHero>
 

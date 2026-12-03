@@ -66,7 +66,7 @@ const links = [
         <span class="group-data-[state=overlay]/header:hidden"><LanguageSwitcher locale={locale} alternates={alternates} tone="dark" /></span>
         <span class="hidden group-data-[state=overlay]/header:block"><LanguageSwitcher locale={locale} alternates={alternates} tone="light" /></span>
       </div>
-      <div class="hidden md:block"><Button href={path(locale, 'contact')} size="sm">{t('cta.quote')}</Button></div>
+      <div class="hidden md:block"><Button href={`${path(locale, 'contact')}#quote-form`} size="sm">{t('cta.quote')}</Button></div>
       <button
         type="button"
         data-menu-toggle
@@ -101,7 +101,7 @@ const links = [
         }
       </ul>
       <div class="mt-5 grid gap-3 border-t border-mist-200 pt-5">
-        <Button href={path(locale, 'contact')} size="lg" class="w-full">{t('cta.quote')}</Button>
+        <Button href={`${path(locale, 'contact')}#quote-form`} size="lg" class="w-full">{t('cta.quote')}</Button>
         <a href={`tel:${COMPANY.phones[0]}`} class="flex items-center justify-center gap-2 rounded-full py-3 font-semibold text-navy-800 ring-1 ring-mist-200">
           <Phone class="size-4" aria-hidden="true" />
           <span dir="ltr">{formatPhone(COMPANY.phones[0])}</span>
