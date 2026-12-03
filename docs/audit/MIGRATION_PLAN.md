@@ -85,6 +85,8 @@ The old site stays online on GitHub Pages and Firebase stays untouched during ph
 
 ## 6. DNS cut-over (Phase 14, for approval later, not executed)
 
+> **Superseded by `docs/DEPLOYMENT.md`** (Phase 14): same principles, with a test address (`v2.ohproclim.com`) before the switch, the exact record-by-record changes, and a rollback for each stage. The text below is kept for reference.
+
 Recommended path: **add `ohproclim.com` to Cloudflare as a Free zone and change the nameservers at Namecheap** (registrar stays Namecheap). This is needed for Access, Workers custom domains and `media.` on R2.
 
 1. Cloudflare imports the existing zone → **compare against the Namecheap screenshot (§2.3) and DNS_AND_HOSTING_SNAPSHOT.md**, re-add any missing record, especially the **5 `eforward*.registrar-servers.com` MX records and the SPF TXT** (DNS only, grey cloud). ⚠️ Email currently uses **Namecheap Email Forwarding**; confirm it keeps working with external nameservers, or switch to the free Cloudflare Email Routing (only with approval, and only if an `@ohproclim.com` address is actually used, see REQUIRED_FROM_OWNER A2).

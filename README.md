@@ -46,12 +46,14 @@ Cloudflare Access; see `docs/phase-5/PHASE_5_REPORT.md` → "Activating Cloudfla
 | `npm run check:images` | Fails if `src/assets/images.json` no longer matches the photo settings in `scripts/build-images.mjs` (re-run the script and commit the file) |
 | `npm run check:bundle` | After a build: no secret or server code in the browser files (`-- --pages http://localhost:8787` also scans live pages) |
 | `npm run check:prod` | Production readiness check (Access, Turnstile key, D1 id, no dev bypass, no workers.dev); fails until Phase 14 settings are filled |
+| `npm run check:live -- <https://address>` | Read-only check of the DEPLOYED site: pages, headers, HTTPS, real Turnstile key, photos, admin refused to visitors, redirects. See `docs/DEPLOYMENT.md` |
+| `npm run check:legacy` | Read-only: lists what changed on the old Firebase site since the Phase 0 export (run just before the switch) |
 | `npm run backup` | Full D1 backup (SQL) to `backups/d1/` (git-ignored), checked by a test restore; `-- --local` for the local database |
 | `npm run backup:photos` | Copy every project photo to `backups/r2/` (git-ignored, incremental); `-- --local` for local storage |
 | `npm run restore:db -- <file.json> --local\|--remote --confirm-remote` | Restore a backup from the dashboard (or a weekly one) into an **empty** database |
 | `npm run restore:photos -- --local\|--remote --confirm-remote` | Put the saved photos back into the private bucket, then "Réparer" in the dashboard. All backup and restore steps: `docs/BACKUP_AND_RECOVERY.md` |
 | `node scripts/security-smoke.mjs locked\|open <url>` | Live security check against a running server (Access refused for every admin route, CSRF, headers) |
-| `npm run deploy` | Runs `check:prod`, type checks and tests, then builds and deploys (**do not run before Phase 14 approval**) |
+| `npm run deploy` | Runs `check:prod`, type checks and tests, then builds and deploys (**only by following `docs/DEPLOYMENT.md`, after the owner's approval**) |
 
 ## Project layout
 
@@ -79,6 +81,7 @@ e2e/                    Browser tests (Playwright), run by scripts/e2e.mjs
 docs/SECURITY.md        Security model, checks, incident steps
 docs/BACKUP_AND_RECOVERY.md  What is backed up, monthly routine for the director, restore procedures
 docs/TESTING.md         How to run the tests and what each one proves
+docs/DEPLOYMENT.md      Putting the site online: Cloudflare setup, DNS switch, rollback (Phase 14)
 docs/SEO_PERFORMANCE.md Search engines, sharing image, photos and speed: how it works, what to do after launch
 docs/audit/             Phase 0 audit, decisions, Cloudflare verification
 docs/phase-N/           Phase reports and screenshots

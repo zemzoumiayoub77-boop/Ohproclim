@@ -28,7 +28,9 @@
     "restore:db": "node scripts/restore-db.mjs",
     "restore:photos": "node scripts/restore-photos.mjs",
     "migrate:legacy": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/migrate-legacy.ts",
-    "test:e2e": "node scripts/e2e.mjs"
+    "test:e2e": "node scripts/e2e.mjs",
+    "check:live": "node scripts/check-live.mjs",
+    "check:legacy": "node scripts/check-legacy-changes.mjs"
   },
   "dependencies": {
     "@astrojs/cloudflare": "14.4.10",

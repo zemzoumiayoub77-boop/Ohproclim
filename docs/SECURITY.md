@@ -146,11 +146,13 @@ Backup files contain customer data. They are ignored by Git; keep them private.
 | "Photos et stockage" shows "À corriger" | Click "Réparer". If a photo is reported as missing, delete it in the project and upload it again. |
 | D1 daily limit reached (free plan: 5 M rows read, 100 k rows written per day) | The site shows the built-in content until 00:00 UTC; forms are unavailable until then. See `docs/audit/CLOUDFLARE_FREE_PLAN_VERIFICATION.md`. |
 
-## 8. Recommended Cloudflare Access settings (Phase 14)
+## 8. Cloudflare Access settings
 
-- **Application:** self-hosted, covering `www.ohproclim.com/admin` **and** `www.ohproclim.com/api/admin`.
+The step-by-step setup is in `docs/DEPLOYMENT.md` §B5.2. In short:
+
+- **Application:** self-hosted, covering `/admin` **and** `/api/admin` on `www.ohproclim.com` (and on the test address `v2.ohproclim.com` while it exists).
 - **Policy:** Allow, Include, Emails, the director's e-mail only.
 - **Login method:** one-time PIN (e-mail code).
 - **Session duration:** 24 hours.
 - The audience (AUD) tag goes into `ACCESS_AUD`, and the team domain into `ACCESS_TEAM_DOMAIN`.
-- Then run `npm run check:prod`.
+- Then run `npm run check:prod`, and after deploying `npm run check:live -- <address>`.
