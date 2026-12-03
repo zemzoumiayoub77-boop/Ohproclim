@@ -3,7 +3,9 @@
   "include": [
     "./**/*.ts",
     "../vitest.config.ts",
-    "../scripts/**/*.ts"
+    "../scripts/**/*.ts",
+    "../worker-configuration.d.ts",
+    "../src/env.d.ts"
   ],
   "compilerOptions": {
     "types": [
