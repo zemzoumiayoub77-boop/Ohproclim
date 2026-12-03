@@ -7,11 +7,13 @@ import Button from '@/components/ui/Button.astro';
 import WhatsAppIcon from '@/components/icons/WhatsAppIcon.astro';
 import InstagramIcon from '@/components/icons/InstagramIcon.astro';
 import FacebookIcon from '@/components/icons/FacebookIcon.astro';
-import type { Locale } from '@/i18n/config';
+import { path, type Locale } from '@/i18n/config';
 import { useTranslations } from '@/i18n/ui';
 import { getCopy } from '@/content/pages';
 import { formatPhone, whatsappUrl } from '@/lib/company';
 import { getSite } from '@/lib/server/site';
+import { businessLd } from '@/lib/seo';
+import images from '@/assets/images.json';
 
 export interface Props {
   locale: Locale;
@@ -25,9 +27,10 @@ const copy = getCopy(locale);
 const C = copy.contact;
 const card = 'rounded-card bg-white p-7 shadow-card ring-1 ring-mist-200/80';
 const iconBox = 'flex size-11 items-center justify-center rounded-xl';
+const ld = businessLd({ origin: (Astro.site ?? Astro.url).href, locale, company, description: copy.meta.home.description, url: path(locale, 'home'), image: images.og.src });
 ---
 
-<BaseLayout title={copy.meta.contact.title} description={copy.meta.contact.description} locale={locale} route="contact">
+<BaseLayout title={copy.meta.contact.title} description={copy.meta.contact.description} locale={locale} route="contact" structuredData={[ld]}>
   <PageHero eyebrow={C.eyebrow} title={C.title} lead={C.lead} />
 
   <section class="py-20 lg:py-24">

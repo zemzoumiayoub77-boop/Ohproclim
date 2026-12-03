@@ -22,11 +22,12 @@ const total = p.images.length;
 
 <BaseLayout
   title={`${p.title}, ${p.city} · O&H PRO CLIM`}
-  description={p.summary || `${p.title}, ${p.city}`}
+  description={p.summary || `${p.title}, ${p.city}. ${C.metaFallback}`}
   locale={locale}
   route="projects"
   alternates={alternates}
-  image={p.images[0]?.full}
+  image={p.images[0] ? { src: p.images[0].full, width: p.images[0].width, height: p.images[0].height, alt: p.images[0].alt } : undefined}
+  crumb={p.title}
 >
   <PageHero eyebrow={C.eyebrow} title={p.title} back={{ href: path(locale, 'projects'), label: C.back }}>
     <dl class="mt-8 flex flex-wrap gap-x-8 gap-y-3 text-[0.9375rem]">

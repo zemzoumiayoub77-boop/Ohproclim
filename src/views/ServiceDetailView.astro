@@ -14,6 +14,7 @@ import { getCopy } from '@/content/pages';
 import type { SiteService } from '@/lib/server/site';
 import { whatsappUrl } from '@/lib/company';
 import { getSite } from '@/lib/server/site';
+import { serviceLd } from '@/lib/seo';
 
 export interface Props {
   locale: Locale;
@@ -26,9 +27,10 @@ const C = copy.serviceDetail;
 const title = s.title[locale];
 const alternates = routeAlternates('services', (l) => [s.slug[l]]);
 const { company } = await getSite(Astro.locals);
+const ld = serviceLd({ origin: (Astro.site ?? Astro.url).href, locale, name: title, description: s.summary[locale], url: alternates[locale] });
 ---
 
-<BaseLayout title={`${title} · O&H PRO CLIM`} description={s.summary[locale]} locale={locale} route="services" alternates={alternates}>
+<BaseLayout title={`${title} · O&H PRO CLIM`} description={s.summary[locale]} locale={locale} route="services" alternates={alternates} crumb={title} structuredData={[ld]}>
   <PageHero eyebrow={copy.servicesPage.eyebrow} title={title} lead={s.summary[locale]} back={{ href: path(locale, 'services'), label: copy.servicesPage.title }}>
     <div class="mt-9 flex flex-col gap-3 sm:flex-row">
       <Button href={whatsappUrl(company.whatsapp, s.whatsapp[locale])} variant="whatsapp" size="lg" target="_blank" rel="noopener noreferrer"><WhatsAppIcon class="size-5" />{t('cta.whatsapp')}</Button>

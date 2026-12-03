@@ -1,5 +1,5 @@
 ---
-import { Image } from 'astro:assets';
+import StaticImage from '@/components/ui/StaticImage.astro';
 import Button from '@/components/ui/Button.astro';
 import WhatsAppIcon from '@/components/icons/WhatsAppIcon.astro';
 import { path, type Locale } from '@/i18n/config';
@@ -7,7 +7,6 @@ import { useTranslations } from '@/i18n/ui';
 import { getCopy } from '@/content/pages';
 import { whatsappUrl } from '@/lib/company';
 import { getSite } from '@/lib/server/site';
-import lobbyImg from '@/assets/photos/hotel-lounge-interior.jpeg';
 
 export interface Props {
   locale: Locale;
@@ -29,7 +28,7 @@ const { company } = await getSite(Astro.locals);
 <section class:list={['pb-24 lg:pb-32', padTop && 'pt-24 lg:pt-32']}>
   <div class="container-page">
     <div class="relative isolate overflow-hidden rounded-[1.75rem] bg-navy-900 px-7 py-14 sm:px-12 lg:flex lg:items-center lg:justify-between lg:gap-12 lg:px-16 lg:py-16">
-      <Image src={lobbyImg} alt="" widths={[800, 1280]} sizes="100vw" format="webp" quality={60} class="absolute inset-0 -z-10 size-full object-cover opacity-25" />
+      <StaticImage name="cta" alt="" sizes="(min-width: 1280px) 1216px, 100vw" class="absolute inset-0 -z-10 size-full object-cover opacity-25" />
       <div aria-hidden="true" class="absolute inset-0 -z-10 bg-gradient-to-r from-navy-950 via-navy-900/90 to-navy-900/60 rtl:bg-gradient-to-l"></div>
       <div class="max-w-xl">
         <h2 class="text-h2 text-balance text-white">{title}</h2>

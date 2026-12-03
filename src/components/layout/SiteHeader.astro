@@ -41,9 +41,10 @@ const links = [
   data-state={overlay ? 'overlay' : 'solid'}
 >
   <div class="container-page flex h-18 items-center justify-between gap-6 lg:h-20">
-    <a href={path(locale, 'home')} class="shrink-0 rounded-md text-[1.05rem] lg:text-[1.15rem]" aria-label={`${COMPANY.name}, ${t('nav.home')}`}>
+    <a href={path(locale, 'home')} class="shrink-0 rounded-md text-[1.05rem] lg:text-[1.15rem]">
       <span class="group-data-[state=overlay]/header:hidden"><Wordmark tone="dark" /></span>
       <span class="hidden group-data-[state=overlay]/header:inline"><Wordmark tone="light" /></span>
+      <span class="sr-only">, {t('nav.home')}</span>
     </a>
 
     <nav aria-label={t('nav.main')} class="hidden lg:block">

@@ -1,11 +1,8 @@
 ---
 /**
  * Project card: large photo, city and service, title.
- * `image` is either a build-time local image or a stored R2 photo
- * (RemoteImage: card + full variants, see src/lib/media.ts).
+ * `image` is a stored R2 photo (card + full variants, see src/lib/media.ts).
  */
-import { Image } from 'astro:assets';
-import type { ImageMetadata } from 'astro';
 import { MapPin, ImageOff } from '@lucide/astro';
 import type { RemoteImage } from '@/lib/media';
 
@@ -15,15 +12,17 @@ export interface Props {
   category?: string | undefined;
   year?: string | null | undefined;
   href: string;
-  image: ImageMetadata | RemoteImage | null;
+  image: RemoteImage | null;
   alt: string;
   loading?: 'lazy' | 'eager';
   headingLevel?: 'h2' | 'h3';
+  /** The first card of the projects page is usually the largest image on screen. */
+  fetchpriority?: 'high' | undefined;
 }
-const { title, city, category, year, href, image, alt, loading = 'lazy', headingLevel: H = 'h3' } = Astro.props;
-const sizes = '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw';
+const { title, city, category, year, href, image, alt, loading = 'lazy', headingLevel: H = 'h3', fetchpriority } = Astro.props;
+// Rendered card width (container-page padding and grid gaps), so phones do not download desktop sizes.
+const sizes = '(min-width: 1248px) 374px, (min-width: 1024px) calc((100vw - 8rem) / 3), (min-width: 640px) calc((100vw - 6rem) / 2), calc(100vw - 2.5rem)';
 const imgClass = 'size-full object-cover transition-transform duration-700 ease-out-quint group-hover:scale-[1.04]';
-const isRemote = (img: Props['image']): img is RemoteImage => !!img && 'srcset' in img;
 ---
 
 <article class="group relative overflow-hidden rounded-card bg-navy-900 shadow-card">
@@ -33,10 +32,8 @@ const isRemote = (img: Props['image']): img is RemoteImage => !!img && 'srcset' 
         <div class="flex size-full items-center justify-center bg-navy-800 text-navy-600">
           <ImageOff class="size-10" aria-hidden="true" />
         </div>
-      ) : isRemote(image) ? (
-        <img src={image.src} srcset={image.srcset} sizes={sizes} width={image.width} height={image.height} alt={alt} loading={loading} decoding="async" class={imgClass} />
       ) : (
-        <Image src={image} alt={alt} widths={[480, 720, 960]} sizes={sizes} format="webp" quality={78} loading={loading} class={imgClass} />
+        <img src={image.src} srcset={image.srcset} sizes={sizes} width={image.width} height={image.height} alt={alt} loading={loading} decoding="async" fetchpriority={fetchpriority} class={imgClass} />
       )
     }
   </div>

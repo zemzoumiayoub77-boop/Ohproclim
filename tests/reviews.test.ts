@@ -133,8 +133,14 @@ describe('safe rendering', () => {
     const walk = (dir: string) => {
       for (const f of readdirSync(dir)) {
         const p = join(dir, f);
-        if (statSync(p).isDirectory()) walk(p);
-        else if (/\.(astro|tsx?|jsx?)$/.test(f) && /set:html|dangerouslySetInnerHTML|\.innerHTML\s*=|insertAdjacentHTML/.test(readFileSync(p, 'utf8'))) offenders.push(p);
+        if (statSync(p).isDirectory()) {
+          walk(p);
+          continue;
+        }
+        if (!/\.(astro|tsx?|jsx?)$/.test(f)) continue;
+        // Only exception: structured data, serialized by jsonLd() which escapes < > & (tests/seo.test.ts).
+        const code = readFileSync(p, 'utf8').replaceAll('<script is:inline type="application/ld+json" set:html={jsonLd(d)} />', '');
+        if (/set:html|dangerouslySetInnerHTML|\.innerHTML\s*=|insertAdjacentHTML/.test(code)) offenders.push(p);
       }
     };
     walk(join(import.meta.dirname, '..', 'src'));

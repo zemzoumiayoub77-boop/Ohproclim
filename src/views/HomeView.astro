@@ -3,7 +3,9 @@
  * Home. Rendered on request: the latest projects and reviews come from D1,
  * so new content appears without a redeploy.
  */
-import { Image } from 'astro:assets';
+import StaticImage from '@/components/ui/StaticImage.astro';
+import { businessLd, websiteLd } from '@/lib/seo';
+import images from '@/assets/images.json';
 import { Phone, Mail, Compass, FileText, Sparkles, Users, ArrowRight } from '@lucide/astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Button from '@/components/ui/Button.astro';
@@ -20,8 +22,6 @@ import { getCopy } from '@/content/pages';
 import { formatPhone, whatsappUrl } from '@/lib/company';
 import { getFaqs, getSite } from '@/lib/server/site';
 import { listProjects, listReviews, safely } from '@/lib/server/repo';
-import heroImg from '@/assets/photos/rooftop-vrf-units.jpeg';
-import presentationImg from '@/assets/photos/kitchen-extraction-ducting.jpeg';
 
 export interface Props {
   locale: Locale;
@@ -38,13 +38,18 @@ const [projects, reviews, faqs, { company }] = await Promise.all([
   getSite(Astro.locals),
 ]);
 const wa = whatsappUrl(company.whatsapp, t('whatsapp.prefill'));
+const origin = (Astro.site ?? Astro.url).href;
+const ld = [
+  businessLd({ origin, locale, company, description: copy.meta.home.description, url: path(locale, 'home'), image: images.og.src }),
+  websiteLd({ origin, locale, name: company.name }),
+];
 const whyIcons = [Compass, FileText, Sparkles, Users];
 ---
 
-<BaseLayout title={copy.meta.home.title} description={copy.meta.home.description} locale={locale} route="home" overlayHeader>
+<BaseLayout title={copy.meta.home.title} description={copy.meta.home.description} locale={locale} route="home" structuredData={ld} overlayHeader>
   <!-- HERO -->
   <section class="relative isolate flex min-h-[min(92dvh,52rem)] items-end overflow-hidden bg-navy-950 pb-20 pt-36 lg:items-center lg:pb-24">
-    <Image src={heroImg} alt="" widths={[768, 1280, 1600]} sizes="100vw" format="webp" quality={72} loading="eager" fetchpriority="high" class="absolute inset-0 -z-10 size-full object-cover" />
+    <StaticImage name="hero" alt="" sizes="100vw" loading="eager" fetchpriority="high" class="absolute inset-0 -z-10 size-full object-cover" />
     <div aria-hidden="true" class="absolute inset-0 -z-10 bg-gradient-to-r from-navy-950/95 via-navy-950/75 to-navy-950/30 rtl:bg-gradient-to-l"></div>
     <div aria-hidden="true" class="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-t from-navy-950/70 to-transparent"></div>
     <div class="container-page">
@@ -70,7 +75,7 @@ const whyIcons = [Compass, FileText, Sparkles, Users];
   <section class="py-24 lg:py-32">
     <div class="container-page grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
       <div class="overflow-hidden rounded-card shadow-lift">
-        <Image src={presentationImg} alt="" widths={[640, 960, 1280]} sizes="(min-width: 1024px) 50vw, 100vw" format="webp" quality={75} class="aspect-[4/3] size-full object-cover" />
+        <StaticImage name="presentation" alt="" sizes="(min-width: 1280px) 600px, (min-width: 1024px) 50vw, 100vw" class="aspect-[4/3] size-full object-cover" />
       </div>
       <div>
         <SectionHeading eyebrow={C.presentationEyebrow} title={C.presentationTitle} intro={C.presentationText} />

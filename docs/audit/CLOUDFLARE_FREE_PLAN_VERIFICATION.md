@@ -29,8 +29,8 @@ Limits change. **Re-check this table on the day of setup (Phase 14).** Nothing h
 ## 2. Consequences for the design
 
 1. **10 ms CPU per request** means images **cannot be resized/compressed in the Worker**. Compression to WebP happens **in the admin's browser** before upload (canvas/OffscreenCanvas). The Worker only validates type, size and magic bytes, then stores the file.
-2. Marketing pages are **prerendered static assets**, so they are free and unlimited and stay up even if the 100k/day Worker quota were hit. Only project/review pages and APIs invoke the Worker. No `run_worker_first` on `/*`.
-3. D1 daily limits are huge for this site (≈ 1,000 visits/day × ~50 rows ≈ 50k reads). If ever exceeded, D1-backed pages would error until 00:00 UTC. Mitigation: edge-cache public data responses for a few minutes.
+2. ~~Marketing pages are prerendered static assets.~~ **Updated in Phase 11:** since Phase 8 every page is rendered by the Worker (the director edits services, FAQ and company details in the admin), so **each page view counts toward the 100,000 Worker requests/day**. Images, scripts, styles and fonts are static assets (free, unlimited, not counted). No `run_worker_first` on `/*`. Limit reached → pages show Cloudflare error 1027 until 00:00 UTC. Details and numbers: `docs/SEO_PERFORMANCE.md`, section "Free-plan limits".
+3. D1 daily limits are huge for this site (≈ 1,000 visits/day × ~50 rows ≈ 50k reads). If ever exceeded, D1-backed pages would error until 00:00 UTC. Mitigation if ever needed: edge-cache public pages for a few minutes (not done in Phase 11; see `docs/SEO_PERFORMANCE.md`).
 4. Rate-limit binding availability on Free is **unconfirmed**. The plan uses a **D1-based limiter** (hashed IP + time window table) that works on any plan, and treats the binding as optional.
 5. Backups: Time Travel gives 7 days of point-in-time recovery for free. It is **not** a long-term backup. Long-term backup remains the documented manual export (Phase 12). Automatic export via Cron Trigger is possible within the 5-trigger limit; it will be evaluated and **only claimed if tested**.
 

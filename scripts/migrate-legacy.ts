@@ -223,14 +223,15 @@ async function convert(project: LegacyProject, index: number): Promise<{ key: st
   const key = `projects/${project.slug}/${name}.webp`;
   const files: MediaFile[] = [];
   let meta = { width: 0, height: 0, bytes: 0 };
-  for (const [size, k] of [
-    [1600, key],
-    [800, key.replace(/\.webp$/, '-800.webp')],
+  // Full: long side ≤ 1600 px. Card: width ≤ 800 px (cards are 4:3 crops).
+  for (const [box, k] of [
+    [{ width: 1600, height: 1600 }, key],
+    [{ width: 800 }, key.replace(/\.webp$/, '-800.webp')],
   ] as const) {
     // sharp drops all metadata (EXIF/GPS) unless .withMetadata() is called.
     const { data, info } = await sharp(src)
       .rotate()
-      .resize({ width: size, height: size, fit: 'inside', withoutEnlargement: true })
+      .resize({ ...box, fit: 'inside', withoutEnlargement: true })
       .webp({ quality: 80, effort: 5 })
       .toBuffer({ resolveWithObject: true });
     const file = join(OUT, 'media', k);

@@ -1,0 +1,5 @@
+# Cloudflare static asset headers (see docs/SEO_PERFORMANCE.md).
+# Photos resized at build time: file names change when the photo changes.
+/_img/*
+  Cache-Control: public, max-age=31536000, immutable
+  X-Content-Type-Options: nosniff

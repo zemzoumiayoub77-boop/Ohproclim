@@ -1,6 +1,8 @@
 /**
  * Runs on every server-rendered request (all pages and APIs).
  *  - Every response gets the security headers (src/lib/server/security.ts).
+ *  - ohproclim.com and addresses of the old site redirect permanently (301)
+ *    to www.ohproclim.com and the matching new page (src/lib/seo.ts).
  *  - /admin/*      pages: Cloudflare Access identity required, else 403 page.
  *  - /api/admin/*  APIs:  identity required (401 JSON); for every
  *                  state-changing method: same-origin JSON/upload request
@@ -12,6 +14,7 @@ import { defineMiddleware } from 'astro:middleware';
 import { checkSameOrigin, verifyAdmin } from '@/lib/server/access';
 import { logAdminAction } from '@/lib/server/admin-log';
 import { getDb, getEnv } from '@/lib/server/env';
+import { canonicalHostRedirect, legacyRedirect } from '@/lib/seo';
 import { consume } from '@/lib/server/rate-limit';
 import { ADMIN_WRITE_LIMITS, isAdminApi, isAdminPath, SAFE_METHODS, securityHeaders, withHeaders } from '@/lib/server/security';
 
@@ -37,6 +40,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
   });
 
   if (context.isPrerendered) return next();
+
+  const moved = canonicalHostRedirect(context.url, String(env.PUBLIC_SITE_URL ?? '')) ?? legacyRedirect(pathname);
+  if (moved) {
+    return withHeaders(new Response(null, { status: 301, headers: { location: moved, 'cache-control': 'public, max-age=86400' } }), headers);
+  }
   if (!(page || api)) return withHeaders(await next(), headers);
 
   const method = context.request.method;

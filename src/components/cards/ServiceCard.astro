@@ -22,7 +22,7 @@ const { title, summary, href, linkLabel, index, headingLevel: H = 'h3' } = Astro
     <span class="flex size-13 items-center justify-center rounded-2xl bg-brand-50 text-brand-600 ring-1 ring-brand-100 transition-colors duration-300 group-hover:bg-brand-600 group-hover:text-white">
       <slot name="icon" />
     </span>
-    {index !== undefined && <span class="text-sm font-semibold tabular-nums text-mist-300" aria-hidden="true">{String(index).padStart(2, '0')}</span>}
+    {index !== undefined && <span class="text-sm font-semibold tabular-nums text-mist-500" aria-hidden="true">{String(index).padStart(2, '0')}</span>}
   </div>
   <H class="text-h3 mt-6 text-navy-900">{title}</H>
   <p class="mt-3 grow text-[0.9375rem] leading-relaxed text-mist-600">{summary}</p>

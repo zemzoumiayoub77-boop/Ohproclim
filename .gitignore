@@ -15,3 +15,5 @@ dist/
 .migration/
 # D1 backups (customer data: never commit)
 backups/d1/
+# build-time images (scripts/build-images.mjs)
+public/_img/

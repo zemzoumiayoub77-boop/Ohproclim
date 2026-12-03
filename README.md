@@ -3,7 +3,7 @@
 Rebuild of https://www.ohproclim.com on a zero-subscription stack:
 **Astro + TypeScript + Tailwind CSS + React islands**, hosted on **Cloudflare Workers (Static Assets)** with **D1** (database) and **R2** (images).
 
-> Status: **Phase 1, technical foundation**. Not deployed. The live site is still the legacy GitHub Pages site on `main` (also preserved in [`legacy/`](legacy/)).
+> Status: **Phase 11, search engines and speed** (see `docs/phase-N/` for each phase). Not deployed. The live site is still the legacy GitHub Pages site on `main` (also preserved in [`legacy/`](legacy/)).
 
 ## Requirements
 
@@ -34,7 +34,7 @@ Cloudflare Access; see `docs/phase-5/PHASE_5_REPORT.md` → "Activating Cloudfla
 | Command | What it does |
 |---|---|
 | `npm run dev` | Astro dev server with local Cloudflare bindings (D1/R2 emulated) |
-| `npm run build` | Production build into `dist/` (static pages + Worker) |
+| `npm run build` | Resizes the site's own photos (`scripts/build-images.mjs`, runs first automatically), then builds into `dist/` (Worker + static files) |
 | `npm run preview` | Build, then run the real Worker locally with `wrangler dev` (port 8787) |
 | `npm run check` | TypeScript / Astro type check |
 | `npm test` | Unit tests (Vitest): schema, admin projects, reviews (validation, Turnstile, rate limits, duplicates), Access token checks, image validation, i18n |
@@ -42,6 +42,7 @@ Cloudflare Access; see `docs/phase-5/PHASE_5_REPORT.md` → "Activating Cloudfla
 | `npm run db:migrate:remote` | Apply migrations to the **production** D1 (Phase 14 only) |
 | `npm run migrate:legacy` | Convert the legacy photos to WebP and build `.migration/seed.sql` (projects, photos, review, services with their texts, FAQ); `-- --local` also loads them into the local D1/R2. Photos go to the private bucket (master copies) and, as all legacy projects are published, to the public one. Services and FAQ are seeded once only: after that the admin owns them and re-running never overwrites or re-creates them. `-- --remote --confirm-remote` is for Phase 14, with owner approval |
 | `npm run cf-typegen` | Regenerate `worker-configuration.d.ts` after editing `wrangler.jsonc` |
+| `npm run check:images` | Fails if `src/assets/images.json` no longer matches the photo settings in `scripts/build-images.mjs` (re-run the script and commit the file) |
 | `npm run check:bundle` | After a build: no secret or server code in the browser files (`-- --pages http://localhost:8787` also scans live pages) |
 | `npm run check:prod` | Production readiness check (Access, Turnstile key, D1 id, no dev bypass, no workers.dev); fails until Phase 14 settings are filled |
 | `npm run backup` | Full D1 backup to `backups/d1/` (git-ignored), checked by a test restore; `-- --local` for the local database. See `docs/SECURITY.md` |
@@ -65,11 +66,14 @@ src/
   middleware.ts         Security headers everywhere; protects /admin and /api/admin (Access JWT, same-origin check, admin rate limit, admin log)
   pages/                Routes: thin /fr /ar /en wrappers around views/; /api/* endpoints
   styles/global.css     Tailwind entry + design tokens
+  assets/images.json    Sizes of the build-time photos (generated, committed); files go to public/_img/ (not committed)
+  lib/seo.ts            Sitemap, robots.txt, old-site redirects, structured data (JSON-LD)
 tests/                  Vitest tests
 docs/SECURITY.md        Security model, checks, backups/restore, incident steps
+docs/SEO_PERFORMANCE.md Search engines, sharing image, photos and speed: how it works, what to do after launch
 docs/audit/             Phase 0 audit, decisions, Cloudflare verification
 docs/phase-N/           Phase reports and screenshots
-scripts/                Legacy migration, production check, D1 backup, live security check
+scripts/                Build-time photos, legacy migration, production check, D1 backup, live security check
 legacy/                 The old site, untouched (reference only)
 backups/                Phase 0 backups (legacy archive + Firestore export); backups/d1/ = D1 exports (git-ignored)
 ```

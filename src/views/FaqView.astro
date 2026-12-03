@@ -6,6 +6,7 @@ import CtaBand from '@/components/sections/CtaBand.astro';
 import type { Locale } from '@/i18n/config';
 import { getCopy } from '@/content/pages';
 import { getFaqs } from '@/lib/server/site';
+import { faqLd } from '@/lib/seo';
 
 export interface Props {
   locale: Locale;
@@ -16,7 +17,7 @@ const C = copy.faqPage;
 const faqs = await getFaqs(locale);
 ---
 
-<BaseLayout title={copy.meta.faq.title} description={copy.meta.faq.description} locale={locale} route="faq">
+<BaseLayout title={copy.meta.faq.title} description={copy.meta.faq.description} locale={locale} route="faq" structuredData={faqs.length ? [faqLd(faqs)] : []}>
   <PageHero eyebrow={C.eyebrow} title={C.title} lead={C.lead} />
   <section class="py-24 lg:py-28">
     <div class="container-page max-w-4xl"><FaqList items={faqs} headingLevel="h2" /></div>

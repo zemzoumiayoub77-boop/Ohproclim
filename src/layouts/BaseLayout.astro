@@ -1,8 +1,9 @@
 ---
 /**
  * Base layout: language/direction-aware HTML shell with header, footer and
- * the floating WhatsApp button. Canonical, hreflang and Open Graph tags here;
- * sitemap, structured data and the social image come in Phase 11.
+ * the floating WhatsApp button. Canonical, hreflang, Open Graph (with a
+ * default sharing image) and structured data (JSON-LD, src/lib/seo.ts).
+ * Every page except the home page gets a breadcrumb trail for search engines.
  */
 import '@fontsource-variable/plus-jakarta-sans/wght.css';
 import '@fontsource/ibm-plex-sans-arabic/arabic-400.css';
@@ -13,8 +14,10 @@ import '@/styles/global.css';
 import SiteHeader from '@/components/layout/SiteHeader.astro';
 import SiteFooter from '@/components/layout/SiteFooter.astro';
 import WhatsAppFloat from '@/components/layout/WhatsAppFloat.astro';
-import { LOCALES, LOCALE_META, DEFAULT_LOCALE, routeAlternates, type Alternates, type Locale, type RouteKey } from '@/i18n/config';
-import { useTranslations } from '@/i18n/ui';
+import { LOCALES, LOCALE_META, DEFAULT_LOCALE, path, routeAlternates, type Alternates, type Locale, type RouteKey } from '@/i18n/config';
+import { useTranslations, type UiKey } from '@/i18n/ui';
+import { breadcrumbLd, jsonLd } from '@/lib/seo';
+import images from '@/assets/images.json';
 
 export interface Props {
   title: string;
@@ -23,20 +26,40 @@ export interface Props {
   route: RouteKey;
   /** Same page in the other languages; defaults to the route's index page. */
   alternates?: Alternates;
-  /** Absolute or root-relative image for social sharing. */
-  image?: string | undefined;
+  /** Image for social sharing (absolute or root-relative); defaults to the site image. */
+  image?: { src: string; width: number; height: number; alt?: string } | undefined;
+  /** Title of a detail page (service, project): last breadcrumb item. */
+  crumb?: string | undefined;
+  /** Extra structured data for this page (schema.org objects). */
+  structuredData?: Record<string, unknown>[];
   noindex?: boolean;
   /** Let the first section sit under a transparent header (hero pages). */
   overlayHeader?: boolean;
 }
 
-const { title, description, locale, route, image, noindex = false, overlayHeader = false } = Astro.props;
+const { title, description, locale, route, crumb, structuredData = [], noindex = false, overlayHeader = false } = Astro.props;
+// The default image is a JPEG, which every link preview supports. A page's own
+// photo (WebP) comes first, the default JPEG second as a fallback.
+const shareImages = [...(Astro.props.image ? [Astro.props.image] : []), { ...images.og, alt: 'O&H PRO CLIM' }];
+const mime = (src: string) => (/\.webp$/i.test(src) ? 'image/webp' : /\.png$/i.test(src) ? 'image/png' : 'image/jpeg');
 const alternates = Astro.props.alternates ?? routeAlternates(route);
 const meta = LOCALE_META[locale];
 const site = Astro.site ?? new URL('https://www.ohproclim.com');
 const abs = (p: string) => new URL(p, site).href;
 const canonical = abs(alternates[locale]);
 const t = useTranslations(locale);
+const sectionName = route === 'privacy' ? t('footer.privacy') : t(`nav.${route}` as UiKey);
+const crumbs =
+  route === 'home'
+    ? []
+    : [
+        breadcrumbLd(site.href, [
+          { name: t('nav.home'), url: path(locale, 'home') },
+          { name: sectionName, url: path(locale, route) },
+          ...(crumb ? [{ name: crumb, url: alternates[locale] }] : []),
+        ]),
+      ];
+const ld = noindex ? [] : [...structuredData, ...crumbs];
 ---
 
 <!doctype html>
@@ -59,9 +82,20 @@ const t = useTranslations(locale);
     <meta property="og:url" content={canonical} />
     <meta property="og:locale" content={meta.ogLocale} />
     {LOCALES.filter((l) => l !== locale).map((l) => <meta property="og:locale:alternate" content={LOCALE_META[l].ogLocale} />)}
-    {image && <meta property="og:image" content={abs(image)} />}
-    <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+    {
+      shareImages.map((img) => (
+        <>
+          <meta property="og:image" content={abs(img.src)} />
+          <meta property="og:image:type" content={mime(img.src)} />
+          <meta property="og:image:width" content={String(img.width)} />
+          <meta property="og:image:height" content={String(img.height)} />
+          <meta property="og:image:alt" content={img.alt ?? title} />
+        </>
+      ))
+    }
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#0a1b33" />
+    {ld.map((d) => <script is:inline type="application/ld+json" set:html={jsonLd(d)} />)}
   </head>
   <body class="min-h-dvh bg-white text-navy-900 antialiased">
     <a

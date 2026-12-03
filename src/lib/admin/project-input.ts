@@ -174,7 +174,8 @@ export const UPLOAD = {
   maxFullBytes: 2 * 1024 * 1024,
   maxCardBytes: 1024 * 1024,
   fullLongSide: 1600,
-  cardLongSide: 800,
+  /** Card copy: width ≤ 800 px (cards are 4:3 crops, so a portrait photo needs its width, not its height). */
+  cardWidth: 800,
   /** Smallest acceptable photo (long side, px). */
   minLongSide: 400,
   maxImagesPerProject: 30,

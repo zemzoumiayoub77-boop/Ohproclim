@@ -1,0 +1,23 @@
+---
+/**
+ * One of the site's own photos, resized at build time by
+ * scripts/build-images.mjs (WebP, several widths, cached for a year).
+ * Replaces astro:assets <Image>, which cannot optimise images on pages
+ * rendered on request.
+ */
+import manifest from '@/assets/images.json';
+
+export type StaticImageName = keyof typeof manifest.images;
+export interface Props {
+  name: StaticImageName;
+  alt: string;
+  sizes: string;
+  class?: string;
+  loading?: 'lazy' | 'eager';
+  fetchpriority?: 'high' | 'low' | 'auto';
+}
+const { name, alt, sizes, class: className, loading = 'lazy', fetchpriority } = Astro.props;
+const img = manifest.images[name];
+---
+
+<img src={img.src} srcset={img.srcset} sizes={sizes} width={img.width} height={img.height} alt={alt} loading={loading} decoding={loading === 'eager' ? undefined : 'async'} fetchpriority={fetchpriority} class={className} />

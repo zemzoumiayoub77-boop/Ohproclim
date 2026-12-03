@@ -26,6 +26,7 @@ const site = await getSite(Astro.locals);
         image={p.cover}
         alt={p.cover?.alt ?? p.title}
         loading={eagerFirst && i < 3 ? 'eager' : 'lazy'}
+        fetchpriority={eagerFirst && i === 0 ? 'high' : undefined}
         headingLevel={headingLevel}
       />
     ))

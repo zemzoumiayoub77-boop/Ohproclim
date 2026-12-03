@@ -21,7 +21,10 @@ describe('media keys', () => {
     expect(mediaUrl('https://media.ohproclim.com/', 'projects/a/01.webp')).toBe('https://media.ohproclim.com/projects/a/01.webp');
     const img = remoteImage('/media', 'projects/a/01.webp', 1200, 1600);
     expect(img.src).toBe('/media/projects/a/01-800.webp');
-    expect(img.srcset).toBe('/media/projects/a/01-800.webp 600w, /media/projects/a/01.webp 1200w');
+    // Cards are 4:3 crops: the card copy is 800 px WIDE, also for portrait photos.
+    expect(img.srcset).toBe('/media/projects/a/01-800.webp 800w, /media/projects/a/01.webp 1200w');
+    expect(remoteImage('/media', 'projects/a/02.webp', 1600, 900).srcset).toBe('/media/projects/a/02-800.webp 800w, /media/projects/a/02.webp 1600w');
+    expect(remoteImage('/media', 'projects/a/03.webp', 600, 1600).srcset).toBe('/media/projects/a/03-800.webp 600w');
   });
 });
 

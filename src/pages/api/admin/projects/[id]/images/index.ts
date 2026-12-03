@@ -1,8 +1,8 @@
 /**
  * POST /api/admin/projects/:id/images   multipart: full, card
  *
- * The admin's browser has already resized the photo (long side 1600 px and
- * 800 px), converted it to WebP (JPEG on browsers without WebP encoding) and
+ * The admin's browser has already resized the photo (long side 1600 px, and
+ * an 800 px wide card copy), converted it to WebP (JPEG on browsers without WebP encoding) and
  * removed its metadata (GPS position, camera...). The server trusts none of
  * that: it checks sizes, reads the real format and dimensions from the bytes,
  * then stores both files in the PRIVATE bucket (and in the public one only if
@@ -23,7 +23,7 @@ export const prerender = false;
 const MAX_BODY = UPLOAD.maxFullBytes + UPLOAD.maxCardBytes + 64 * 1024;
 // Small tolerance above the target sizes (rounding, rotated photos).
 const FULL_MAX_SIDE = UPLOAD.fullLongSide + 16;
-const CARD_MAX_SIDE = UPLOAD.cardLongSide + 16;
+const CARD_MAX_WIDTH = UPLOAD.cardWidth + 16;
 
 async function readImage(form: FormData, field: string, maxBytes: number): Promise<{ bytes: Uint8Array; info: SniffedImage }> {
   const file = form.get(field);
@@ -55,7 +55,7 @@ export const POST: APIRoute = (ctx) =>
     const fullLong = Math.max(f.width, f.height);
     const cardLong = Math.max(c.width, c.height);
     if (f.mime !== c.mime) throw new AdminError(400, 'Envoi invalide (formats différents).');
-    if (fullLong > FULL_MAX_SIDE || cardLong > CARD_MAX_SIDE) throw new AdminError(400, 'Photo non redimensionnée.');
+    if (fullLong > FULL_MAX_SIDE || c.width > CARD_MAX_WIDTH) throw new AdminError(400, 'Photo non redimensionnée.');
     if (fullLong < UPLOAD.minLongSide) {
       throw new AdminError(400, `Photo trop petite (${f.width} × ${f.height} px). Choisissez une photo d’au moins ${UPLOAD.minLongSide} px.`);
     }

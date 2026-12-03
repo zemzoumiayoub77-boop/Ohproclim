@@ -1,0 +1,40 @@
+{
+  "images": {
+    "hero": {
+      "width": 1600,
+      "height": 1200,
+      "src": "/_img/hero-1600-de8e6df3e9.webp",
+      "srcset": "/_img/hero-640-6d149768ce.webp 640w, /_img/hero-960-2a7d91fa0f.webp 960w, /_img/hero-1280-6f73a3ff57.webp 1280w, /_img/hero-1600-de8e6df3e9.webp 1600w"
+    },
+    "presentation": {
+      "width": 1599,
+      "height": 899,
+      "src": "/_img/presentation-1280-f2a7bb82c3.webp",
+      "srcset": "/_img/presentation-480-1eda9233c6.webp 480w, /_img/presentation-720-402eb56507.webp 720w, /_img/presentation-960-105c616dd9.webp 960w, /_img/presentation-1280-f2a7bb82c3.webp 1280w"
+    },
+    "about": {
+      "width": 1600,
+      "height": 1200,
+      "src": "/_img/about-1280-5d385404ac.webp",
+      "srcset": "/_img/about-480-2ee712add7.webp 480w, /_img/about-720-a61a0e2419.webp 720w, /_img/about-960-e007b3fc36.webp 960w, /_img/about-1280-5d385404ac.webp 1280w"
+    },
+    "cta": {
+      "width": 1600,
+      "height": 1200,
+      "src": "/_img/cta-1440-e72f55466f.webp",
+      "srcset": "/_img/cta-640-297d5ec583.webp 640w, /_img/cta-1024-aeb0a68e2c.webp 1024w, /_img/cta-1440-e72f55466f.webp 1440w"
+    },
+    "logo": {
+      "width": 600,
+      "height": 340,
+      "src": "/_img/logo-210-8ca44fe7b6.webp",
+      "srcset": "/_img/logo-90-ff52a29fe0.webp 90w, /_img/logo-150-f0d12a7430.webp 150w, /_img/logo-210-8ca44fe7b6.webp 210w"
+    }
+  },
+  "og": {
+    "src": "/_img/og-default-a46be599f1.jpg",
+    "width": 1200,
+    "height": 630,
+    "type": "image/jpeg"
+  }
+}

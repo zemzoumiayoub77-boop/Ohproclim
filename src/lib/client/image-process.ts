@@ -3,7 +3,7 @@
  * so it costs no Worker CPU time):
  *  - checks the format and the size of the original photo,
  *  - applies the camera orientation,
- *  - resizes to 1600 px (full) and 800 px (cards) on the long side,
+ *  - resizes to 1600 px on the long side (full) and 800 px wide (cards),
  *  - encodes WebP (JPEG on browsers that cannot encode WebP),
  *  - drops all metadata (GPS position, camera model...) by redrawing pixels.
  */
@@ -51,6 +51,11 @@ async function decode(file: File): Promise<Source> {
 
 function fit(w: number, h: number, longSide: number) {
   const scale = Math.min(1, longSide / Math.max(w, h));
+  return { width: Math.max(1, Math.round(w * scale)), height: Math.max(1, Math.round(h * scale)) };
+}
+
+function fitWidth(w: number, h: number, width: number) {
+  const scale = Math.min(1, width / w);
   return { width: Math.max(1, Math.round(w * scale)), height: Math.max(1, Math.round(h * scale)) };
 }
 
@@ -109,7 +114,7 @@ export async function processImage(file: File): Promise<ProcessedImage> {
     const fullCanvas = resize(src, f.width, f.height);
     const full = await encode(fullCanvas, UPLOAD.maxFullBytes, 'image/webp');
     const mime = full.type === 'image/webp' ? 'image/webp' : 'image/jpeg';
-    const k = fit(f.width, f.height, UPLOAD.cardLongSide);
+    const k = fitWidth(f.width, f.height, UPLOAD.cardWidth);
     const card = await encode(resize({ image: fullCanvas, width: f.width, height: f.height, close: () => undefined }, k.width, k.height), UPLOAD.maxCardBytes, mime);
     if (card.type !== full.type) throw new Error('La compression de la photo a échoué.');
     return { full, card, width: f.width, height: f.height, ext: mime === 'image/webp' ? 'webp' : 'jpg' };

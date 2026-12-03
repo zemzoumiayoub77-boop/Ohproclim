@@ -1,12 +1,11 @@
 ---
-import { Image } from 'astro:assets';
+import StaticImage from '@/components/ui/StaticImage.astro';
 import { Ear, FileText, Sparkles, RefreshCw, MapPin } from '@lucide/astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageHero from '@/components/sections/PageHero.astro';
 import CtaBand from '@/components/sections/CtaBand.astro';
 import type { Locale } from '@/i18n/config';
 import { getCopy } from '@/content/pages';
-import ductImg from '@/assets/photos/ducting-wood-ceiling.jpeg';
 
 export interface Props {
   locale: Locale;
@@ -26,7 +25,7 @@ const icons = [Ear, FileText, Sparkles, RefreshCw];
         {C.body.map((p) => <p>{p}</p>)}
       </div>
       <div class="overflow-hidden rounded-card shadow-lift">
-        <Image src={ductImg} alt="" widths={[640, 960, 1280]} sizes="(min-width: 1024px) 50vw, 100vw" format="webp" quality={75} class="aspect-[4/3] size-full object-cover" />
+        <StaticImage name="about" alt="" sizes="(min-width: 1280px) 600px, (min-width: 1024px) 50vw, 100vw" class="aspect-[4/3] size-full object-cover" />
       </div>
     </div>
   </section>
