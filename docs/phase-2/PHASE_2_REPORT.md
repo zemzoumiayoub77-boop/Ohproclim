@@ -24,7 +24,16 @@ A complete, reusable design system and a full **preview page** at `/fr/design/`,
 - Photos renamed neutrally (`rooftop-vrf-units.jpeg`, …).
 - Address, hours, ICE and RC are **not** displayed (still pending from the owner).
 - The single real review shown is "Ghita"; the second card is clearly labelled as a layout example.
-- The logo is a temporary text wordmark until the original logo file is supplied.
+- Logo: the owner supplied the logo (PNG, stored unchanged in `docs/brand/logo-original.png`). See "Logo integration" below.
+
+## Logo integration (added after the owner sent the logo)
+
+- The **symbol** (O&H with snowflake and flame) was cut out of the PNG onto a transparent background: `src/assets/brand/logo-mark.png`. It is served as WebP (1× and 2×).
+- The **name** "O&H | PRO CLIM" is set as live text next to the symbol, so it stays sharp at every size and is readable by search engines.
+- **Colours retuned to the logo:** the brand blue scale is now built on the logo blue (`#0f4d78`, `#1c6d9a`). Buttons and links use `#17689e` (contrast 6.0:1 on white, WCAG AA). The flame orange is available as `ember-500` (`#e0622a`) for small decorative accents only.
+- **Favicons generated** from the symbol: `favicon.ico` (16/32/48), `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`.
+- The tagline on the logo mentions **"Réfrigération"** and **"Fluide"**. These are not added as services on the website until the owner confirms them (pending item).
+- Recommendation: if a vector version exists (SVG, AI, EPS or PDF, usually from whoever designed the logo), send it. The PNG is fine for the website, but a vector file is sharper at large sizes and for printing.
 
 ## Verification
 
@@ -49,7 +58,7 @@ Note: in the *full-page* mobile screenshots the fixed header and WhatsApp button
 ## Screenshots
 
 `docs/phase-2/screenshots/` (WebP):
-`fr-desktop-hero`, `ar-desktop-hero`, `fr-desktop-full`, `ar-desktop-full`, `en-desktop-full`, `fr-mobile-hero`, `ar-mobile-hero`, `ar-mobile-menu`, `fr-mobile-full`, `ar-mobile-full`.
+`fr-desktop-hero`, `ar-desktop-hero`, `fr-desktop-scrolled`, `fr-desktop-full`, `ar-desktop-full`, `en-desktop-full`, `fr-mobile-hero`, `ar-mobile-hero`, `ar-mobile-menu`, `fr-mobile-full`, `ar-mobile-full`.
 
 ## Cost
 

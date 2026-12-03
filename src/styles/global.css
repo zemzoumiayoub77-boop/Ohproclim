@@ -13,16 +13,20 @@
   --color-navy-700: #173762;
   --color-navy-600: #21487d;
 
-  /* Elegant blue (brand) */
-  --color-brand-50: #eef5ff;
-  --color-brand-100: #dbe8fe;
-  --color-brand-200: #bdd5fd;
-  --color-brand-300: #8fb8fa;
-  --color-brand-400: #5b93f4;
-  --color-brand-500: #3572ea;
-  --color-brand-600: #1f57d4;
-  --color-brand-700: #1a46ab;
-  --color-brand-800: #1b3d88;
+  /* Brand blue, sampled from the O&H logo (#0f4d78 / #1c6d9a) */
+  --color-brand-50: #eef7fc;
+  --color-brand-100: #d7ecf8;
+  --color-brand-200: #b0d8f0;
+  --color-brand-300: #7dbde4;
+  --color-brand-400: #3f9bd2;
+  --color-brand-500: #1f7fbb;
+  --color-brand-600: #17689e;
+  --color-brand-700: #0f4d78;
+  --color-brand-800: #0c3d60;
+
+  /* Logo accent (flame). Decorative only; ember-600 is the text-safe shade */
+  --color-ember-500: #e0622a;
+  --color-ember-600: #c94f1c;
 
   /* Light greys */
   --color-mist-50: #f6f8fb;
