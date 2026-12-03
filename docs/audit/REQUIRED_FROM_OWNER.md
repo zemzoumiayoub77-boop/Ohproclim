@@ -6,7 +6,7 @@ Status: 2026-12-03. Tick items as they are provided. **Bold = blocks Phase 1**; 
 
 - [ ] **A1. Namecheap DNS screenshots**: *Domain List → ohproclim.com → Advanced DNS* (all records, incl. URL redirects) **and** *Mail Settings / Email Forwarding* (list of forwarding rules). Needed before any DNS plan.
 - [ ] **A2. Do you use any `@ohproclim.com` email address?** (yes/no, which ones). Determines the email migration path.
-- [x] ~~**A3. GitHub access for Claude**~~ done 2026-12-03, branch `audit/phase-0` pushed.: reconnect at https://claude.ai/connect-github and install the Claude GitHub App on `zemzoumiayoub77-boop/Ohproclim`, so the `audit/phase-0` branch can be pushed. Until then the audit is secured in Google Drive and as downloadable files.
+- [x] ~~**A3. GitHub access for Claude**~~ done 2026-12-03, branch `audit/phase-0` pushed.
 - [ ] A4. Firebase console: check collection `avis` for documents with `hidden = true` and send them (or confirm none). The old `/admin/` page → *Avis clients* also lists them.
 - [ ] A5. Firebase console → Firestore → *Rules*: copy the deployed rules text.
 - [ ] A6. GitHub → repo → *Settings → Pages*: screenshot (rollback reference).
