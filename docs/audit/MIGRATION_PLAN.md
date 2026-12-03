@@ -4,6 +4,8 @@ Audit date: 2026-12-03 · Status: **draft, awaiting approval**. Nothing in this 
 
 Guiding rules: no deletion of Firebase data · no DNS or production change before tested approval · no paid service · no invented content.
 
+> **Update 2026-12-03:** this plan now follows [DECISIONS.md](DECISIONS.md) (D1–D8). Key changes: generic project titles (no client names), canonical `www`, pending legal fields left empty, and **no Cloudflare Access/R2 until the payment-card decision (B1)**. The architecture below is **Option A**; **Option B** (no card) is in §7 and in CLOUDFLARE_FREE_PLAN_VERIFICATION.md §3. Image compression runs **in the admin's browser**, because Workers Free allows 10 ms CPU per request.
+
 ---
 
 ## 1. Already done (Phase 0)
@@ -46,13 +48,13 @@ media.ohproclim.com ──► R2 public bucket (WebP images)
 
 | Legacy | New D1 table / column | Transformation |
 |---|---|---|
-| `realisations.titre` | `projects.title_fr` | copy; `title_en`/`title_ar` filled from `i18n.js` memory where it exists, then proof-read |
+| `realisations.titre` | `projects.title_fr` | **replaced by a generic title** per D3 (e.g. "Hôtel Marriott" → "Hôtel, Rabat"; "AXA Assurance" → "Bureaux, Kénitra"; "Lydec" → "Site industriel, Rabat"). The original title is kept only in the backup JSON, not in the new DB. EN/AR translated, then proof-read |
 | `realisations.ville` | `projects.city` | copy |
 | `realisations.service` | `projects.service_id` (FK → services) | map: "Climatisation hôtelière/commerce/bureaux/CHR" → Commercial HVAC; "Système VRV / centralisé / Solution industrielle" → Commercial HVAC; "Gainable & cassette" → Installation. Original text kept in `projects.legacy_service` |
 | `realisations.annee` | `projects.project_date` | `YYYY-01-01` + flag "year only" |
 | `realisations.order` | `projects.sort_order` | copy |
 | `realisations.image` | `project_images` rows + R2 objects | photo series merged into one project (Marriott ×3, Magasin Kénitra ×2, Restaurant Casablanca ×2) → **13 docs ➜ ~9 projects** (pending approval) |
-| — | `projects.client_name` | **only if authorised** (decision §6.2 of the audit) |
+| — | `projects.client_name` | left **empty** (D3); filled only with documented authorisation |
 | — | `projects.description_{fr,ar,en}` | new text needed (none exists) |
 | — | `projects.status` | `published` for approved ones, else `draft` |
 | `avis.nom/note/texte/createdAt` | `testimonials.name/rating/text/created_at` | copy; `createdAt` ms → ISO |
@@ -85,7 +87,7 @@ The old site stays online on GitHub Pages and Firebase stays untouched during ph
 
 Recommended path: **add `ohproclim.com` to Cloudflare as a Free zone and change the nameservers at Namecheap** (registrar stays Namecheap). This is needed for Access, Workers custom domains and `media.` on R2.
 
-1. Cloudflare imports the existing zone → **compare against the Namecheap screenshot (§2.3)**, re-add any missing record, especially **MX + SPF/DKIM/DMARC TXT** (set to *DNS only*, grey cloud).
+1. Cloudflare imports the existing zone → **compare against the Namecheap screenshot (§2.3) and DNS_AND_HOSTING_SNAPSHOT.md**, re-add any missing record, especially the **5 `eforward*.registrar-servers.com` MX records and the SPF TXT** (DNS only, grey cloud). ⚠️ Email currently uses **Namecheap Email Forwarding**; confirm it keeps working with external nameservers, or switch to the free Cloudflare Email Routing (only with approval, and only if an `@ohproclim.com` address is actually used, see REQUIRED_FROM_OWNER A2).
 2. Lower TTLs beforehand where possible.
 3. Change nameservers at Namecheap → wait for Cloudflare "Active".
 4. Attach `www.ohproclim.com` (+ apex redirect) to the Worker as Custom Domains; `media.ohproclim.com` to the R2 bucket.
@@ -97,11 +99,11 @@ Recommended path: **add `ohproclim.com` to Cloudflare as a Free zone and change 
 
 | Risk | Mitigation |
 |---|---|
-| Cloudflare asks for a payment card for R2 / Zero Trust | Card is for identity; no charge within free limits. Fallback **without card**: store images in **D1 as BLOBs** (≤ 1 MB WebP each; within the 500 MB DB limit for hundreds of photos) and protect the admin with signed-cookie password auth + Turnstile. Weaker, so only use it if needed |
+| Zero Trust **requires** payment details (official); R2 needs an "R2 subscription" (card) | **No card is added without approval (D8).** Option A: add the card (expected €0; R2 bills only beyond 10 GB / 1 M writes / 10 M reads per month). Option B, **no card**: images in **D1 BLOBs** (≤ 1.5 MB WebP, under D1's 2 MB row limit) served via the Worker with long edge caching; admin protected by **passkey (WebAuthn)** login built into the Worker, plus a one-time setup code. Switching B → A later is a scripted copy |
 | Workers Free 100 k req/day exceeded | Static assets and edge-cached pages reduce Worker invocations; site keeps serving cached pages. Far above expected traffic |
 | Review spam (instant publication) | Turnstile + honeypot + per-IP rate limit + duplicate hash + length limits + admin hide/delete |
 | Translation quality (AR/EN) | Reuse `i18n.js` but require native proof-reading before launch |
-| Data loss | Documented D1 export (`wrangler d1 export`) + R2 sync script; D1 Time Travel used as an extra safety net, with retention verified at setup. No claim of automatic backups unless a free scheduled mechanism is verified (Cron Trigger → export candidate, to be evaluated in Phase 12) |
+| Data loss | Documented D1 export (`wrangler d1 export`) + R2 sync script; D1 Time Travel (**7 days on Free**, verified) as an extra safety net. No claim of automatic backups unless a free scheduled mechanism is verified (Cron Trigger → export candidate, to be evaluated in Phase 12) |
 | Email outage at DNS switch | MX/TXT verified before nameserver change; rollback path above |
 
 ## 8. Firebase retirement (after ≥ 30 days stable, and only with approval)

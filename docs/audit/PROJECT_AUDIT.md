@@ -3,7 +3,9 @@
 Audit date: 2026-12-03 · Repository: `zemzoumiayoub77-boop/Ohproclim`, branch `main`, commit `1bdbb6d` (5 commits, last pushed 2026-11-27).
 **Nothing was changed** on the production site, Firebase, DNS or the `main` branch. All audit files live on branch `audit/phase-0`.
 
-Companion documents: [CONTENT_INVENTORY.md](CONTENT_INVENTORY.md) · [IMAGE_INVENTORY.md](IMAGE_INVENTORY.md) · [MIGRATION_PLAN.md](MIGRATION_PLAN.md)
+Companion documents: [CONTENT_INVENTORY.md](CONTENT_INVENTORY.md) · [IMAGE_INVENTORY.md](IMAGE_INVENTORY.md) · [MIGRATION_PLAN.md](MIGRATION_PLAN.md) · [DECISIONS.md](DECISIONS.md) · [CLOUDFLARE_FREE_PLAN_VERIFICATION.md](CLOUDFLARE_FREE_PLAN_VERIFICATION.md) · [DNS_AND_HOSTING_SNAPSHOT.md](DNS_AND_HOSTING_SNAPSHOT.md) · [REQUIRED_FROM_OWNER.md](REQUIRED_FROM_OWNER.md)
+
+> **Update 2026-12-03 (second pass):** the owner's decisions are recorded in DECISIONS.md and take precedence over this file. Hosting and DNS are now verified (GitHub Pages, Namecheap BasicDNS, Namecheap email forwarding). Cloudflare limits were verified against official docs. Cloudflare Access and R2 require payment details (see the verification file, §3).
 
 ---
 
@@ -13,7 +15,7 @@ Companion documents: [CONTENT_INVENTORY.md](CONTENT_INVENTORY.md) · [IMAGE_INVE
 |---|---|
 | Type | One-page static site, hand-written HTML/CSS/vanilla JS (no build step, no framework) |
 | Files | `index.html` (119 KB, inline CSS ~750 lines + inline JS), `admin/index.html` (33 KB), `store.js`, `site.js`, `defaults.js`, `i18n.js` (43 KB), `lang.js`, `enhance.css/js`, `config.js`, `firestore.rules`, `sitemap.xml`, `robots.txt`, `CNAME`, 22 images (~2.3 MB) |
-| Hosting | **Probably GitHub Pages** (the `CNAME` file contains `ohproclim.com`, and the README says "envoyez tous les fichiers sur GitHub"). ⚠️ **Not verified**: this sandbox cannot reach ohproclim.com or a DNS resolver. |
+| Hosting | **GitHub Pages (verified 2026-12-03)**: apex `ohproclim.com` serves the site; `www` 301-redirects to the apex. The live files are byte-identical to `main` @ `1bdbb6d`. DNS: Namecheap BasicDNS; email = Namecheap Email Forwarding. See DNS_AND_HOSTING_SNAPSHOT.md |
 | Domain | `ohproclim.com` registered at Namecheap (per brief). Code uses the **apex** `https://ohproclim.com/` as canonical; the brief names `https://www.ohproclim.com/`. |
 | Database | Firebase Firestore, project `ohproclim`, **named database `default`** (not the usual `(default)`). Collections: `realisations` (13 docs), `avis` (≥2 visible docs), `settings` (empty, `settings/site` does not exist). |
 | Images | Static files in the repo. Firebase Storage is not used. The admin can embed base64 JPEG in Firestore docs, but no document does. |
@@ -76,12 +78,14 @@ Export method: **read-only** Firestore REST queries identical to those the publi
 - Hidden reviews (if any): rules block public reads of hidden docs.
 - The deployed Firestore security rules.
 - Firebase Auth user list (only for the record; the admin account is not migrated).
-- Current DNS zone at Namecheap (sandbox has no DNS access), **especially MX/TXT email records**.
-- Live site check (HTTP status, which host serves it, HTTPS certificate).
+- Namecheap-only settings (URL redirects, email-forwarding rules). The **public** DNS records were captured on 2026-12-03 in DNS_AND_HOSTING_SNAPSHOT.md.
+- ~~Live site check~~: done on 2026-12-03 (GitHub Pages, identical to `main`).
 
 ## 5. Cloudflare free-plan facts checked (for Phase 1)
 
-Checked 2026-12-03 via search of official Cloudflare docs. The direct doc fetch was blocked by this sandbox's network policy, so **re-verify in the dashboard at setup time**.
+> **Superseded** by [CLOUDFLARE_FREE_PLAN_VERIFICATION.md](CLOUDFLARE_FREE_PLAN_VERIFICATION.md) (verified directly against official docs, with page dates). Notable additions there: **10 ms CPU per request** on Workers Free, static-asset requests **free and unlimited**, Turnstile free up to 20 widgets, D1 Time Travel 7 days, and **official confirmation that Zero Trust Free requires payment details**.
+
+Initial check, kept for history (via search, before direct doc access):
 
 | Service | Free allowance found | Fit for O&H |
 |---|---|---|
@@ -99,6 +103,8 @@ Checked 2026-12-03 via search of official Cloudflare docs. The direct doc fetch 
 None of these services is unlimited: the plan respects each quota and documents what happens when one is exceeded.
 
 ## 6. Decisions needed from you (blocking Phase 1–2)
+
+> **Status 2026-12-03:** items 1, 2, 5 and 6 are decided (see DECISIONS.md D1–D3, D6, D7); item 4 is partly decided (city optional; the "Ayoub" review is still open). The remaining open items are tracked in [REQUIRED_FROM_OWNER.md](REQUIRED_FROM_OWNER.md). Original list:
 
 1. **Claims**: which of founding year 2011, 15 years, 150 clients, 4 h response, 7/7, certifications and brand partnerships are **true and provable**? Anything not confirmed will be removed.
 2. **Client names** (Marriott, Le Méridien, AXA, Lydec, The View): allowed to publish? If not, we use generic titles.
