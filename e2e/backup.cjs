@@ -43,7 +43,7 @@ const wr = (a) => execSync(`npx wrangler ${a}`, { cwd: root, stdio: 'pipe' }).to
   assert(true, 'card shows the date of the last download');
 
   // Weekly job runs (Wrangler local scheduled trigger)
-  const r = await fetch(B + '/cdn-cgi/handler/scheduled?cron=17+2+*+*+0');
+  const r = await fetch(B + '/cdn-cgi/handler/scheduled?cron=17+2+*+*+SUN');
   assert(r.status === 200, 'weekly job triggered');
   await page.waitForTimeout(1500);
   await page.reload();

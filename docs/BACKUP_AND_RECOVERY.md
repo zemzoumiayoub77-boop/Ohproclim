@@ -84,7 +84,7 @@ What is **not** backed up:
 - **Code:**
   - `src/worker.ts`: a `scheduled` handler next to Astro's `fetch`. `wrangler.jsonc` points `main` at it.
   - `src/lib/server/backup.ts`.
-- **Schedule:** `"triggers": { "crons": ["17 2 * * 0"] }`. This is Sunday 02:17 UTC, i.e. 03:17 in Morocco (UTC+1; 02:17 during Ramadan, UTC+0).
+- **Schedule:** `"triggers": { "crons": ["17 2 * * SUN"] }`. Cloudflare refuses `0` for Sunday (its schedules take `SUN` or 1–7). This is Sunday 02:17 UTC, i.e. 03:17 in Morocco (UTC+1; 02:17 during Ramadan, UTC+0).
 - **What it does:**
   1. Reads every row of the 8 tables (fixed SQL, no input).
   2. Writes `backups/d1/auto-<stamp>.json` to the **PRIVATE** bucket with `Cache-Control: private, no-store`.
@@ -97,7 +97,7 @@ What is **not** backed up:
 **Testing it locally.** Start `npx wrangler dev`, then:
 
 ```bash
-curl "http://localhost:8787/cdn-cgi/handler/scheduled?cron=17+2+*+*+0"
+curl "http://localhost:8787/cdn-cgi/handler/scheduled?cron=17+2+*+*+SUN"
 ```
 
 This route exists **only in the local Wrangler dev server**. It is not part of the deployed Worker. The Phase 14 check confirms that on the real domain it does not run the job (§B9).
@@ -230,7 +230,7 @@ The same checks run in `tests/backup.test.ts` on every commit (CI): snapshot com
 
 These have **not** been possible in this sandbox (no Cloudflare account, no network to Cloudflare). Tick them on the day of deployment:
 
-- [ ] **Workers & Pages → ohproclim → Settings → Triggers** shows the Cron `17 2 * * 0`.
+- [ ] **Workers & Pages → ohproclim → Settings → Triggers** shows the Cron `17 2 * * SUN`.
 - [ ] `https://www.ohproclim.com/cdn-cgi/handler/scheduled` does **not** run the job. Expected: an error or 404; then check that no new `auto-` file appears in the bucket.
 - [ ] On the first Monday after deploy, the dashboard shows "Dernière : dimanche …". Also check **R2 → ohproclim-private → backups/d1/**.
 - [ ] Worker logs for that run show `[backup] stored backups/d1/auto-…`.

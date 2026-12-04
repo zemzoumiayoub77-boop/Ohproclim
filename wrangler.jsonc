@@ -18,7 +18,7 @@
   // the database is stored in the private bucket; the 12 latest are kept.
   // Cron Triggers are free (Workers Free plan: 5 per account).
   "main": "./src/worker.ts",
-  "triggers": { "crons": ["17 2 * * 0"] },
+  "triggers": { "crons": ["17 2 * * SUN"] },
 
   // Security (Phase 9): no public *.workers.dev address and no preview URLs.
   // The site is only reachable on its own domain, where Cloudflare Access

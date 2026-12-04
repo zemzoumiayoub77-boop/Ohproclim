@@ -90,7 +90,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
 
   // The local Wrangler test route of the weekly backup does nothing on Cloudflare.
-  const cron = await get('/cdn-cgi/handler/scheduled?cron=17+2+*+*+0');
+  const cron = await get('/cdn-cgi/handler/scheduled?cron=17+2+*+*+SUN');
   ok(cron.status !== 200 || !/ok|scheduled/i.test(await cron.text()), `backup test route is not available (${cron.status})`);
 
   // Old-site addresses.
