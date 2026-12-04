@@ -2,9 +2,10 @@
 
 How to put the new site online on Cloudflare (free plan), step by step, with a way back at every step.
 
-> **Status (Phase 14, 2026-12-03): nothing in this document has been executed.**
-> - No Cloudflare account was used, no DNS record was changed, and nothing was deployed.
-> - The live site (GitHub Pages + Firebase), the `main` branch and the e-mail records are untouched.
+> **Status (2026-12-04): stage 1 partly done, nothing public.**
+> - **Done (stage 1, B3):** Cloudflare account; D1 `ohproclim-db` (WEUR, id in `wrangler.jsonc`) with the 4 migrations; R2 buckets `ohproclim-media` and `ohproclim-private` (r2.dev off); content imported (10 projects, 13 photos = 26 files per bucket, 9 services, 6 FAQ, 1 review; `foreign_key_check` empty, `quick_check` ok); `check:legacy`: nothing new on the old site; Turnstile widget `ohproclim forms` (site key in `wrangler.jsonc`); secret `IP_HASH_SALT`. The first `secret put` created an empty Worker `ohproclim` with **no address** (workers.dev and previews off, checked through the API).
+> - **Still open in stage 1:** secret `TURNSTILE_SECRET_KEY`; `ADMIN_EMAIL`.
+> - **Not done:** no DNS record changed, nothing deployed. The live site (GitHub Pages + Firebase), the `main` branch and the e-mail records are untouched.
 > - Every step that changes DNS is marked **🔶 DNS**.
 > - Every step that needs the owner's approval first is marked **⛔ APPROVAL**.
 

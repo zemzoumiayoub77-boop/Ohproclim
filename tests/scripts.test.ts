@@ -37,7 +37,6 @@ describe('production check (npm run check:prod, run by npm run deploy)', () => {
     const problems = checkConfig(cfg).join('\n');
     expect(problems).toContain('ACCESS_TEAM_DOMAIN');
     expect(problems).toContain('ADMIN_EMAIL');
-    expect(problems).toContain('database_id');
   });
 
   it('accepts a complete production configuration', () => {

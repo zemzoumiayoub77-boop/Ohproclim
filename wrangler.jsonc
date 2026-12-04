@@ -27,12 +27,12 @@
   "preview_urls": false,
 
   // Cloudflare D1 (SQLite). Create with:  npx wrangler d1 create ohproclim-db
-  // then paste the returned id below (Phase 14). Local dev works without it.
+  // Created 2026-12-04 (deployment stage 1, WEUR). Local dev uses its own local copy.
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "ohproclim-db",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "acac142c-e69e-490f-9748-30ca88bd816e",
       "migrations_dir": "migrations"
     }
   ],
