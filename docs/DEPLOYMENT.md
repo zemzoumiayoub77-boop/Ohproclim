@@ -243,8 +243,7 @@ No DNSSEC is active (no DS record), so nothing has to be turned off at Namecheap
 3. Access → Applications → Add → **Self-hosted**:
    - Name: `O&H admin`. Session duration: **24 hours**.
    - Public hostnames (4 lines):
-     - `www.ohproclim.com` path `admin`
-     - `www.ohproclim.com` path `api/admin`
+     - (`www.ohproclim.com` paths `admin` and `api/admin`: add them only at stage 4, **after** `www` points to the Worker, B6.2 step 4. While `www` is still GitHub Pages, Access sends the browser through `www` after login and lands on a GitHub 404; seen 2026-12-04.)
      - `v2.ohproclim.com` path `admin`
      - `v2.ohproclim.com` path `api/admin`
    - Policy: **Allow**, Include → **Emails** → the director's e-mail only (the same as the `ADMIN_EMAIL` secret).
@@ -334,8 +333,9 @@ npm run backup              # SQL backup of the new database
    ```
 
 3. `npm run deploy`.
-4. `npm run check:live -- https://www.ohproclim.com`. This also checks `ohproclim.com → www`.
-5. On a phone: home page, `/admin` login, a test quote (then delete it).
+4. Access → application `O&H admin` → add the public hostnames `www.ohproclim.com` path `admin` and `www.ohproclim.com` path `api/admin` (B5.2). Until then the Worker refuses `/admin` on www (fail closed); `v2.` keeps working.
+5. `npm run check:live -- https://www.ohproclim.com`. This also checks `ohproclim.com → www`.
+6. On a phone: home page, `/admin` login, a test quote (then delete it).
 
 **B6.3 Rollback** (back to the old site within ~5 minutes):
 1. Workers & Pages → ohproclim → Settings → Domains & Routes → remove `www.ohproclim.com` and `ohproclim.com`.
