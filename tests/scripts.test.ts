@@ -19,7 +19,6 @@ const READY = {
     MEDIA_BASE_URL: 'https://media.ohproclim.com',
     ACCESS_TEAM_DOMAIN: 'ohproclim.cloudflareaccess.com',
     ACCESS_AUD: 'a'.repeat(64),
-    ADMIN_EMAIL: 'director@example.com',
     TURNSTILE_SITE_KEY: '0x4AAAAAAAexampleRealKey',
   },
 };
@@ -36,7 +35,6 @@ describe('production check (npm run check:prod, run by npm run deploy)', () => {
     const cfg = parseJsonc(readFileSync(join(import.meta.dirname, '..', 'wrangler.jsonc'), 'utf8'));
     const problems = checkConfig(cfg).join('\n');
     expect(problems).toContain('ACCESS_TEAM_DOMAIN');
-    expect(problems).toContain('ADMIN_EMAIL');
   });
 
   it('accepts a complete production configuration', () => {
@@ -48,6 +46,7 @@ describe('production check (npm run check:prod, run by npm run deploy)', () => {
     expect(bad({}, { DEV_ADMIN_EMAIL: 'x@example.com' })[0]).toContain('DEV_ADMIN_EMAIL');
     expect(bad({}, { TURNSTILE_SITE_KEY: '1x00000000000000000000AA' })[0]).toContain('TEST key');
     expect(bad({}, { ACCESS_AUD: '' })[0]).toContain('ACCESS_AUD');
+    expect(bad({}, { ADMIN_EMAIL: 'director@example.com' })[0]).toContain('secret put ADMIN_EMAIL');
     expect(bad({ workers_dev: true })[0]).toContain('workers_dev');
     expect(bad({ preview_urls: undefined })[0]).toContain('preview_urls');
     expect(bad({ routes: [] })[0]).toContain('custom domain');
@@ -55,9 +54,11 @@ describe('production check (npm run check:prod, run by npm run deploy)', () => {
   });
 
   it('checks the Worker secrets', () => {
-    expect(checkSecrets(['TURNSTILE_SECRET_KEY', 'IP_HASH_SALT'])).toEqual([]);
-    expect(checkSecrets(['TURNSTILE_SECRET_KEY'])[0]).toContain('IP_HASH_SALT');
-    expect(checkSecrets(['TURNSTILE_SECRET_KEY', 'IP_HASH_SALT', 'DEV_ADMIN_EMAIL'])[0]).toContain('must be deleted');
+    const ALL = ['TURNSTILE_SECRET_KEY', 'IP_HASH_SALT', 'ADMIN_EMAIL'];
+    expect(checkSecrets(ALL)).toEqual([]);
+    expect(checkSecrets(['TURNSTILE_SECRET_KEY', 'ADMIN_EMAIL'])[0]).toContain('IP_HASH_SALT');
+    expect(checkSecrets(['TURNSTILE_SECRET_KEY', 'IP_HASH_SALT'])[0]).toContain('ADMIN_EMAIL');
+    expect(checkSecrets([...ALL, 'DEV_ADMIN_EMAIL'])[0]).toContain('must be deleted');
   });
 });
 

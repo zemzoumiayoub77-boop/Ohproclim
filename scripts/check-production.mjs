@@ -17,7 +17,6 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const TEST_SITE_KEYS = /^[123]x0{20,}A{2}$/;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** JSON with comments (wrangler.jsonc) -> object. Strings are kept intact. */
 export function parseJsonc(text) {
@@ -48,7 +47,8 @@ export function checkConfig(cfg) {
   if (!/^[a-z0-9-]+\.cloudflareaccess\.com$/.test(v.ACCESS_TEAM_DOMAIN ?? ''))
     problems.push('vars.ACCESS_TEAM_DOMAIN: Cloudflare Access team domain missing (e.g. ohproclim.cloudflareaccess.com).');
   if (!/^[0-9a-f]{32,128}$/.test(v.ACCESS_AUD ?? '')) problems.push('vars.ACCESS_AUD: Access application AUD tag missing.');
-  if (!EMAIL.test(v.ADMIN_EMAIL ?? '')) problems.push('vars.ADMIN_EMAIL: the administrator e-mail is missing.');
+  // The admin e-mail is a Worker SECRET, not a var: the repository is public.
+  if ('ADMIN_EMAIL' in v) problems.push('vars.ADMIN_EMAIL: remove it from wrangler.jsonc (public repository); set it as a secret: npx wrangler secret put ADMIN_EMAIL.');
   if (!v.TURNSTILE_SITE_KEY || TEST_SITE_KEYS.test(v.TURNSTILE_SITE_KEY))
     problems.push('vars.TURNSTILE_SITE_KEY: still the Turnstile TEST key (forms would accept robots).');
   if ('DEV_ADMIN_EMAIL' in v) problems.push('vars.DEV_ADMIN_EMAIL: the local development bypass must never be in production.');
@@ -64,7 +64,7 @@ export function checkConfig(cfg) {
 /** Problems with the Worker's secrets, given the names set on Cloudflare. */
 export function checkSecrets(names) {
   const problems = [];
-  for (const s of ['TURNSTILE_SECRET_KEY', 'IP_HASH_SALT'])
+  for (const s of ['TURNSTILE_SECRET_KEY', 'IP_HASH_SALT', 'ADMIN_EMAIL'])
     if (!names.includes(s)) problems.push(`secret ${s} is not set (npx wrangler secret put ${s}).`);
   if (names.includes('DEV_ADMIN_EMAIL')) problems.push('secret DEV_ADMIN_EMAIL must be deleted (npx wrangler secret delete DEV_ADMIN_EMAIL).');
   return problems;

@@ -139,7 +139,7 @@ Backup files contain customer data. They are ignored by Git; keep them private.
 | Situation | What to do |
 |---|---|
 | Unknown action in "Dernières modifications" | In the Cloudflare Zero Trust dashboard, find the admin user and **revoke their sessions**. Check the Access policy still lists only the director's e-mail. Undo the change in the admin, or restore with Time Travel (`docs/BACKUP_AND_RECOVERY.md` §B4). |
-| Lost access to the admin e-mail | Change `ADMIN_EMAIL` in `wrangler.jsonc` **and** the e-mail in the Access policy, then redeploy. |
+| Lost access to the admin e-mail | Change the `ADMIN_EMAIL` secret (`npx wrangler secret put ADMIN_EMAIL`) **and** the e-mail in the Access policy (DEPLOYMENT §B3.7). |
 | Secret exposed (Turnstile key, IP salt) | Create a new one, run `npx wrangler secret put <NAME>`, and delete the old one in the Turnstile dashboard. A new IP salt only resets the visitor limits. |
 | Wave of spam reviews or quotes | Hide or delete them in the admin. Limits and Turnstile already slow robots; Turnstile can be set to "Managed" or "Interactive" in the dashboard. |
 | "Trop de modifications en peu de temps" | Wait 10 minutes. This is the safety limit described in §1. |

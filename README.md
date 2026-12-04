@@ -98,7 +98,8 @@ Never commit secrets. Locally they live in `.dev.vars` (git-ignored). In product
 |---|---|
 | `TURNSTILE_SECRET_KEY` | Server-side verification of the anti-spam widget |
 | `IP_HASH_SALT` | Salt for hashing client IPs (rate limiting); raw IPs are never stored |
+| `ADMIN_EMAIL` | The one e-mail allowed into the admin area. Not secret as such, but kept out of this **public** repository |
 
 Public, non-secret settings are in `wrangler.jsonc` → `vars` (including
-`ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` and `ADMIN_EMAIL` for the admin area; while
-they are empty, the admin area refuses every request).
+`ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` for the admin area; while they or the
+`ADMIN_EMAIL` secret are missing, the admin area refuses every request).

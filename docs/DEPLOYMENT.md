@@ -4,7 +4,7 @@ How to put the new site online on Cloudflare (free plan), step by step, with a w
 
 > **Status (2026-12-04): stage 1 partly done, nothing public.**
 > - **Done (stage 1, B3):** Cloudflare account; D1 `ohproclim-db` (WEUR, id in `wrangler.jsonc`) with the 4 migrations; R2 buckets `ohproclim-media` and `ohproclim-private` (r2.dev off); content imported (10 projects, 13 photos = 26 files per bucket, 9 services, 6 FAQ, 1 review; `foreign_key_check` empty, `quick_check` ok); `check:legacy`: nothing new on the old site; Turnstile widget `ohproclim forms` (site key in `wrangler.jsonc`); secrets `IP_HASH_SALT` (by command) and `TURNSTILE_SECRET_KEY` (typed by the owner in the dashboard, type **Secret**; both checked as `secret_text` through the API). The first `secret put` created an empty Worker `ohproclim` with **no address** (workers.dev and previews off, checked through the API).
-> - **Still open in stage 1:** `ADMIN_EMAIL` (the director's admin login e-mail).
+> - **Admin e-mail:** secret `ADMIN_EMAIL` set to the owner's own address **for testing**; to be replaced by the company address (B3.7, "Changing the admin e-mail") before the director uses the admin.
 > - **Not done:** no DNS record changed, nothing deployed. The live site (GitHub Pages + Firebase), the `main` branch and the e-mail records are untouched.
 > - Every step that changes DNS is marked **🔶 DNS**.
 > - Every step that needs the owner's approval first is marked **⛔ APPROVAL**.
@@ -157,7 +157,6 @@ Never commit or share the secret key. If it leaks, see `docs/SECURITY.md` §7.
 | `PUBLIC_SITE_URL` | `https://www.ohproclim.com` (already set) | — |
 | `MEDIA_BASE_URL` | `https://media.ohproclim.com` (already set) | — |
 | `TURNSTILE_SITE_KEY` | site key from B3.6 | stage 1 |
-| `ADMIN_EMAIL` | the director's login e-mail (Part A, item 3) | stage 1 |
 | `ACCESS_TEAM_DOMAIN` | e.g. `ohproclim.cloudflareaccess.com` (B5.2) | stage 3 |
 | `ACCESS_AUD` | Access application AUD tag (B5.2) | stage 3 |
 
@@ -165,6 +164,9 @@ Never commit or share the secret key. If it leaks, see `docs/SECURITY.md` §7.
 |---|---|
 | `TURNSTILE_SECRET_KEY` | Turnstile secret key |
 | `IP_HASH_SALT` | random, 64 hex characters (anti-spam counters; changing it only resets them) |
+| `ADMIN_EMAIL` | the one login e-mail allowed into the admin (Part A, item 3). A secret only to keep it out of the **public** GitHub repository. `check:prod` refuses it in `vars` |
+
+**Changing the admin e-mail** (e.g. from a test address to the company's): `npx wrangler secret put ADMIN_EMAIL` (or dashboard → Workers & Pages → ohproclim → Settings → Variables and Secrets, type **Secret**), **and** the same e-mail in the Access policy (B5.2). Both must match, or the admin shows "Accès refusé". A secret change takes effect at once; no redeploy needed.
 
 `DEV_ADMIN_EMAIL` must **never** exist in production. `check:prod` refuses to deploy if it does.
 
@@ -235,7 +237,7 @@ No DNSSEC is active (no DS record), so nothing has to be turned off at Namecheap
      - `www.ohproclim.com` path `api/admin`
      - `v2.ohproclim.com` path `admin`
      - `v2.ohproclim.com` path `api/admin`
-   - Policy: **Allow**, Include → **Emails** → the director's e-mail only (`ADMIN_EMAIL`).
+   - Policy: **Allow**, Include → **Emails** → the director's e-mail only (the same as the `ADMIN_EMAIL` secret).
 4. Copy the application's **AUD tag** into `vars.ACCESS_AUD`, and the team domain (`ohproclim.cloudflareaccess.com`) into `vars.ACCESS_TEAM_DOMAIN`.
 
 The Worker also checks the Access token itself (signature, audience, e-mail). A misconfigured Access application therefore still cannot open the admin to someone else (`docs/SECURITY.md` §1).
@@ -372,7 +374,7 @@ Nothing here is unlimited. If a daily Workers or D1 limit is reached, requests f
 |---|---|
 | `deploy` stops with "Not ready for production" | Read the list: each line says what is missing (`scripts/check-production.mjs`) |
 | `deploy`: "Hostname already has externally managed DNS records" | A record still exists for that hostname: B6.2 step 1 was skipped. Cloudflare never overwrites it by itself |
-| `/admin` shows "Accès refusé" after the e-mail code | The login e-mail ≠ `ADMIN_EMAIL`, or `ACCESS_AUD` / `ACCESS_TEAM_DOMAIN` wrong. Fix, then `npm run deploy` |
+| `/admin` shows "Accès refusé" after the e-mail code | The login e-mail ≠ the `ADMIN_EMAIL` secret, or `ACCESS_AUD` / `ACCESS_TEAM_DOMAIN` wrong. Fix (B3.7), then `npm run deploy` if a `vars` value changed |
 | Forms say the anti-robot check failed | Hostname missing in the Turnstile widget, or site/secret key mismatch |
 | Photos missing on the site | Dashboard "Photos et stockage" → "Réparer"; check `media.ohproclim.com` is connected (B5.1) |
 | Mail to `@ohproclim.com` no longer arrives | B4.3: Email Routing rule missing or destination not confirmed |
