@@ -25,6 +25,8 @@
   // protects /admin. (The Worker also verifies the Access token itself.)
   "workers_dev": false,
   "preview_urls": false,
+  // Stage 3: test address only. Stage 4 adds www.ohproclim.com and ohproclim.com.
+  "routes": [{ "pattern": "v2.ohproclim.com", "custom_domain": true }],
 
   // Cloudflare D1 (SQLite). Create with:  npx wrangler d1 create ohproclim-db
   // Created 2026-12-04 (deployment stage 1, WEUR). Local dev uses its own local copy.
@@ -53,7 +55,7 @@
     // Cloudflare Access (Zero Trust): filled in Phase 14. While empty, every
     // /admin and /api/admin request is refused (fail closed).
     "ACCESS_TEAM_DOMAIN": "ohproclim.cloudflareaccess.com",
-    "ACCESS_AUD": "",
+    "ACCESS_AUD": "d404f09072e0a89f7a4ebf5fd03be66a5f130ca50ef7b55735f03701eaec7cd7",
     // The one administrator e-mail allowed in is the SECRET ADMIN_EMAIL
     // (npx wrangler secret put ADMIN_EMAIL), kept out of this public
     // repository. It must match the e-mail in the Access policy.
