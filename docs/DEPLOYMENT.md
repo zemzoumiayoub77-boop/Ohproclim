@@ -188,6 +188,12 @@ Never commit or share the secret key. If it leaks, see `docs/SECURITY.md` §7.
 
 No DNSSEC is active (no DS record), so nothing has to be turned off at Namecheap first.
 
+**Owner's Namecheap screenshots (2026-12-04): identical to the table above.**
+- *Advanced DNS*: the 4 A records and the `www` CNAME only. *Mail Settings*: "Email Forwarding", which shows the SPF TXT (MX not listed on that page, but seen in public DNS).
+- *Domain* tab: **Redirect Email: none defined** (no forwarder, no catch-all); Redirect Domain: none; DNSSEC off; nameservers "Namecheap BasicDNS".
+- Registration valid until 2027-06-30, auto-renew on, WHOIS privacy on. The registration stays at Namecheap.
+- **Consequence for B4.3:** no `@ohproclim.com` address receives mail today (forwarding is on but has no rule), so the move cannot lose e-mail. Records 6–11 are still copied as they are (owner's rule: keep the MX records).
+
 **B4.2 Steps.**
 1. Cloudflare dashboard → Add a domain → `ohproclim.com` → **Free** plan. Cloudflare scans and imports the records.
 2. **Compare the imported records line by line** with the table above and the Namecheap screenshot.
