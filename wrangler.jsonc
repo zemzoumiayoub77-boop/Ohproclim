@@ -26,7 +26,7 @@
   "workers_dev": false,
   "preview_urls": false,
   // Stage 4 (2026-12-04): the real site. ohproclim.com redirects to www (middleware).
-  // v2 stays as the test address (robots.txt blocks its indexing).
+  // v2 (the former test address) only redirects to www (src/lib/seo.ts).
   "routes": [
     { "pattern": "www.ohproclim.com", "custom_domain": true },
     { "pattern": "ohproclim.com", "custom_domain": true },

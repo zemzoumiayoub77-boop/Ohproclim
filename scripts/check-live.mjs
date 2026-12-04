@@ -97,8 +97,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const old = await get('/index.html');
   ok(old.status === 301 && old.headers.get('location')?.endsWith('/fr/'), `old /index.html redirects (${old.status})`);
 
-  // ohproclim.com → www (after the switch only).
+  // ohproclim.com and the retired test address v2. → www (after the switch only).
   if (production) {
+    const v2 = await fetch('https://v2.ohproclim.com/fr/faq/?x=1', { redirect: 'manual', signal: AbortSignal.timeout(20000) }).catch(() => null);
+    ok(v2?.status === 301 && v2.headers.get('location') === 'https://www.ohproclim.com/fr/faq/?x=1', `v2.ohproclim.com redirects to www (${v2?.status} ${v2?.headers.get('location')})`);
     const apex = await fetch('https://ohproclim.com/fr/contact/?x=1', { redirect: 'manual', signal: AbortSignal.timeout(20000) }).catch(() => null);
     ok(apex?.status === 301 && apex.headers.get('location') === 'https://www.ohproclim.com/fr/contact/?x=1', `ohproclim.com redirects to www (${apex?.status} ${apex?.headers.get('location')})`);
   }

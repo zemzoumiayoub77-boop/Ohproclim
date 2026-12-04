@@ -82,6 +82,10 @@ describe('redirects', () => {
     expect(canonicalHostRedirect(new URL('http://localhost:8787/fr/'), SITE)).toBeNull();
     expect(canonicalHostRedirect(new URL('https://media.ohproclim.com/x'), SITE)).toBeNull();
     expect(canonicalHostRedirect(new URL('https://ohproclim.com/'), '')).toBeNull();
+    // the retired test address leads to the real site
+    expect(canonicalHostRedirect(new URL('https://v2.ohproclim.com/ar/contact/?x=1'), SITE)).toBe(`${SITE}/ar/contact/?x=1`);
+    expect(canonicalHostRedirect(new URL('https://v2.ohproclim.com/admin'), SITE)).toBe(`${SITE}/admin`);
+    expect(canonicalHostRedirect(new URL('https://v3.ohproclim.com/'), SITE)).toBeNull();
   });
 });
 

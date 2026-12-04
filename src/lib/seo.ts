@@ -67,11 +67,16 @@ export function legacyRedirect(pathname: string): string | null {
   return null;
 }
 
-/** ohproclim.com → https://www.ohproclim.com (same path), decision D6. */
+/**
+ * ohproclim.com → https://www.ohproclim.com (same path), decision D6.
+ * Also v2.ohproclim.com, the test address used before the switch (retired
+ * 2026-12-04 at the owner's request): it now leads to the real site.
+ */
 export function canonicalHostRedirect(url: URL, siteUrl: string): string | null {
   const canonical = URL.parse(siteUrl);
-  if (!canonical) return null;
-  if (url.host === canonical.host.replace(/^www\./, '') && canonical.host.startsWith('www.')) {
+  if (!canonical || !canonical.host.startsWith('www.')) return null;
+  const bare = canonical.host.replace(/^www\./, '');
+  if (url.host === bare || url.host === `v2.${bare}`) {
     return new URL(url.pathname + url.search, canonical).href;
   }
   return null;
