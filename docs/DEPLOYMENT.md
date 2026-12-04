@@ -228,6 +228,7 @@ No DNSSEC is active (no DS record), so nothing has to be turned off at Namecheap
 
 **B4.4 Zone settings** (they only affect proxied traffic, so nothing changes for the old site):
 - SSL/TLS → Edge Certificates: **Always Use HTTPS: on**; Minimum TLS 1.2.
+- **Web Analytics (RUM) automatic setup: off.** Cloudflare turns it on by default for proxied sites and injects `static.cloudflareinsights.com/beacon.min.js` into every page: blocked by our CSP (console errors), and the privacy page promises no audience measurement. Turned off by the owner on 2026-12-04; checked in a browser on `v2.` (no beacon, no console error).
 - Leave everything else at the defaults. **Do not enable HSTS in the dashboard**: the site sends its own HSTS header for www only (`docs/SECURITY.md`).
 
 ### B5. Stage 3: test address and photo domain. 🔶 DNS (additions only) ⛔ APPROVAL
