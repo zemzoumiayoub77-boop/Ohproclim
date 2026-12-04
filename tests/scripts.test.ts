@@ -31,10 +31,12 @@ describe('production check (npm run check:prod, run by npm run deploy)', () => {
     expect(cfg.preview_urls).toBe(false);
   });
 
-  it('blocks deployment of the current (development) configuration', () => {
+  it('the committed configuration has none of the never-allowed settings', () => {
+    // It is filled in step by step during deployment (docs/DEPLOYMENT.md), so
+    // only the settings that must NEVER be committed are asserted here.
     const cfg = parseJsonc(readFileSync(join(import.meta.dirname, '..', 'wrangler.jsonc'), 'utf8'));
     const problems = checkConfig(cfg).join('\n');
-    expect(problems).toContain('ACCESS_TEAM_DOMAIN');
+    for (const never of ['DEV_ADMIN_EMAIL', 'vars.ADMIN_EMAIL', 'TEST key', 'workers_dev', 'preview_urls', 'PUBLIC_SITE_URL']) expect(problems).not.toContain(never);
   });
 
   it('accepts a complete production configuration', () => {
