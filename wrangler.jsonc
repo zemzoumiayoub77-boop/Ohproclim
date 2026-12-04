@@ -52,7 +52,7 @@
     "MEDIA_BASE_URL": "https://media.ohproclim.com",
     // Cloudflare Access (Zero Trust): filled in Phase 14. While empty, every
     // /admin and /api/admin request is refused (fail closed).
-    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_TEAM_DOMAIN": "ohproclim.cloudflareaccess.com",
     "ACCESS_AUD": "",
     // The one administrator e-mail allowed in is the SECRET ADMIN_EMAIL
     // (npx wrangler secret put ADMIN_EMAIL), kept out of this public
