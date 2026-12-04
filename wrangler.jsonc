@@ -57,7 +57,8 @@
     // The one administrator email allowed in (must match the Access policy).
     "ADMIN_EMAIL": "",
     // Turnstile site key (public). Default = Cloudflare's official
-    // "always passes" TEST key; replaced by the real key in Phase 14.
-    "TURNSTILE_SITE_KEY": "1x00000000000000000000AA"
+    // "always passes" TEST key until Phase 14; now the real key (widget
+    // "ohproclim forms": www + v2.ohproclim.com). Local tests stub Turnstile.
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGe5mqp09R0zDGtG"
   }
 }
