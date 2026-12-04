@@ -12,7 +12,7 @@
     "dev": "astro dev",
     "prebuild": "node scripts/build-images.mjs",
     "build": "astro build",
-    "preview": "npm run build && wrangler dev",
+    "preview": "npm run build && wrangler dev --local-upstream localhost:8787",
     "check": "astro check && tsc -p tests --noEmit",
     "test": "vitest run",
     "cf-typegen": "wrangler types",

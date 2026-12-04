@@ -23,7 +23,7 @@
  */
 import { execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { createWriteStream, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createWriteStream, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -64,6 +64,23 @@ mkdirSync(join(out, 'logs'), { recursive: true });
 const data = mkdtempSync(join(tmpdir(), 'ohproclim-e2e-data-'));
 const servers = [];
 
+/**
+ * The built config (dist/server/wrangler.json) without `routes`. With a route,
+ * `wrangler dev` gives every request the route's host name (v2.ohproclim.com):
+ * the dev sign-in (localhost only) would be refused, and the seo suite could not
+ * simulate www / ohproclim.com with a Host header. Written next to the original
+ * so its relative paths stay valid.
+ */
+function testConfig() {
+  const built = join(root, 'dist', 'server', 'wrangler.json');
+  const cfg = JSON.parse(readFileSync(built, 'utf8'));
+  delete cfg.routes;
+  delete cfg.route;
+  const file = join(root, 'dist', 'server', 'wrangler.e2e.json');
+  writeFileSync(file, JSON.stringify(cfg));
+  return file;
+}
+
 async function startServer(url, extra, log) {
   const port = new URL(url).port;
   const vars = {
@@ -73,7 +90,7 @@ async function startServer(url, extra, log) {
     MEDIA_BASE_URL: '/media',
     ...extra,
   };
-  const a = ['wrangler', 'dev', '--port', port, '--inspector-port', String(Number(port) + 1000), '--persist-to', data, '--log-level', 'warn'];
+  const a = ['wrangler', 'dev', '--config', testConfig(), '--port', port, '--inspector-port', String(Number(port) + 1000), '--persist-to', data, '--log-level', 'warn'];
   for (const [k, v] of Object.entries(vars)) a.push('--var', `${k}:${v}`);
   const p = spawn('npx', a, { cwd: root, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
   const f = createWriteStream(join(out, 'logs', log));
@@ -116,7 +133,7 @@ try {
   run('node', ['e2e/make-inputs.mjs', join(out, 'inputs')]);
 
   step('Start the test servers');
-  if (SUITES.some((s) => !s.locked)) await startServer(OPEN, { DEV_ADMIN_EMAIL: 'admin@localhost' }, 'server-open.log');
+  if (SUITES.some((s) => !s.locked)) await startServer(OPEN, { DEV_ADMIN_EMAIL: 'admin@localhost', ACCESS_TEAM_DOMAIN: '', ACCESS_AUD: '' }, 'server-open.log');
   if (SUITES.some((s) => s.locked))
     await startServer(
       LOCKED,

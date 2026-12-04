@@ -10,3 +10,7 @@ MEDIA_BASE_URL=/media
 # Local development only: lets you open /admin on http://localhost without
 # Cloudflare Access. Ignored on any other host and whenever Access is configured.
 DEV_ADMIN_EMAIL=admin@localhost
+# wrangler.jsonc now holds the real Access settings; blank them locally so the
+# development sign-in above applies (it is refused whenever Access is set).
+ACCESS_TEAM_DOMAIN=
+ACCESS_AUD=
