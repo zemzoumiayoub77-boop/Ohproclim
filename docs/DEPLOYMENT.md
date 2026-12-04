@@ -7,7 +7,7 @@ How to put the new site online on Cloudflare (free plan), step by step, with a w
 > - **Admin e-mail:** secret `ADMIN_EMAIL` set to the owner's own address **for testing**; to be replaced by the company address (B3.7, "Changing the admin e-mail") before the director uses the admin.
 > - **Stage 2 done (2026-12-04, owner's approval):** zone `ohproclim.com` on Cloudflare **Free**; the 11 records copied identically (4 A + `www` CNAME **DNS only**, TTL 5 min; 5 MX + SPF TXT unchanged); Namecheap nameservers set to **Custom DNS** `carter.ns.cloudflare.com`, `kelly.ns.cloudflare.com`. Checked from outside: NS = Cloudflare, every record answers as before (TTL 300), the old site is still served by GitHub Pages. **Rollback:** Namecheap → Nameservers → *Namecheap BasicDNS*.
 > - **Stage 3 in progress (approved 2026-12-04):** `media.ohproclim.com` connected to `ohproclim-media` (certificate active, photo served; `ohproclim-private` has no domain). Zero Trust **Free**, team `ohproclim.cloudflareaccess.com`; login method **One-time PIN** only; application `O&H admin` (24 h) on `v2.` and `www.ohproclim.com` paths `admin` and `api/admin`, policy *Allow* for the admin e-mail only; AUD tag in `wrangler.jsonc`; route `v2.ohproclim.com` added. `check:prod` ✓.
-> - **Deploy blocked (2026-12-04):** `npm run deploy` passed every check and the build, then `wrangler deploy` failed on the static-asset upload (`401`). This was the cloud session's proxy replacing wrangler's temporary upload token with the API token. **Nothing was published**; `v2.` does not exist yet. The deploy must run elsewhere (owner's computer or CI).
+> - **Deploy from the cloud session blocked (2026-12-04), now through GitHub Actions (§B11):** `npm run deploy` passed every check and the build, then `wrangler deploy` failed on the static-asset upload (`401`). This was the cloud session's proxy replacing wrangler's temporary upload token with the API token. **Nothing was published**; `v2.` does not exist yet. The deploy must run elsewhere (owner's computer or CI).
 > - **Not done:** no existing record changed; nothing deployed. The live site (GitHub Pages + Firebase), the `main` branch and the e-mail records are untouched.
 > - Every step that changes DNS is marked **🔶 DNS**.
 > - Every step that needs the owner's approval first is marked **⛔ APPROVAL**.
@@ -77,7 +77,7 @@ Forms ─► Cloudflare Turnstile (anti-robot)
 ```
 
 - **Workers, not Pages.** The site is server-rendered (Astro + `@astrojs/cloudflare`). It is deployed as a **Worker with Static Assets**, which is Cloudflare's current path for this. Cloudflare Pages is not used.
-- **Deployment is manual,** from a developer computer, with `npm run deploy`. That command refuses to deploy unless the production checks, type checks, tests, build and browser-bundle check all pass. No automatic deployment from GitHub is set up, so GitHub holds **no** Cloudflare secret.
+- **Deployment runs `npm run deploy`,** which refuses to deploy unless the production checks, type checks, tests, build and browser-bundle check all pass. Since 2026-12-04 it runs in **GitHub Actions** (owner's choice, §B11), started by a `deploy-*` tag and **approved by the owner** in GitHub each time. The Cloudflare token is a secret of the protected GitHub environment `production`. Running `npm run deploy` from a developer computer still works the same way. (It cannot run from a Claude cloud session: its proxy breaks the asset upload.)
 - **Release branch:** deploy only a commit whose CI is green, from the `v2/phase-14` branch or its successor. The `main` branch still holds the old site (GitHub Pages serves it). **Do not merge into `main`** until the old site is retired (MIGRATION_PLAN §8).
 
 ### B2. Prerequisites
@@ -387,3 +387,28 @@ Nothing here is unlimited. If a daily Workers or D1 limit is reached, requests f
 | Forms say the anti-robot check failed | Hostname missing in the Turnstile widget, or site/secret key mismatch |
 | Photos missing on the site | Dashboard "Photos et stockage" → "Réparer"; check `media.ohproclim.com` is connected (B5.1) |
 | Mail to `@ohproclim.com` no longer arrives | B4.3: Email Routing rule missing or destination not confirmed |
+
+### B11. Deploying through GitHub Actions (`.github/workflows/deploy.yml`)
+
+Owner's choice (2026-12-04). Nothing deploys on an ordinary push: only a **`deploy-*` tag** starts the workflow, and the job **waits for the owner's approval** in GitHub.
+
+**One-time setup (owner):**
+1. **Cloudflare token for GitHub**: Profile → API Tokens → Create Custom Token `ohproclim-deploy-github`.
+   - Account: *Workers Scripts* Edit, *Workers R2 Storage* Read, *D1* Read, *Account Settings* Read.
+   - Zone `ohproclim.com`: *Zone* Read, *Workers Routes* Edit, *DNS* Edit.
+   - End date: 1 year at most; renew it before it expires (the deploy then fails with 401 and nothing changes).
+2. **GitHub** → repository → Settings → Environments → **New environment** `production`:
+   - **Required reviewers**: tick, add the owner's account.
+   - **Deployment branches and tags**: *Selected branches and tags* → Add rule → type **Tag**, pattern `deploy-*`.
+   - **Environment secrets** → Add secret `CLOUDFLARE_API_TOKEN` = the token from step 1 (pasted only there).
+
+**Each deployment:**
+1. Commit the change (e.g. the `routes` of stage 4) on the release branch; wait for CI to be green.
+2. `git tag deploy-YYYY-MM-DD-<what> && git push origin deploy-YYYY-MM-DD-<what>`.
+3. Owner: GitHub → Actions → *Deploy* run → **Review deployments** → tick `production` → **Approve and deploy**. (Reject = nothing happens.)
+4. When the run is green: `npm run check:live -- https://<address>`.
+
+**Rollback of the code:** tag and deploy the previous good commit, or Cloudflare dashboard → Workers & Pages → ohproclim → Deployments → *Rollback* on the previous version (instant).
+
+**Security:** the token exists only as an encrypted environment secret. GitHub gives it only to this job, and only after approval. It is never shown in logs, and forks and pull requests cannot read it. The workflow only runs `npm ci` and `npm run deploy` from the tagged commit.
+

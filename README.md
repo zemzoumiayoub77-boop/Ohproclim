@@ -53,7 +53,7 @@ Cloudflare Access; see `docs/phase-5/PHASE_5_REPORT.md` → "Activating Cloudfla
 | `npm run restore:db -- <file.json> --local\|--remote --confirm-remote` | Restore a backup from the dashboard (or a weekly one) into an **empty** database |
 | `npm run restore:photos -- --local\|--remote --confirm-remote` | Put the saved photos back into the private bucket, then "Réparer" in the dashboard. All backup and restore steps: `docs/BACKUP_AND_RECOVERY.md` |
 | `node scripts/security-smoke.mjs locked\|open <url>` | Live security check against a running server (Access refused for every admin route, CSRF, headers) |
-| `npm run deploy` | Runs `check:prod`, type checks and tests, then builds and deploys (**only by following `docs/DEPLOYMENT.md`, after the owner's approval**) |
+| `npm run deploy` | Runs `check:prod`, type checks and tests, then builds and deploys (**only by following `docs/DEPLOYMENT.md`, after the owner's approval**). Normally run by GitHub Actions on a `deploy-*` tag, approved by the owner (DEPLOYMENT §B11) |
 
 ## Project layout
 

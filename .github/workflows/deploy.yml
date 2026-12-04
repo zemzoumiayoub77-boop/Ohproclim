@@ -1,0 +1,45 @@
+# Deployment to Cloudflare (docs/DEPLOYMENT.md §B11).
+#
+# Runs ONLY when a tag named deploy-* is pushed, e.g.:
+#   git tag deploy-2026-12-04-v2 && git push origin deploy-2026-12-04-v2
+# Then the job WAITS until the owner approves it in GitHub
+# (Actions → the run → "Review deployments"), because the "production"
+# environment requires a reviewer. Only that approved job can read the
+# Cloudflare token (an environment secret, never printed, never in the code).
+#
+# It runs exactly `npm run deploy`: production config check, secrets and
+# bucket privacy on Cloudflare, type checks, unit tests, build, browser-bundle
+# check, then `wrangler deploy`. What is deployed (which addresses) is decided
+# by wrangler.jsonc in the tagged commit. main (the old site) is never used.
+name: Deploy
+
+on:
+  push:
+    tags: ['deploy-*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    env:
+      CLOUDFLARE_ACCOUNT_ID: c1c0256821df311ad97cf03fc7cc0c32   # not secret
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.23
+          cache: npm
+      - run: npm ci
+      - name: Checked deploy (npm run deploy)
+        run: npm run deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

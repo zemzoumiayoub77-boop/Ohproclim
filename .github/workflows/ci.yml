@@ -1,5 +1,5 @@
 # Continuous integration: type-check, D1 schema tests and production build.
-# Does NOT deploy anything (deployment is Phase 14, after owner approval).
+# Does NOT deploy anything. Deployment: deploy.yml (deploy-* tag + owner approval).
 name: CI
 
 on:
