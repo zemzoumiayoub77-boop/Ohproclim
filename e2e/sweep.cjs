@@ -76,6 +76,15 @@ const LANG = (path) => path.split('/')[1];
           title: document.title,
           desc: document.querySelector('meta[name=description]')?.content ?? '',
           overflow: document.documentElement.scrollWidth - window.innerWidth,
+          // The deepest elements that stick out of the screen (to explain a failure).
+          wide: [...document.querySelectorAll('body *')]
+            .filter((el) => {
+              const r = el.getBoundingClientRect();
+              return r.width > 0 && (r.right > window.innerWidth + 0.5 || r.left < -0.5) && ![...el.children].some((c) => { const q = c.getBoundingClientRect(); return q.right > window.innerWidth + 0.5 || q.left < -0.5; });
+            })
+            .filter((el) => !el.matches('.sr-only') && !el.closest('[aria-hidden=true]'))
+            .slice(0, 4)
+            .map((el) => { const r = el.getBoundingClientRect(); return `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 60)} [${Math.round(r.left)}→${Math.round(r.right)}] "${(el.textContent || '').trim().slice(0, 30)}"`; }),
           noAlt: [...document.images].filter((i) => !i.hasAttribute('alt')).map((i) => i.src),
           unnamed: [...document.querySelectorAll('a[href], button')].filter((e) => e.offsetParent !== null && !name(e)).map((e) => e.outerHTML.slice(0, 80)),
           unlabelled: [...document.querySelectorAll('input:not([type=hidden]), select, textarea')].filter((e) => !labelled(e) && !e.closest('[aria-hidden=true]') && e.tabIndex >= 0).map((e) => e.name || e.id),
@@ -89,7 +98,7 @@ const LANG = (path) => path.split('/')[1];
       ok(info.dir === (lang === 'ar' ? 'rtl' : 'ltr'), `${where}: dir="${info.dir}"`);
       ok(info.h1 === 1, `${where}: ${info.h1} <h1>`);
       ok(info.title.length > 10 && info.desc.length >= 25, `${where}: title "${info.title}" / description (${info.desc.length})`);
-      ok(info.overflow <= 0, `${where}: horizontal scrolling (${info.overflow}px wider than the screen)`);
+      ok(info.overflow <= 0, `${where}: horizontal scrolling (${info.overflow}px wider than the screen) ${info.wide.join(' | ')}`);
       ok(!info.noAlt.length, `${where}: images without alt ${info.noAlt.join(', ')}`);
       ok(!info.unnamed.length, `${where}: links/buttons without a name ${info.unnamed.join(' | ')}`);
       ok(!info.unlabelled.length, `${where}: form fields without a label ${info.unlabelled.join(', ')}`);
