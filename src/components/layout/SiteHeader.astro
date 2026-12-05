@@ -68,7 +68,7 @@ const links = [
       <span class="sr-only">, {t('nav.home')}</span>
     </a>
 
-    <nav aria-label={t('nav.main')} class="hidden lg:block">
+    <nav aria-label={t('nav.main')} class="hidden xl:block">
       <ul class="flex items-center gap-0.5 xl:gap-1">
         {
           links.map((l) => (
@@ -88,13 +88,13 @@ const links = [
 
     <div class="flex shrink-0 items-center gap-3">
       <div class="hidden sm:block"><LanguageSwitcher locale={locale} alternates={alternates} tone="light" /></div>
-      <div class="hidden md:block"><Button href={`${path(locale, 'contact')}#quote-form`} variant="whatsapp" size="sm">{t('cta.quote')}</Button></div>
+      <div class="hidden md:block"><Button href={`${path(locale, 'contact')}#quote-form`} variant="ember" size="sm">{t('cta.quote')}</Button></div>
       <button
         type="button"
         data-menu-toggle
         aria-expanded="false"
         aria-controls="mobile-menu"
-        class="inline-flex size-11 items-center justify-center rounded-full text-white ring-1 ring-white/25 transition-colors hover:bg-white/10 lg:hidden"
+        class="inline-flex size-11 items-center justify-center rounded-full text-white ring-1 ring-white/25 transition-colors hover:bg-white/10 xl:hidden"
       >
         <span class="sr-only" data-label-open>{t('nav.open')}</span>
         <span class="sr-only hidden" data-label-close>{t('nav.close')}</span>
@@ -105,7 +105,7 @@ const links = [
   </div>
 
   <!-- Mobile menu -->
-  <div id="mobile-menu" hidden class="max-h-[calc(100dvh-4.5rem)] overflow-y-auto border-t border-white/10 bg-navy-950 text-white shadow-lift lg:hidden">
+  <div id="mobile-menu" hidden class="max-h-[calc(100dvh-4.5rem)] overflow-y-auto border-t border-white/10 bg-navy-950 text-white shadow-lift xl:hidden">
     <nav aria-label={t('nav.main')} class="container-page py-5">
       <ul class="grid gap-1">
         {
@@ -123,7 +123,8 @@ const links = [
         }
       </ul>
       <div class="mt-5 grid gap-3 border-t border-white/10 pt-5">
-        <Button href={`${path(locale, 'contact')}#quote-form`} variant="whatsapp" size="lg" class="w-full">{t('cta.quote')}</Button>
+        <Button href={`${path(locale, 'contact')}#quote-form`} variant="ember" size="lg" class="w-full">{t('cta.quote')}</Button>
+        <Button href={wa} variant="whatsapp" size="lg" class="w-full" target="_blank" rel="noopener noreferrer"><WhatsAppIcon class="size-5" />{t('cta.whatsapp')}</Button>
         <a href={`tel:${mainPhone}`} class="flex items-center justify-center gap-2 rounded-full py-3 font-semibold text-white ring-1 ring-white/20">
           <Phone class="size-4 text-ice-300" aria-hidden="true" />
           <span dir="ltr">{formatPhone(mainPhone)}</span>
@@ -173,7 +174,7 @@ const links = [
       }
     });
     menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
-    window.matchMedia('(min-width: 64rem)').addEventListener('change', (m) => m.matches && setOpen(false));
+    window.matchMedia('(min-width: 80rem)').addEventListener('change', (m) => m.matches && setOpen(false));
   }
   initHeader();
 </script>

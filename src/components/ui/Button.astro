@@ -4,7 +4,7 @@
  */
 import type { HTMLAttributes } from 'astro/types';
 
-type Variant = 'primary' | 'dark' | 'outline' | 'ghost' | 'light' | 'whatsapp' | 'outlineLight';
+type Variant = 'primary' | 'dark' | 'outline' | 'ghost' | 'light' | 'whatsapp' | 'outlineLight' | 'ember';
 type Size = 'sm' | 'md' | 'lg';
 
 export interface Props extends Omit<HTMLAttributes<'a'> & HTMLAttributes<'button'>, 'class'> {
@@ -25,6 +25,8 @@ const variants: Record<Variant, string> = {
   outline: 'bg-white text-navy-900 ring-1 ring-inset ring-mist-300 hover:ring-navy-900',
   ghost: 'text-navy-900 hover:bg-mist-100',
   light: 'bg-white/10 text-white ring-1 ring-inset ring-white/30 backdrop-blur-sm hover:bg-white/20',
+  // Main call to action (quote). White on ember-600: contrast 4.55:1 (AA).
+  ember: 'bg-ember-600 text-white shadow-[0_14px_30px_-12px_rgb(201_79_28/0.75)] hover:bg-[#b34416] hover:shadow-[0_18px_36px_-12px_rgb(201_79_28/0.85)]',
   outlineLight: 'text-white ring-1 ring-inset ring-white/35 hover:bg-white/10 hover:ring-ice-300',
   whatsapp: 'bg-gradient-to-r from-whatsapp-700 to-whatsapp-800 text-white shadow-[0_10px_24px_-10px_rgb(18_140_74/0.8)] hover:shadow-glow-green',
 };

@@ -29,6 +29,36 @@
       "height": 340,
       "src": "/_img/logo-210-8ca44fe7b6.webp",
       "srcset": "/_img/logo-90-ff52a29fe0.webp 90w, /_img/logo-150-f0d12a7430.webp 150w, /_img/logo-210-8ca44fe7b6.webp 210w"
+    },
+    "service-installation-climatisation": {
+      "width": 1200,
+      "height": 1600,
+      "src": "/_img/service-installation-climatisation-1200-1630cf4cb2.webp",
+      "srcset": "/_img/service-installation-climatisation-480-53545fb592.webp 480w, /_img/service-installation-climatisation-720-9e36e1d896.webp 720w, /_img/service-installation-climatisation-960-aaf4fb684b.webp 960w, /_img/service-installation-climatisation-1200-1630cf4cb2.webp 1200w"
+    },
+    "service-maintenance-climatisation": {
+      "width": 1200,
+      "height": 1600,
+      "src": "/_img/service-maintenance-climatisation-1200-1002f53dde.webp",
+      "srcset": "/_img/service-maintenance-climatisation-480-e09c55ca6f.webp 480w, /_img/service-maintenance-climatisation-720-20a9d768a2.webp 720w, /_img/service-maintenance-climatisation-960-6582273459.webp 960w, /_img/service-maintenance-climatisation-1200-1002f53dde.webp 1200w"
+    },
+    "service-reparation-climatisation": {
+      "width": 1204,
+      "height": 1600,
+      "src": "/_img/service-reparation-climatisation-1200-4d37330455.webp",
+      "srcset": "/_img/service-reparation-climatisation-480-435c5107a8.webp 480w, /_img/service-reparation-climatisation-720-af949c5a0e.webp 720w, /_img/service-reparation-climatisation-960-8377690ce3.webp 960w, /_img/service-reparation-climatisation-1200-4d37330455.webp 1200w"
+    },
+    "service-climatisation-commerciale": {
+      "width": 1200,
+      "height": 1600,
+      "src": "/_img/service-climatisation-commerciale-1200-97ddc798d5.webp",
+      "srcset": "/_img/service-climatisation-commerciale-480-871bd4419e.webp 480w, /_img/service-climatisation-commerciale-720-94c0a8b5da.webp 720w, /_img/service-climatisation-commerciale-960-898554b70f.webp 960w, /_img/service-climatisation-commerciale-1200-97ddc798d5.webp 1200w"
+    },
+    "service-ventilation": {
+      "width": 720,
+      "height": 960,
+      "src": "/_img/service-ventilation-720-e83327fc1f.webp",
+      "srcset": "/_img/service-ventilation-480-f61643aca6.webp 480w, /_img/service-ventilation-720-e83327fc1f.webp 720w"
     }
   },
   "og": {

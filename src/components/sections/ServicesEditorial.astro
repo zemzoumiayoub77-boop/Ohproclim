@@ -1,0 +1,82 @@
+---
+/**
+ * Services, editorial layout (v3): the first two services as large picture
+ * blocks, the others as a numbered list with a thumbnail. Pictures are real
+ * photos of the company's work, or a labelled illustration (ServiceVisual).
+ * The list of services comes from the database (admin › Services).
+ */
+import { ArrowRight, ArrowUpRight } from '@lucide/astro';
+import ServiceVisual from '@/components/ui/ServiceVisual.astro';
+import { path, type Locale } from '@/i18n/config';
+import { useTranslations } from '@/i18n/ui';
+import { getSite } from '@/lib/server/site';
+
+export interface Props {
+  locale: Locale;
+  headingLevel?: 'h2' | 'h3';
+}
+const { locale, headingLevel: H = 'h3' } = Astro.props;
+const t = useTranslations(locale);
+const { services } = await getSite(Astro.locals);
+const featured = services.slice(0, 2);
+const rest = services.slice(2);
+const num = (i: number) => String(i + 1).padStart(2, '0');
+---
+
+<div class="grid gap-5 lg:grid-cols-12 lg:gap-6" data-reveal-group>
+  {
+    featured.map((s, i) => (
+      <article
+        class:list={[
+          'group relative isolate flex min-h-[26rem] flex-col justify-end overflow-hidden rounded-[1.75rem] bg-navy-950 text-white shadow-[0_30px_60px_-30px_rgb(6_17_31/0.55)] ring-1 ring-navy-900/10',
+          i === 0 ? 'lg:col-span-7 lg:min-h-[34rem]' : 'lg:col-span-5 lg:min-h-[34rem]',
+        ]}
+      >
+        <div class="absolute inset-0 -z-10 transition-transform duration-[1.2s] ease-out-quint group-hover:scale-[1.04]">
+          <ServiceVisual dbSlug={s.dbSlug} icon={s.icon} title={s.title[locale]} locale={locale} sizes={i === 0 ? '(min-width: 1280px) 720px, (min-width: 1024px) 58vw, 100vw' : '(min-width: 1280px) 520px, (min-width: 1024px) 42vw, 100vw'} />
+        </div>
+        <div aria-hidden="true" class="absolute inset-0 -z-10 bg-gradient-to-t from-navy-950 via-navy-950/55 to-navy-950/5" />
+        <span aria-hidden="true" class="absolute start-6 top-5 font-display text-7xl leading-none text-white/25 sm:start-8 sm:top-7">{num(i)}</span>
+        <div class="p-6 sm:p-8 lg:p-10">
+          <H class="font-display text-4xl leading-[0.95] tracking-wide uppercase sm:text-5xl rtl:font-arabic rtl:text-3xl rtl:font-bold rtl:normal-case">{s.title[locale]}</H>
+          <p class="mt-3 max-w-md text-[0.97rem] leading-relaxed text-white/80">{s.summary[locale]}</p>
+          <a
+            href={path(locale, 'services', s.slug[locale])}
+            class="mt-6 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/25 backdrop-blur transition-colors after:absolute after:inset-0 hover:bg-white hover:text-navy-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ice-300"
+          >
+            {t('cta.more')}<span class="sr-only">: {s.title[locale]}</span>
+            <ArrowRight class="size-4 rtl:rotate-180" aria-hidden="true" />
+          </a>
+        </div>
+      </article>
+    ))
+  }
+</div>
+
+{
+  rest.length > 0 && (
+    <ol class="mt-8 border-t border-mist-200 lg:mt-12" data-reveal-group>
+      {rest.map((s, i) => (
+        <li class="group relative border-b border-mist-200">
+          <div class="grid grid-cols-[auto_1fr_auto] items-center gap-x-5 gap-y-2 py-6 sm:gap-x-8 lg:grid-cols-[5rem_minmax(0,1.1fr)_minmax(0,1fr)_9rem] lg:py-8">
+            <span aria-hidden="true" class="font-display text-3xl leading-none text-mist-300 transition-colors duration-300 group-hover:text-ember-500 sm:text-4xl">{num(i + featured.length)}</span>
+            <H class="font-display text-[1.9rem] leading-none tracking-wide text-navy-900 uppercase sm:text-4xl rtl:font-arabic rtl:text-2xl rtl:font-bold rtl:normal-case">
+              <a href={path(locale, 'services', s.slug[locale])} class="rounded-sm after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-600">
+                {s.title[locale]}
+              </a>
+            </H>
+            <p class="col-span-3 col-start-1 text-[0.95rem] leading-relaxed text-mist-600 sm:col-span-2 sm:col-start-2 lg:col-span-1 lg:col-start-3 lg:row-start-1">{s.summary[locale]}</p>
+            <div class="relative col-start-3 row-start-1 hidden aspect-[4/3] w-28 overflow-hidden rounded-2xl ring-1 ring-mist-200 sm:block lg:col-start-4 lg:w-36">
+              <div class="size-full transition-transform duration-700 ease-out-quint group-hover:scale-110">
+                <ServiceVisual dbSlug={s.dbSlug} icon={s.icon} title={s.title[locale]} locale={locale} sizes="160px" compact />
+              </div>
+              <span aria-hidden="true" class="absolute end-2 bottom-2 flex size-8 items-center justify-center rounded-full bg-white text-navy-900 opacity-0 shadow transition-opacity duration-300 group-hover:opacity-100">
+                <ArrowUpRight class="size-4 rtl:-scale-x-100" />
+              </span>
+            </div>
+          </div>
+        </li>
+      ))}
+    </ol>
+  )
+}

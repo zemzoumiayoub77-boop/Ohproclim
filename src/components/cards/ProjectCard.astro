@@ -18,15 +18,19 @@ export interface Props {
   headingLevel?: 'h2' | 'h3';
   /** The first card of the projects page is usually the largest image on screen. */
   fetchpriority?: 'high' | undefined;
+  /** Editorial grid: rendered sizes, and whether the card fills a tall cell. */
+  sizes?: string;
+  tall?: boolean;
+  class?: string;
 }
-const { title, city, category, year, href, image, alt, loading = 'lazy', headingLevel: H = 'h3', fetchpriority } = Astro.props;
+const { title, city, category, year, href, image, alt, loading = 'lazy', headingLevel: H = 'h3', fetchpriority, tall = false, class: className = '' } = Astro.props;
 // Rendered card width (container-page padding and grid gaps), so phones do not download desktop sizes.
-const sizes = '(min-width: 1248px) 374px, (min-width: 1024px) calc((100vw - 8rem) / 3), (min-width: 640px) calc((100vw - 6rem) / 2), calc(100vw - 2.5rem)';
+const sizes = Astro.props.sizes ?? '(min-width: 1248px) 374px, (min-width: 1024px) calc((100vw - 8rem) / 3), (min-width: 640px) calc((100vw - 6rem) / 2), calc(100vw - 2.5rem)';
 const imgClass = 'size-full object-cover transition-transform duration-700 ease-out-quint group-hover:scale-[1.06]';
 ---
 
-<article class="group relative overflow-hidden rounded-card bg-navy-900 shadow-card ring-1 ring-navy-900/5 transition-[box-shadow,transform] duration-500 ease-out-quint hover:-translate-y-1 hover:shadow-lift">
-  <div class="aspect-[4/3] overflow-hidden">
+<article class:list={[className, tall && 'lg:h-full']} class="group relative overflow-hidden rounded-card bg-navy-900 shadow-card ring-1 ring-navy-900/5 transition-[box-shadow,transform] duration-500 ease-out-quint hover:-translate-y-1 hover:shadow-lift">
+  <div class:list={['overflow-hidden', tall ? 'aspect-[4/3] lg:aspect-auto lg:h-full lg:min-h-[32rem]' : 'aspect-[4/3]']}>
     {
       image === null ? (
         <div class="flex size-full items-center justify-center bg-navy-800 text-navy-600">

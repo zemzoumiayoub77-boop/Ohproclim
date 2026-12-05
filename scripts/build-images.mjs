@@ -40,6 +40,15 @@ export const IMAGES = {
   cta: { src: 'src/assets/photos/hotel-lounge-interior.jpeg', widths: [640, 1024, 1440], quality: 55 },
   // 600 × 340 source: multiples of 30 px keep the exact 30:17 ratio. Shown about 68 px wide.
   logo: { src: 'src/assets/brand/logo-mark.png', widths: [90, 150, 210], quality: 90 },
+  // v3: one REAL photo of the company's own work per service (taken from its
+  // published projects, see docs/IMAGE_SOURCES.md). Residential air
+  // conditioning has no real photo yet: it uses a drawn illustration
+  // (src/components/ui/ServiceVisual.astro), never a stock photo.
+  'service-installation-climatisation': { src: 'src/assets/photos/services/installation-climatisation.webp', widths: [480, 720, 960, 1200], quality: 72 },
+  'service-maintenance-climatisation': { src: 'src/assets/photos/services/maintenance-climatisation.webp', widths: [480, 720, 960, 1200], quality: 72 },
+  'service-reparation-climatisation': { src: 'src/assets/photos/services/reparation-climatisation.webp', widths: [480, 720, 960, 1200], quality: 72 },
+  'service-climatisation-commerciale': { src: 'src/assets/photos/services/climatisation-commerciale.webp', widths: [480, 720, 960, 1200], quality: 72 },
+  'service-ventilation': { src: 'src/assets/photos/services/ventilation.webp', widths: [480, 720], quality: 74 },
 };
 
 /** Default image shown when a page is shared (Facebook, WhatsApp, LinkedIn…). */

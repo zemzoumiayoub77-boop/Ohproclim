@@ -63,7 +63,7 @@ const scrollThrough = (page) =>
         }
         if (p.split('/').length === 3) {
           // Home page
-          ok((await page.locator('main section').first().locator('a[href*="/"] img').count()) >= 1, `${where}: hero photo collage shows projects`);
+          ok((await page.locator('main section').first().locator('a[href*="/"] img').count()) >= 1, `${where}: hero shows a real project`);
           ok((await page.locator('[role="region"] ul').first().locator('a').count()) >= 3, `${where}: services strip`);
         }
         await scrollThrough(page);
@@ -86,6 +86,21 @@ const scrollThrough = (page) =>
   }
 
   // One jump to the bottom (like an anchor link): the blocks jumped over are shown too.
+  // The header must never clip the logo (e.g. "PRO CLII"), at every desktop width.
+  for (const width of [1024, 1180, 1280, 1366, 1440, 1536]) {
+    const wctx = await browser.newContext({ viewport: { width, height: 800 } });
+    const wp = await wctx.newPage();
+    for (const p of ['/fr/', '/ar/', '/en/']) {
+      await wp.goto(B + p);
+      const logo = await wp.evaluate(() => {
+        const a = document.querySelector('header .container-page > a');
+        return { scroll: a.scrollWidth, client: a.clientWidth };
+      });
+      ok(logo.scroll <= logo.client + 1, `${width}px ${p}: logo not clipped in the header (${logo.scroll} > ${logo.client})`);
+    }
+    await wctx.close();
+  }
+
   const jctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true });
   await turnstileStub(jctx);
   const jp = await jctx.newPage();
