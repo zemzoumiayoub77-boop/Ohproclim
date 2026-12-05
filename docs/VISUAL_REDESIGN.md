@@ -4,23 +4,32 @@ Branch **`v4/visual-balance`** (from `v3/premium-pwa`, which is live since
 tag `deploy-2026-12-05-v3`). Nothing is deployed. Production, DNS, e-mail,
 Firebase, Cloudflare data and `main` were not touched.
 
-## 0. Status of the AI images — read first
+## 0. Status of the AI images
 
-**The 8 AI images are not generated yet.** This environment has no image
-generator:
-- no image-generation tool or API key is configured;
-- the only free generator reachable without an account (Pollinations,
-  anonymous) gives a low-quality model with a **watermark**: unusable on a
-  premium site, so nothing from it was kept;
-- better generators need an account or a paid plan; their free limits and
-  licence terms could not be checked from here. Following your rule, no
-  paid service was used.
+**All images are in (2026-12-05).** The owner generated them with Google
+Gemini from the prompts in §3 and sent them in the conversation:
+- 8 slots plus the heat pump;
+- each one checked by eye: no visible watermark, text or legible logo
+  (only tiny unreadable marks on two units); equipment technically
+  credible (pipes run to the units, fan grilles, flush cassettes, natural
+  hands);
+- imported with `scripts/import-illustration.mjs`.
 
-Everything else is done: the layout, the slots, the alt texts in 3
-languages, the prompts, the import tool and the checks. **The deploy
-refuses to run while an image is missing** (`check-production`), so the site
-can never go live with placeholders. §5 explains how to add the images
-(about 15 minutes).
+Sizes received:
+- 1200 × 896 (4:3), cropped to 1195 × 896;
+- hero 1376 × 768 (16:9), cropped to 1365 × 768.
+
+On screens wider than 1365 px the hero is enlarged a little by the
+browser. A 2400 px version would be sharper on large screens; it is
+optional.
+
+Page weight:
+- hero 19–42 KB depending on the screen;
+- service cards 7–35 KB each, lazy;
+- company image 11–75 KB, lazy.
+
+The images carry Google's invisible SynthID mark (not visible). Their use
+is governed by Gemini's terms, which the owner accepted.
 
 ## 1. Image inventory (before, on the live v3 home page)
 
@@ -43,17 +52,17 @@ can never go live with placeholders. §5 explains how to add the images
 
 | Slot | Replaces | New file (`src/assets/illustrations/`) | Ratio, minimum width | Status |
 |---|---|---|---|---|
-| Hero background (technician installing an air conditioner) | rooftop photo | `hero-technicien-installation-climatisation.webp` | 16:9, ≥ 1600 px (2400 ideal) | ✗ to generate |
-| L'entreprise (outdoor AC units, clearly visible) | kitchen photo | `entreprise-unites-climatisation-toiture.webp` | 4:3, ≥ 1200 px | ✗ to generate |
-| 01 Installation | project photo | `service-installation-climatisation.webp` | 4:3, ≥ 1200 px | ✗ to generate |
-| 02 Maintenance | project photo | `service-maintenance-climatisation.webp` | 4:3 | ✗ to generate |
-| 03 Réparation | project photo | `service-reparation-climatisation.webp` | 4:3 | ✗ to generate |
-| 04 Résidentielle | SVG drawing | `service-climatisation-residentielle.webp` | 4:3 | ✗ to generate |
-| 05 Commerciale | project photo | `service-climatisation-commerciale.webp` | 4:3 | ✗ to generate |
-| 06 Ventilation | project photo | `service-ventilation.webp` | 4:3 | ✗ to generate |
+| Hero background (technician installing an air conditioner) | rooftop photo | `hero-technicien-installation-climatisation.webp` | 16:9, ≥ 1600 px (2400 ideal) | ✓ added |
+| L'entreprise (outdoor AC units, clearly visible) | kitchen photo | `entreprise-unites-climatisation-toiture.webp` | 4:3, ≥ 1200 px | ✓ added |
+| 01 Installation | project photo | `service-installation-climatisation.webp` | 4:3, ≥ 1200 px | ✓ added |
+| 02 Maintenance | project photo | `service-maintenance-climatisation.webp` | 4:3 | ✓ added |
+| 03 Réparation | project photo | `service-reparation-climatisation.webp` | 4:3 | ✓ added |
+| 04 Résidentielle | SVG drawing | `service-climatisation-residentielle.webp` | 4:3 | ✓ added |
+| 05 Commerciale | project photo | `service-climatisation-commerciale.webp` | 4:3 | ✓ added |
+| 06 Ventilation | project photo | `service-ventilation.webp` | 4:3 | ✓ added |
 | Latest project (bar under the hero) | its photo (duplicate) | none: text link with an icon | — | Done |
 
-Until an image is added, its slot shows the previous picture (hero:
+If an image file is ever removed, its slot shows the previous picture (hero:
 rooftop photo; L'entreprise: kitchen photo) or, for services, the labelled
 drawn placeholder: **never a Réalisations photo**. The old service copies in
 `src/assets/photos/services/` are no longer used by the site. They are
@@ -214,13 +223,14 @@ Measured values per page and width: `docs/v4/visual-metrics.json`.
 
 Screenshots: `docs/v4/` (hero, L'entreprise, services, projects at 1440 px;
 hero, L'entreprise, services at 390 and 360 px; services at 768 px; Arabic hero
-and services). They show the **current fallbacks**: rooftop hero, kitchen
-photo, drawn service placeholders. They must be retaken once the images are in.
+and services), **with the final images**.
 
 ## 7. Remaining
 
-1. **Generate the 8 images** (§5). Blocks going live, on purpose.
-2. Retake the screenshots and check the images by eye on the real pages.
-3. Re-measure Lighthouse on the preview, now with a larger hero image (the
+1. Optional: a sharper hero (2400 px wide) from the same Gemini conversation.
+2. Re-measure Lighthouse on the preview, now with a larger hero image (the
    hero now covers the full width).
-4. Owner approval, then deploy as usual.
+3. Owner approval, then deploy as usual.
+
+**Heat pump:** `service-pompe-a-chaleur.webp` is in place. It shows only if the
+"Pompe à chaleur" service (a draft today) is published in admin › Services.

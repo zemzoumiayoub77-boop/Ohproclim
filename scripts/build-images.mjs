@@ -78,6 +78,8 @@ async function plan() {
     const meta = await sharp(input).metadata();
     // Illustrations: keep the widths the file can give (never upscaled).
     const widths = cfg.widths.filter((w) => w <= meta.width);
+    // An illustration narrower than its largest width also gets its own full width.
+    if (cfg.upTo && meta.width < Math.max(...cfg.widths) && widths.at(-1) !== meta.width) widths.push(meta.width);
     if (cfg.upTo && widths.length === 0) throw new Error(`${cfg.src} is ${meta.width} px wide, smaller than ${cfg.widths[0]} px`);
     if (!cfg.upTo && widths.length !== cfg.widths.length) throw new Error(`${cfg.src} is ${meta.width} px wide, smaller than ${Math.max(...cfg.widths)} px`);
     const srcset = widths.map((w) => {

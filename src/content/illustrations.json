@@ -1,5 +1,5 @@
 {
-  "_comment": "Illustrative images (AI-generated) for the general presentation of the company and its services. NEVER photos of real jobs: real jobs stay in Réalisations (projects, from the database). Files live in src/assets/illustrations/; a missing file falls back (see docs/VISUAL_REDESIGN.md). Prompts are the exact text used to generate each image.",
+  "_comment": "Illustrative images (AI-generated) for the general presentation of the company and its services. NEVER photos of real jobs: real jobs stay in Réalisations (projects, from the database). Files live in src/assets/illustrations/; a missing file falls back (see docs/VISUAL_REDESIGN.md). Prompts are the exact text used to generate each image. service-pompe-a-chaleur is used only if that service (a draft in admin › Services) is published.",
   "style": "Professional corporate architectural photography for a premium HVAC company, full-frame camera, natural soft daylight with subtle warm architectural lighting, clean neutral colour grading with cool white, navy and light blue tones, realistic, sharp, high detail, technically accurate and correctly installed HVAC equipment, tidy professional environment, no text, no letters, no logos, no brand names, no watermark.",
   "negative": "text, letters, numbers, logo, brand name, watermark, signature, futuristic, sci-fi, neon, cartoon, illustration, CGI look, distorted or impossible equipment, floating units, tangled cables, deformed hands, extra fingers, distorted faces, dirty, cluttered, low quality, blurry",
   "images": {
@@ -7,7 +7,7 @@
       "file": "hero-technicien-installation-climatisation.webp",
       "minWidth": 1600,
       "ratio": "16:9 (e.g. 2400 × 1350)",
-      "position": "72% 45%",
+      "position": "72% 8%",
       "prompt": "Wide-angle photograph of a professional HVAC technician in a clean navy blue work uniform, standing on a stepladder and installing a modern white wall-mounted split air conditioner (or a ceiling cassette unit) in a bright, elegant modern commercial interior, hands on the unit, insulated copper refrigerant pipes neatly routed, organised tools, sophisticated architectural lighting and large windows. The technician and the air conditioner are on the right third of the frame; the left 45 % of the image is calm, softly lit and uncluttered (negative space for website text). Wide 16:9 composition, realistic, technically correct installation.",
       "alt": {
         "fr": "Technicien installant un climatiseur dans un local professionnel moderne (image d’illustration)",
@@ -97,6 +97,18 @@
         "fr": "Réseau de gaines de ventilation et centrale de traitement d’air (image d’illustration)",
         "ar": "شبكة قنوات تهوية ووحدة معالجة الهواء (صورة توضيحية)",
         "en": "Ventilation ductwork and air handling unit (illustrative image)"
+      }
+    },
+    "service-pompe-a-chaleur": {
+      "file": "service-pompe-a-chaleur.webp",
+      "minWidth": 1200,
+      "ratio": "4:3",
+      "position": "50% 50%",
+      "prompt": "Modern heat pump installation for a building: an outdoor air-to-water heat pump unit with fan grille and insulated refrigerant and water pipes connected cleanly to a wall-mounted hydro-box or indoor hydraulic module in a tidy technical room or exterior wall, daylight, realistic technical equipment, no text, no logos, no watermark.",
+      "alt": {
+        "fr": "Pompe à chaleur air-eau : unité extérieure et module hydraulique (image d’illustration)",
+        "ar": "مضخة حرارية هواء-ماء: وحدة خارجية ووحدة هيدروليكية (صورة توضيحية)",
+        "en": "Air-to-water heat pump: outdoor unit and hydraulic module (illustrative image)"
       }
     }
   }

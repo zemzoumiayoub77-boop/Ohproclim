@@ -29,6 +29,60 @@
       "height": 340,
       "src": "/_img/logo-210-8ca44fe7b6.webp",
       "srcset": "/_img/logo-90-ff52a29fe0.webp 90w, /_img/logo-150-f0d12a7430.webp 150w, /_img/logo-210-8ca44fe7b6.webp 210w"
+    },
+    "illus-hero": {
+      "width": 1365,
+      "height": 768,
+      "src": "/_img/illus-hero-1365-15487dc377.webp",
+      "srcset": "/_img/illus-hero-768-94bf6737f7.webp 768w, /_img/illus-hero-1152-e4d1fa27ff.webp 1152w, /_img/illus-hero-1365-15487dc377.webp 1365w"
+    },
+    "illus-entreprise": {
+      "width": 1195,
+      "height": 896,
+      "src": "/_img/illus-entreprise-1195-ced9f058bf.webp",
+      "srcset": "/_img/illus-entreprise-400-5ed189d55d.webp 400w, /_img/illus-entreprise-600-453fbaa203.webp 600w, /_img/illus-entreprise-800-17070b82ed.webp 800w, /_img/illus-entreprise-1195-ced9f058bf.webp 1195w"
+    },
+    "illus-service-installation-climatisation": {
+      "width": 1195,
+      "height": 896,
+      "src": "/_img/illus-service-installation-climatisation-1195-dc0154e169.webp",
+      "srcset": "/_img/illus-service-installation-climatisation-400-22103c4334.webp 400w, /_img/illus-service-installation-climatisation-600-385321248c.webp 600w, /_img/illus-service-installation-climatisation-800-940e45af41.webp 800w, /_img/illus-service-installation-climatisation-1195-dc0154e169.webp 1195w"
+    },
+    "illus-service-maintenance-climatisation": {
+      "width": 1195,
+      "height": 896,
+      "src": "/_img/illus-service-maintenance-climatisation-1195-60714fa194.webp",
+      "srcset": "/_img/illus-service-maintenance-climatisation-400-0521e2d22e.webp 400w, /_img/illus-service-maintenance-climatisation-600-ae82d998d2.webp 600w, /_img/illus-service-maintenance-climatisation-800-86adf57cc7.webp 800w, /_img/illus-service-maintenance-climatisation-1195-60714fa194.webp 1195w"
+    },
+    "illus-service-reparation-climatisation": {
+      "width": 1195,
+      "height": 896,
+      "src": "/_img/illus-service-reparation-climatisation-1195-4ed3ed7db2.webp",
+      "srcset": "/_img/illus-service-reparation-climatisation-400-667fd65bc3.webp 400w, /_img/illus-service-reparation-climatisation-600-9479e67c76.webp 600w, /_img/illus-service-reparation-climatisation-800-c64c5ed0c0.webp 800w, /_img/illus-service-reparation-climatisation-1195-4ed3ed7db2.webp 1195w"
+    },
+    "illus-service-climatisation-residentielle": {
+      "width": 1195,
+      "height": 896,
+      "src": "/_img/illus-service-climatisation-residentielle-1195-3d9b01b440.webp",
+      "srcset": "/_img/illus-service-climatisation-residentielle-400-f05e093cc4.webp 400w, /_img/illus-service-climatisation-residentielle-600-c0effff919.webp 600w, /_img/illus-service-climatisation-residentielle-800-d7ef249589.webp 800w, /_img/illus-service-climatisation-residentielle-1195-3d9b01b440.webp 1195w"
+    },
+    "illus-service-climatisation-commerciale": {
+      "width": 1195,
+      "height": 896,
+      "src": "/_img/illus-service-climatisation-commerciale-1195-1efc831ee9.webp",
+      "srcset": "/_img/illus-service-climatisation-commerciale-400-2bcc5395ef.webp 400w, /_img/illus-service-climatisation-commerciale-600-3a743f3809.webp 600w, /_img/illus-service-climatisation-commerciale-800-0dd3c589c3.webp 800w, /_img/illus-service-climatisation-commerciale-1195-1efc831ee9.webp 1195w"
+    },
+    "illus-service-ventilation": {
+      "width": 1195,
+      "height": 896,
+      "src": "/_img/illus-service-ventilation-1195-af0a58a1ef.webp",
+      "srcset": "/_img/illus-service-ventilation-400-97c0503ad0.webp 400w, /_img/illus-service-ventilation-600-43df0d32ce.webp 600w, /_img/illus-service-ventilation-800-031c7c7018.webp 800w, /_img/illus-service-ventilation-1195-af0a58a1ef.webp 1195w"
+    },
+    "illus-service-pompe-a-chaleur": {
+      "width": 1195,
+      "height": 896,
+      "src": "/_img/illus-service-pompe-a-chaleur-1195-70893b253a.webp",
+      "srcset": "/_img/illus-service-pompe-a-chaleur-400-ee3c842d05.webp 400w, /_img/illus-service-pompe-a-chaleur-600-aecd4d1f31.webp 600w, /_img/illus-service-pompe-a-chaleur-800-abdc1822ec.webp 800w, /_img/illus-service-pompe-a-chaleur-1195-70893b253a.webp 1195w"
     }
   },
   "og": {

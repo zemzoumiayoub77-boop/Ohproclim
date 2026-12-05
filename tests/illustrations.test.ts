@@ -4,10 +4,10 @@ import data from '@/content/illustrations.json';
 import { cropBox, target } from '../scripts/import-illustration.mjs';
 import { checkIllustrations } from '../scripts/check-production.mjs';
 
-const services = ['installation-climatisation', 'maintenance-climatisation', 'reparation-climatisation', 'climatisation-residentielle', 'climatisation-commerciale', 'ventilation'];
+const services = ['installation-climatisation', 'maintenance-climatisation', 'reparation-climatisation', 'climatisation-residentielle', 'climatisation-commerciale', 'ventilation', 'pompe-a-chaleur'];
 
 describe('illustrations.json', () => {
-  it('has the hero, the company image and one image per service, each with its own file', () => {
+  it('has the hero, the company image and one image per service (incl. the draft heat pump), each with its own file', () => {
     expect(Object.keys(data.images).sort()).toEqual(['entreprise', 'hero', ...services.map((s) => `service-${s}`)].sort());
     const files = Object.values(data.images).map((i) => i.file);
     expect(new Set(files).size).toBe(files.length);
