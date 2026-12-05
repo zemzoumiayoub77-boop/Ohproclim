@@ -156,3 +156,15 @@ The step-by-step setup is in `docs/DEPLOYMENT.md` §B5.2. In short:
 - **Session duration:** 24 hours.
 - The audience (AUD) tag goes into `ACCESS_AUD`, and the team domain into `ACCESS_TEAM_DOMAIN`.
 - Then run `npm run check:prod`, and after deploying `npm run check:live -- <address>`.
+
+
+## v3: admin app (PWA) and push notifications
+
+Details: `docs/PWA_ARCHITECTURE.md` §2. Summary:
+
+- The service worker (`/pwa/admin-sw.js`, scope `/admin`) caches only the offline page and two icons; it never caches admin pages, API answers, customer data or Access tokens, and passes every admin page request to the network unchanged (Cloudflare Access still applies). CSP `worker-src 'self'` on admin pages only.
+- Push subscription and notification APIs are admin routes (Access + Worker token check, same-origin JSON, rate limit, admin journal).
+- Subscriptions are validated server-side: known browser push services only (no arbitrary URL can be called by the Worker), valid P-256 keys; at most 5 active devices.
+- Push payloads contain fixed texts and an `/admin` address only, never customer data, and are end-to-end encrypted (RFC 8291).
+- The VAPID private key exists only as the Worker secret `VAPID_PRIVATE_KEY`; `check-production` refuses it in `wrangler.jsonc` and refuses the test-only `PUSH_TEST_ORIGIN`.
+- Logs never contain push endpoints or customer data.

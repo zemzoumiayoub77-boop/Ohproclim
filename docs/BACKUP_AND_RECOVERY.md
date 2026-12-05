@@ -264,3 +264,10 @@ At that point, delete old quote requests in the admin, or split the snapshot per
 - Automatic snapshots are kept ~3 months and then deleted automatically. Ask the director to keep downloaded copies for a similar period, and to delete older ones.
 - A deleted quote request stays in older backups until they expire. Say so if a customer asks for deletion. Within 3 months it is gone from the automatic copies; the director deletes it from downloaded copies by deleting old files.
 - Never commit, e-mail or message a backup file.
+
+
+## v3 additions
+
+- The weekly snapshot and the restore script include the new tables `admin_notifications`, `push_subscriptions` and `notification_settings` (`notification_settings` is restored with `INSERT OR REPLACE`, since migration 0005 already seeds it).
+- **Before any production migration**, `npm run deploy` exports the whole database to the private bucket: `ohproclim-private/backups/d1/pre-migration-<date>.sql` (`scripts/migrate-remote.mjs`). If that export fails, nothing is migrated or deployed. These files are not listed in the admin's backup card (which lists the weekly snapshots); download one with `npx wrangler r2 object get ohproclim-private/backups/d1/pre-migration-<date>.sql --remote --file backup.sql`. Restore a `.sql` export like the `npm run backup` files ("Restoring a `.sql` file" above). This is done at deployment time only: it is **not** an automatic backup.
+- D1 Time Travel (point-in-time restore, last 7 days on the Free plan) remains available as before.

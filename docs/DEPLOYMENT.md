@@ -401,12 +401,15 @@ Owner's choice (2026-12-04). Nothing deploys on an ordinary push: only a **`depl
 **One-time setup (owner):**
 1. **Cloudflare token for GitHub**: Profile → API Tokens → Create Custom Token `ohproclim-deploy-github`.
    - Account: *Workers Scripts* Edit, *Workers R2 Storage* Read, *D1* Read, *Account Settings* Read.
+   - **Since v3 (admin app + notifications):** *D1* **Edit** and *Workers R2 Storage* **Edit** are also needed, for the migration step below (backup of the database into the private bucket, then the migration). Without them the deployment stops before changing anything, with the message *"backup before migration failed, migration NOT applied … Nothing was deployed"*. To change it: Cloudflare → My Profile → API Tokens → `ohproclim-deploy-github` → Edit → set those two to Edit → Continue → Update token (the token value does not change; nothing to update in GitHub).
    - Zone `ohproclim.com`: *Zone* Read, *Workers Routes* Edit, *DNS* Edit.
    - End date: 1 year at most; renew it before it expires (the deploy then fails with 401 and nothing changes).
 2. **GitHub** → repository → Settings → Environments → **New environment** `production`:
    - **Required reviewers**: tick, add the owner's account.
    - **Deployment branches and tags**: *Selected branches and tags* → Add rule → type **Tag**, pattern `deploy-*`.
    - **Environment secrets** → Add secret `CLOUDFLARE_API_TOKEN` = the token from step 1 (pasted only there).
+
+**What `npm run deploy` does, in order (v3):** production config and secrets check → type checks → unit tests → build → browser-bundle check → `scripts/ensure-vapid.mjs` (creates the push key `VAPID_PRIVATE_KEY` once if it is missing; never printed) → `scripts/migrate-remote.mjs` (if the production database lacks a migration: exports it to `ohproclim-private/backups/d1/pre-migration-<date>.sql`, then applies the migrations; stops everything if the backup fails) → `wrangler deploy`. Every step must succeed for the next one to run.
 
 **Each deployment:**
 1. Commit the change (e.g. the `routes` of stage 4) on the release branch; wait for CI to be green.
