@@ -17,7 +17,7 @@
  * Screenshots of the hero, company, services and projects sections go to
  * .e2e/shots/visual/.
  */
-const { BROWSER, B, shots } = require('./env.cjs');
+const { BROWSER, B, shots, FAKE_TURNSTILE } = require('./env.cjs');
 const engine = require('playwright')[BROWSER];
 const SHOTS = shots('visual');
 const metrics = [];
@@ -51,6 +51,8 @@ const inRange = (v, [a, b]) => v >= a - 0.5 && v <= b + 0.5;
   const browser = await engine.launch();
   for (const vp of VIEWPORTS) {
     const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, isMobile: vp.isMobile, hasTouch: vp.hasTouch, reducedMotion: 'reduce' });
+    // The home page now has the review form, which loads Turnstile when it comes near: stand-in, no outside network.
+    await ctx.route('https://challenges.cloudflare.com/**', (r) => r.fulfill({ contentType: 'text/javascript', body: FAKE_TURNSTILE }));
     const page = await ctx.newPage();
     for (const lang of LANGS) {
       const where = `${vp.name} /${lang}/`;
