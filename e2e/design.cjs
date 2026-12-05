@@ -11,7 +11,7 @@
  *  - the contact bar of the header shows only the company's saved details.
  * Full-page screenshots go to .e2e/shots/design/ to compare by eye.
  */
-const { BROWSER, B, shots } = require('./env.cjs');
+const { BROWSER, B, shots, turnstileStub } = require('./env.cjs');
 const engine = require('playwright')[BROWSER];
 const SHOTS = shots('design');
 
@@ -42,6 +42,7 @@ const scrollThrough = (page) =>
   const browser = await engine.launch();
   for (const vp of VIEWPORTS) {
     const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, isMobile: vp.isMobile, hasTouch: vp.hasTouch });
+    await turnstileStub(ctx); // the contact form's anti-spam widget is external
     const page = await ctx.newPage();
     for (const [lang, paths] of Object.entries(PAGES)) {
       for (const p of paths) {
