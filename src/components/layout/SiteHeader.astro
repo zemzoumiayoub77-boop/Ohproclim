@@ -63,7 +63,7 @@ const links = [
   </div>
 
   <div class="container-page flex h-18 items-center justify-between gap-6 lg:h-20">
-    <a href={path(locale, 'home')} class="shrink-0 rounded-md text-[1.05rem] lg:text-[1.15rem]">
+    <a href={path(locale, 'home')} class="min-w-0 overflow-hidden rounded-md text-[1.05rem] focus-visible:outline-offset-[-3px] lg:text-[1.15rem]">
       <Wordmark tone="light" />
       <span class="sr-only">, {t('nav.home')}</span>
     </a>
@@ -86,7 +86,7 @@ const links = [
       </ul>
     </nav>
 
-    <div class="flex items-center gap-3">
+    <div class="flex shrink-0 items-center gap-3">
       <div class="hidden sm:block"><LanguageSwitcher locale={locale} alternates={alternates} tone="light" /></div>
       <div class="hidden md:block"><Button href={`${path(locale, 'contact')}#quote-form`} variant="whatsapp" size="sm">{t('cta.quote')}</Button></div>
       <button

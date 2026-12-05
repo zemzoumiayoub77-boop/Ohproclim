@@ -19,6 +19,8 @@ import { LOCALES, LOCALE_META, DEFAULT_LOCALE, path, routeAlternates, type Alter
 import { useTranslations, type UiKey } from '@/i18n/ui';
 import { breadcrumbLd, jsonLd } from '@/lib/seo';
 import images from '@/assets/images.json';
+// Preloaded: the logo and titles use it from the first paint (no wider fallback).
+import bebasLatin from '@fontsource/bebas-neue/files/bebas-neue-latin-400-normal.woff2?url';
 
 export interface Props {
   title: string;
@@ -69,6 +71,7 @@ const ld = noindex ? [] : [...structuredData, ...crumbs];
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
+    <link rel="preload" href={bebasLatin} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
