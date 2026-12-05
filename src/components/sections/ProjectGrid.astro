@@ -9,25 +9,31 @@ export interface Props {
   projects: ProjectSummary[];
   headingLevel?: 'h2' | 'h3';
   eagerFirst?: boolean;
-  /** 'editorial': asymmetric grid (home), up to 5 projects, the first one large. */
-  layout?: 'grid' | 'editorial';
+  /**
+   * 'compact' (home): smaller cards, all the same size (3:2), 3 per row on
+   * computers, 2 on tablets, and a row that scrolls sideways on phones so the
+   * photos stay small and the page short.
+   */
+  layout?: 'grid' | 'compact';
 }
 const { locale, projects, headingLevel = 'h3', eagerFirst = false, layout = 'grid' } = Astro.props;
-const editorial = layout === 'editorial' && projects.length >= 3;
-// Editorial cells (12 columns on large screens) and the matching image sizes.
-const CELLS = ['lg:col-span-7 lg:row-span-2', 'lg:col-span-5', 'lg:col-span-5', 'lg:col-span-6', 'lg:col-span-6'];
-const SIZES = [
-  '(min-width: 1248px) 690px, (min-width: 1024px) 58vw, (min-width: 640px) 50vw, 100vw',
-  '(min-width: 1248px) 490px, (min-width: 1024px) 42vw, (min-width: 640px) 50vw, 100vw',
-  '(min-width: 1248px) 490px, (min-width: 1024px) 42vw, (min-width: 640px) 50vw, 100vw',
-  '(min-width: 1248px) 590px, (min-width: 1024px) 50vw, (min-width: 640px) 50vw, 100vw',
-  '(min-width: 1248px) 590px, (min-width: 1024px) 50vw, (min-width: 640px) 50vw, 100vw',
-];
-const list = editorial ? projects.slice(0, projects.length >= 5 ? 5 : 3) : projects;
+const compact = layout === 'compact';
+// Compact: full rows of 3 on computers when there are enough projects.
+const list = compact ? projects.slice(0, projects.length >= 6 ? 6 : projects.length >= 3 ? 3 : projects.length) : projects;
 const site = await getSite(Astro.locals);
+// Rendered card width (container padding, gaps), so phones do not download desktop sizes.
+const COMPACT_SIZES = '(min-width: 1248px) 374px, (min-width: 1024px) calc((100vw - 8rem) / 3), (min-width: 640px) calc((100vw - 6rem) / 2), 78vw';
 ---
 
-<div class:list={['grid gap-5 sm:grid-cols-2 lg:gap-6', editorial ? 'lg:grid-cols-12' : 'lg:grid-cols-3']} data-reveal-group>
+<div
+  class:list={[
+    compact
+      ? '-mx-[clamp(1.25rem,4vw,2.5rem)] flex snap-x snap-mandatory scroll-px-[clamp(1.25rem,4vw,2.5rem)] gap-4 overflow-x-auto px-[clamp(1.25rem,4vw,2.5rem)] pb-3 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3 lg:gap-6'
+      : 'grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6',
+  ]}
+  data-project-grid={layout}
+  data-reveal-group
+>
   {
     list.map((p, i) => (
       <ProjectCard
@@ -41,7 +47,7 @@ const site = await getSite(Astro.locals);
         loading={eagerFirst && i < 3 ? 'eager' : 'lazy'}
         fetchpriority={eagerFirst && i === 0 ? 'high' : undefined}
         headingLevel={headingLevel}
-        {...(editorial ? { sizes: SIZES[i], tall: i === 0, class: `${CELLS[i]} ${i === 0 ? 'sm:col-span-2 lg:col-span-7' : ''}` } : {})}
+        {...(compact ? { compact: true, sizes: COMPACT_SIZES, class: 'w-[78%] max-w-[22rem] shrink-0 snap-start sm:w-auto sm:max-w-none' } : {})}
       />
     ))
   }

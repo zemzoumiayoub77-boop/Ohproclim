@@ -8,7 +8,8 @@
  *  - after scrolling to the bottom, every animated ("reveal") block is fully
  *    visible: no content can stay hidden;
  *  - with "reduce motion", nothing is hidden or moving at all;
- *  - the contact bar of the header shows only the company's saved details.
+ *  - the header has no contact bar (removed at the owner's request); the
+ *    phone links it still has (mobile menu) are the company's saved numbers.
  * Full-page screenshots go to .e2e/shots/design/ to compare by eye.
  */
 const { BROWSER, B, shots, turnstileStub } = require('./env.cjs');
@@ -63,8 +64,8 @@ const scrollThrough = (page) =>
         }
         if (p.split('/').length === 3) {
           // Home page
-          ok((await page.locator('[data-recent] a[href*="/"]').count()) >= 1, `${where}: the bar under the hero links to the latest real project`);
-          ok((await page.locator('[role="region"] ul').first().locator('a').count()) >= 3, `${where}: services strip`);
+          ok((await page.locator('[data-recent], .animate-marquee').count()) === 0, `${where}: no bar or scrolling strip under the hero`);
+          ok((await page.locator('#review-form-el #rv-name').count()) === 1, `${where}: review form fields on the home page`);
         }
         await scrollThrough(page);
         const hidden = await page.evaluate(() =>
@@ -80,7 +81,8 @@ const scrollThrough = (page) =>
     if (vp.name === 'desktop') {
       const bar = await page.locator('[data-site-header] a[href^="tel:"]').evaluateAll((as) => as.map((a) => a.getAttribute('href').replace(/\D/g, '')));
       const saved = company.phones.map((x) => x.replace(/\D/g, ''));
-      ok(bar.length > 0 && bar.every((x) => saved.includes(x)), `contact bar phones are the saved ones (${bar})`);
+      ok(bar.every((x) => saved.includes(x)), `header phones are the saved ones (${bar})`);
+      ok((await page.locator('[data-site-header] a[href^="mailto:"]').count()) === 0, 'no contact bar in the header');
     }
     await ctx.close();
   }

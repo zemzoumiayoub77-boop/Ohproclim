@@ -14,8 +14,13 @@ import { getEnv } from '@/lib/server/env';
 
 export interface Props {
   locale: Locale;
+  /** Page shown after sending (default: this page). The home page sends the
+   * visitor to the reviews page, which shows the thanks and the new review. */
+  returnTo?: string | undefined;
+  /** Section background: grey (default) or white. */
+  surface?: 'mist' | 'white';
 }
-const { locale } = Astro.props;
+const { locale, returnTo, surface = 'mist' } = Astro.props;
 const F = getCopy(locale).reviews.form;
 const siteKey = String(getEnv().TURNSTILE_SITE_KEY);
 const bodyHint = F.bodyHint.replace('{min}', String(REVIEW_LIMITS.bodyMin)).replace('{max}', String(REVIEW_LIMITS.bodyMax));
@@ -23,7 +28,7 @@ const input =
   'mt-2 block w-full rounded-xl border-0 bg-white px-4 py-3 text-base text-navy-900 ring-1 ring-mist-300 placeholder:text-mist-400 focus:ring-2 focus:ring-brand-600 focus:outline-none aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-red-600';
 ---
 
-<section id="review-form" class="scroll-mt-24 bg-mist-50 py-24 lg:py-28" aria-labelledby="review-form-title">
+<section id="review-form" class:list={['scroll-mt-24', surface === 'white' ? 'bg-white py-16 lg:py-24' : 'bg-mist-50 py-24 lg:py-28']} aria-labelledby="review-form-title">
   <div class="container-page grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
     <div>
       <h2 id="review-form-title" class="text-h2 text-balance text-navy-900">{F.title}</h2>
@@ -38,6 +43,7 @@ const input =
       class="rounded-card bg-white p-6 shadow-card ring-1 ring-mist-200/80 sm:p-8"
       novalidate
       data-locale={locale}
+      data-return={returnTo}
       data-sitekey={siteKey}
       data-messages={JSON.stringify(F)}
       data-limits={JSON.stringify(REVIEW_LIMITS)}
@@ -282,7 +288,7 @@ const input =
         });
         const out = (await res.json().catch(() => ({}))) as { id?: number | null; error?: string; fields?: ReviewFieldErrors };
         if (res.ok) {
-          const url = new URL(window.location.href);
+          const url = new URL(form.dataset.return || window.location.href, window.location.href);
           // A new value each time so a second review also reloads the page.
           url.searchParams.set('merci', String(out.id ?? Date.now()));
           url.hash = out.id ? `avis-${out.id}` : 'reviews';

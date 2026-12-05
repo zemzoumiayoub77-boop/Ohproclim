@@ -11,7 +11,9 @@
  *    roughly 40–50 % of their card;
  *  - no horizontal overflow, no broken image, every image has a size;
  *  - images below the fold are lazy, the hero image is high priority;
- *  - the WhatsApp floating button does not cover the hero buttons.
+ *  - the WhatsApp floating button does not cover the hero buttons;
+ *  - project photos (Réalisations) are all 3:2, the same size, and small:
+ *    3 per row on computers, 2 on tablets, a sideways row on phones.
  * Screenshots of the hero, company, services and projects sections go to
  * .e2e/shots/visual/.
  */
@@ -80,6 +82,10 @@ const inRange = (v, [a, b]) => v >= a - 0.5 && v <= b + 0.5;
           return { card: box(li).height, media: box(media).height, mw: box(media).width, title: px(li.querySelector('h3')), titleLines: Math.round(box(li.querySelector('h3')).height / parseFloat(getComputedStyle(li.querySelector('h3')).lineHeight)) };
         });
         const imgs = [...document.images];
+        const projects = [...document.querySelectorAll('[data-section="projects"] [data-project-grid] > article')].map((a) => {
+          const r = a.firstElementChild.getBoundingClientRect();
+          return { w: r.width, h: r.height, top: Math.round(a.getBoundingClientRect().top) };
+        });
         const fab = document.querySelector('[data-whatsapp-fab], a.fixed[href*="wa.me"]');
         return {
           overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -94,6 +100,7 @@ const inRange = (v, [a, b]) => v >= a - 0.5 && v <= b + 0.5;
           noSize: imgs.filter((i) => !i.getAttribute('width') || !i.getAttribute('height')).map((i) => i.src),
           eagerBelow: imgs.filter((i) => !/\/_img\/logo-/.test(i.src) && i.loading !== 'lazy' && i.getBoundingClientRect().top + window.scrollY > window.innerHeight * 1.5).map((i) => i.src),
           fab: fab ? box(fab) : null,
+          projects,
         };
       });
 
@@ -127,6 +134,19 @@ const inRange = (v, [a, b]) => v >= a - 0.5 && v <= b + 0.5;
       }
       const heights = new Set(m.cards.map((c) => Math.round(c.media)));
       ok(heights.size === 1, `${where}: service images of different heights ${[...heights]}`);
+      // Projects: same 3:2 photo everywhere, never taller than 280 px.
+      if (m.projects.length) {
+        for (const [i, p] of m.projects.entries()) {
+          ok(Math.abs(p.w / p.h - 1.5) < 0.03, `${where}: project ${i + 1} photo ratio ${(p.w / p.h).toFixed(2)}`);
+          ok(p.h <= 280, `${where}: project ${i + 1} photo ${Math.round(p.h)}px tall`);
+        }
+        ok(new Set(m.projects.map((p) => Math.round(p.h))).size === 1, `${where}: project photos of different sizes`);
+        const perRow = m.projects.filter((p) => p.top === m.projects[0].top).length;
+        const want = vp.width >= 1024 ? 3 : vp.width >= 640 ? 2 : null;
+        if (want) ok(perRow === Math.min(want, m.projects.length), `${where}: ${perRow} projects per row, expected ${want}`);
+        else ok(m.projects[0].w < vp.width * 0.85, `${where}: phone project card ${Math.round(m.projects[0].w)}px wide (row scrolls sideways)`);
+      }
+      metrics[metrics.length - 1].projectPhoto = m.projects[0] ? `${Math.round(m.projects[0].w)}×${Math.round(m.projects[0].h)}` : null;
 
       // Screenshots: the sticky header would cover the top of each section.
       await page.addStyleTag({ content: 'header.sticky{position:relative!important}' });

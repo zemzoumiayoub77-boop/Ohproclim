@@ -4,8 +4,7 @@
  * (ServiceVisual) at a fixed 16:9 ratio (2:1 on phones), a number, the title, the summary
  * and a link to the service page. 1 column on phones, 2 on tablets, 3 on
  * computers. The list comes from the database (admin › Services).
- * A short note says the pictures are illustrations and points to the real
- * jobs (Réalisations).
+ * Each image's alt text says it is an illustration (never a real job).
  */
 import { ArrowRight } from '@lucide/astro';
 import ServiceVisual from '@/components/ui/ServiceVisual.astro';
@@ -18,10 +17,8 @@ export interface Props {
   headingLevel?: 'h2' | 'h3';
   /** dbSlug of a service to leave out (on its own page). */
   exclude?: string;
-  /** Show the note about illustrative images (default: yes). */
-  note?: boolean;
 }
-const { locale, headingLevel: H = 'h3', exclude, note = true } = Astro.props;
+const { locale, headingLevel: H = 'h3', exclude } = Astro.props;
 const t = useTranslations(locale);
 const { services } = await getSite(Astro.locals);
 const list = services.filter((s) => s.dbSlug !== exclude);
@@ -52,11 +49,3 @@ const num = (i: number) => String(i + 1).padStart(2, '0');
     ))
   }
 </ul>
-{
-  note && (
-    <p class="mt-6 text-sm text-mist-500">
-      {t('services.illusNote')}{' '}
-      <a href={path(locale, 'projects')} class="font-semibold text-brand-600 underline-offset-4 hover:underline">{t('cta.allProjects')}</a>
-    </p>
-  )
-}

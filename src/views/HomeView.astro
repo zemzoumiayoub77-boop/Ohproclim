@@ -7,7 +7,7 @@ import StaticImage from '@/components/ui/StaticImage.astro';
 import Illustration from '@/components/ui/Illustration.astro';
 import { businessLd, websiteLd } from '@/lib/seo';
 import images from '@/assets/images.json';
-import { Phone, Mail, Compass, FileText, Sparkles, Users, ArrowRight, MapPin, Snowflake } from '@lucide/astro';
+import { Phone, Mail, Compass, FileText, Sparkles, Users, ArrowRight } from '@lucide/astro';
 import { splitAccent } from '@/lib/accent';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Button from '@/components/ui/Button.astro';
@@ -17,6 +17,7 @@ import ServicesEditorial from '@/components/sections/ServicesEditorial.astro';
 import ProjectGrid from '@/components/sections/ProjectGrid.astro';
 import ProcessSection from '@/components/sections/ProcessSection.astro';
 import ReviewCard from '@/components/cards/ReviewCard.astro';
+import ReviewForm from '@/components/sections/ReviewForm.astro';
 import FaqList from '@/components/sections/FaqList.astro';
 import { path, type Locale } from '@/i18n/config';
 import { useTranslations } from '@/i18n/ui';
@@ -39,8 +40,8 @@ const [allProjects, reviews, faqs, site] = await Promise.all([
   getFaqs(locale),
   getSite(Astro.locals),
 ]);
-const { company, services } = site;
-const projects = allProjects.slice(0, 5);
+const { company } = site;
+const projects = allProjects.slice(0, 6);
 const wa = whatsappUrl(company.whatsapp, t('whatsapp.prefill'));
 const origin = (Astro.site ?? Astro.url).href;
 const ld = [
@@ -50,11 +51,6 @@ const ld = [
 const whyIcons = [Compass, FileText, Sparkles, Users];
 const [heroPlain, heroAccent] = splitAccent(C.heroTitle);
 const [contactPlain, contactAccent] = splitAccent(C.contactTitle);
-// Bar under the hero: a link to the latest published project (text only: its
-// photo is already in the projects grid below) and the cities of the
-// published projects (real data from the admin, nothing invented).
-const latest = projects[0];
-const zones = [...new Set(allProjects.map((p) => p.city).filter(Boolean))].slice(0, 6);
 ---
 
 <BaseLayout title={copy.meta.home.title} description={copy.meta.home.description} locale={locale} route="home" structuredData={ld} overlayHeader>
@@ -91,60 +87,6 @@ const zones = [...new Set(allProjects.map((p) => p.city).filter(Boolean))].slice
       </div>
     </div>
   </section>
-
-  <!-- RECENT JOBS BAR (v4): real data from the admin, under the hero -->
-  {
-    (zones.length > 0 || latest) && (
-      <div data-recent class="border-b border-white/5 bg-navy-950 text-white">
-        <div class="container-page flex flex-col gap-4 py-5 md:flex-row md:items-center md:justify-between">
-          {zones.length > 0 && (
-            <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-              <p class="text-xs font-bold tracking-[0.16em] text-mist-400 uppercase rtl:tracking-normal">{t('home.zones')}</p>
-              <ul class="flex flex-wrap gap-x-4 gap-y-1">
-                {zones.map((z) => (
-                  <li class="inline-flex items-center gap-1.5 text-sm font-semibold text-white/90">
-                    <MapPin class="size-3.5 text-ice-300" aria-hidden="true" />{z}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {latest && (
-            <a href={path(locale, 'projects', latest.slug)} class="group flex w-full min-w-0 items-center gap-3 rounded-xl p-1.5 pe-3 ring-1 ring-white/10 transition-colors hover:bg-white/5 hover:ring-ice-300/40 md:w-auto md:max-w-md">
-              <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white/5 text-ice-300"><MapPin class="size-4" aria-hidden="true" /></span>
-              <span class="min-w-0 flex-1">
-                <span class="block text-[0.7rem] font-bold tracking-[0.14em] text-ice-300 uppercase rtl:tracking-normal">{t('home.latest')}</span>
-                <span class="block truncate text-sm font-semibold text-white">{latest.title}{latest.city ? ` · ${latest.city}` : ''}</span>
-              </span>
-              <ArrowRight class="ms-1 size-4 shrink-0 text-white/60 transition-transform group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" aria-hidden="true" />
-            </a>
-          )}
-        </div>
-      </div>
-    )
-  }
-
-  <!-- SERVICES STRIP (scrolling list of the company's services) -->
-  {
-    services.length > 0 && (
-      <div class="relative overflow-hidden border-b border-white/5 bg-navy-900 py-5 text-white" aria-label={C.servicesEyebrow} role="region">
-        <div aria-hidden="true" class="pointer-events-none absolute inset-y-0 start-0 z-10 w-20 bg-gradient-to-r from-navy-900 to-transparent rtl:bg-gradient-to-l" />
-        <div aria-hidden="true" class="pointer-events-none absolute inset-y-0 end-0 z-10 w-20 bg-gradient-to-l from-navy-900 to-transparent rtl:bg-gradient-to-r" />
-        <div dir="ltr" class="flex w-max motion-safe:animate-marquee hover:[animation-play-state:paused]">
-          {[0, 1].map((copyIndex) => (
-            <ul class="flex shrink-0 items-center" aria-hidden={copyIndex === 1 ? 'true' : undefined} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
-              {services.map((s) => (
-                <li class="flex items-center">
-                  <a href={path(locale, 'services', s.slug[locale])} tabindex={copyIndex === 1 ? -1 : undefined} class="whitespace-nowrap px-5 font-display text-xl tracking-[0.06em] text-white/85 uppercase transition-colors hover:text-ice-300 rtl:font-arabic rtl:text-base rtl:font-semibold rtl:normal-case">{s.title[locale]}</a>
-                  <Snowflake class="size-4 shrink-0 text-ice-300/70" aria-hidden="true" />
-                </li>
-              ))}
-            </ul>
-          ))}
-        </div>
-      </div>
-    )
-  }
 
   <!-- COMPANY PRESENTATION (v4): two columns, illustrative image 4:3 kept in proportion to the short text -->
   <section data-section="entreprise" class="py-16 lg:py-24">
@@ -203,7 +145,7 @@ const zones = [...new Set(allProjects.map((p) => p.city).filter(Boolean))].slice
             <SectionHeading eyebrow={C.projectsEyebrow} title={C.projectsTitle} intro={C.projectsIntro} />
             <Button href={path(locale, 'projects')} variant="outline" class="self-start lg:self-auto" data-reveal>{t('cta.allProjects')}</Button>
           </div>
-          <div class="mt-10"><ProjectGrid locale={locale} projects={projects} layout="editorial" /></div>
+          <div class="mt-10"><ProjectGrid locale={locale} projects={projects} layout="compact" /></div>
         </div>
       </section>
     )
@@ -211,17 +153,14 @@ const zones = [...new Set(allProjects.map((p) => p.city).filter(Boolean))].slice
 
   <ProcessSection locale={locale} />
 
-  <!-- REVIEWS (D1) -->
+  <!-- REVIEWS (D1) + the review form, fields shown directly -->
   {
     reviews.length > 0 && (
       <section class="py-16 lg:py-24">
         <div class="container-page">
           <div class="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
             <SectionHeading eyebrow={C.reviewsEyebrow} title={C.reviewsTitle} />
-            <div class="flex flex-wrap gap-3 self-start lg:self-auto">
-              <Button href={`${path(locale, 'reviews')}#review-form`} variant="outline">{copy.reviews.leave}</Button>
-              <Button href={path(locale, 'reviews')} variant="outline">{t('nav.reviews')}</Button>
-            </div>
+            <Button href={path(locale, 'reviews')} variant="outline" class="self-start lg:self-auto">{t('nav.reviews')}</Button>
           </div>
           <div class="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3 lg:gap-6" data-reveal-group>
             {reviews.map((r) => <ReviewCard locale={locale} name={r.name} city={r.city} rating={r.rating} body={r.body} date={r.createdAt} />)}
@@ -230,6 +169,7 @@ const zones = [...new Set(allProjects.map((p) => p.city).filter(Boolean))].slice
       </section>
     )
   }
+  <ReviewForm locale={locale} returnTo={path(locale, 'reviews')} surface="white" />
 
   <!-- FAQ -->
   <section class="bg-mist-50 py-16 lg:py-24">

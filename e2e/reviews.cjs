@@ -82,6 +82,23 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   await page.screenshot({ path: SHOTS + '06-ar-publie.png' });
   console.log('• ok Arabic review published');
 
+  // Home page: the form fields are shown directly (no "leave a review" button);
+  // after sending, the visitor lands on the reviews page with the thanks.
+  require('child_process').execSync('npx wrangler d1 execute DB ' + LOCAL + ' --command "DELETE FROM rate_limits"', { cwd: root, stdio: 'ignore' });
+  await page.goto(B + '/en/');
+  assert(await page.getByRole('link', { name: 'Leave a review' }).count() === 0, 'home: no "Leave a review" button');
+  await page.locator('#review-form-el').scrollIntoViewIfNeeded();
+  assert(await page.locator('#rv-name').isVisible() && await page.locator('#rv-body').isVisible(), 'home: review fields visible directly');
+  await page.waitForFunction(() => document.querySelector('[data-turnstile]')?.textContent?.includes('simulation'));
+  await page.fill('#rv-name', 'Home Visitor');
+  await page.locator('[data-star="5"]').click();
+  await page.fill('#rv-body', 'Quick and tidy installation of two split units, very professional team.');
+  await page.waitForTimeout(400);
+  await page.getByRole('button', { name: 'Publish my review' }).click();
+  await page.waitForURL(/\/en\/reviews\/?\?merci=\d+#avis-\d+$/);
+  await page.locator('[data-thanks]').waitFor();
+  assert(await page.locator('figure:target').innerText().then((x) => x.includes('Home Visitor')), 'home: review published, shown on the reviews page with the thanks');
+
   // mobile form
   const m = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   await m.route('https://challenges.cloudflare.com/**', (r) => r.fulfill({ contentType: 'text/javascript', body: FAKE_TURNSTILE }));
@@ -106,7 +123,7 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   html = await (await fetch(B + '/fr/avis')).text();
   assert(html.includes('Samira B.'), 'review visible again');
   await page.getByRole('button', { name: /^Tous/ }).click();
-  for (const name of ['Samira B.', 'يوسف']) {
+  for (const name of ['Samira B.', 'يوسف', 'Home Visitor']) {
     await page.getByRole('button', { name: `Supprimer l’avis de ${name}` }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Supprimer définitivement' }).click();
     await page.getByText(`L’avis de ${name} a été supprimé.`).waitFor();

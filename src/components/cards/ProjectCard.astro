@@ -18,19 +18,20 @@ export interface Props {
   headingLevel?: 'h2' | 'h3';
   /** The first card of the projects page is usually the largest image on screen. */
   fetchpriority?: 'high' | undefined;
-  /** Editorial grid: rendered sizes, and whether the card fills a tall cell. */
+  /** Rendered sizes (srcset), when the card is not a third of the page. */
   sizes?: string;
-  tall?: boolean;
+  /** Home: smaller card, 3:2 photo, smaller title. */
+  compact?: boolean;
   class?: string;
 }
-const { title, city, category, year, href, image, alt, loading = 'lazy', headingLevel: H = 'h3', fetchpriority, tall = false, class: className = '' } = Astro.props;
+const { title, city, category, year, href, image, alt, loading = 'lazy', headingLevel: H = 'h3', fetchpriority, compact = false, class: className = '' } = Astro.props;
 // Rendered card width (container-page padding and grid gaps), so phones do not download desktop sizes.
 const sizes = Astro.props.sizes ?? '(min-width: 1248px) 374px, (min-width: 1024px) calc((100vw - 8rem) / 3), (min-width: 640px) calc((100vw - 6rem) / 2), calc(100vw - 2.5rem)';
 const imgClass = 'size-full object-cover transition-transform duration-700 ease-out-quint group-hover:scale-[1.06]';
 ---
 
-<article class:list={[className, tall && 'lg:h-full']} class="group relative overflow-hidden rounded-card bg-navy-900 shadow-card ring-1 ring-navy-900/5 transition-[box-shadow,transform] duration-500 ease-out-quint hover:-translate-y-1 hover:shadow-lift">
-  <div class:list={['overflow-hidden', tall ? 'aspect-[4/3] lg:aspect-auto lg:h-full lg:min-h-[32rem]' : 'aspect-[4/3]']}>
+<article class:list={[className]} class="group relative overflow-hidden rounded-card bg-navy-900 shadow-card ring-1 ring-navy-900/5 transition-[box-shadow,transform] duration-500 ease-out-quint hover:-translate-y-1 hover:shadow-lift">
+  <div class:list={['overflow-hidden', compact ? 'aspect-[3/2]' : 'aspect-[4/3]']}>
     {
       image === null ? (
         <div class="flex size-full items-center justify-center bg-navy-800 text-navy-600">
@@ -42,13 +43,13 @@ const imgClass = 'size-full object-cover transition-transform duration-700 ease-
     }
   </div>
   <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/25 to-transparent"></div>
-  <div class="absolute inset-x-0 bottom-0 p-6">
-    {category && <p class="mb-3 inline-flex rounded-full bg-ice-400 px-3 py-1 text-xs font-bold text-navy-950">{category}</p>}
+  <div class:list={['absolute inset-x-0 bottom-0', compact ? 'p-4 sm:p-5' : 'p-6']}>
+    {category && <p class:list={[compact ? 'mb-2' : 'mb-3']} class="inline-flex rounded-full bg-ice-400 px-3 py-1 text-xs font-bold text-navy-950">{category}</p>}
     <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-mist-300">
       <span class="inline-flex items-center gap-1.5"><MapPin class="size-4 text-ice-300" aria-hidden="true" />{city}</span>
       {year && <span>{year}</span>}
     </p>
-    <H class="mt-1.5 text-balance font-display text-[1.75rem] leading-[1.05] tracking-wide text-white uppercase rtl:font-arabic rtl:text-xl rtl:font-bold rtl:normal-case">
+    <H class:list={[compact ? 'line-clamp-2 text-[1.375rem] rtl:text-lg' : 'text-[1.75rem] rtl:text-xl']} class="mt-1.5 text-balance font-display leading-[1.05] tracking-wide text-white uppercase rtl:font-arabic rtl:font-bold rtl:normal-case">
       <a href={href} class="after:absolute after:inset-0">{title}</a>
     </H>
   </div>

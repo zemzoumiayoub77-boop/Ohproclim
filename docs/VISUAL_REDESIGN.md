@@ -72,8 +72,8 @@ kept, not deleted, and the original project photos are untouched.
 - Every AI image is described as an illustration in its alternative text, in
   all three languages ("image d'illustration", "صورة توضيحية", "illustrative
   image").
-- The services section ends with a note saying that service images are
-  illustrations and linking to the real jobs.
+- (The visible note under the services was removed at the owner's request on
+  5 December 2026; the alternative texts above still say "illustration".)
 - No AI image is used in Réalisations. The tests check that the services
   never use project photos.
 
@@ -167,11 +167,26 @@ Condensed capitals are kept only for the hero and section titles.
 
 **Spacing:**
 - sections reduced from 96/128 px to 64/96 px vertical padding;
-- heading-to-content gap reduced from 56 to 40 px;
-- services marquee text reduced from 24 to 20 px.
+- heading-to-content gap reduced from 56 to 40 px.
 
 **Bug fixed:** horizontal overflow at 360–390 px caused by the latest-project
 card. It was also present on the live site.
+
+**Owner's changes (v4b, 5 December 2026):**
+- header: the top contact bar (phones, e-mail, social icons) is removed; the
+  phone, e-mail and social links remain in the footer, the contact page, the
+  phone menu and the WhatsApp button;
+- home: the "Chantiers récents / Dernière réalisation" bar and the scrolling
+  services strip under the hero are removed;
+- services: the note about illustrative images is removed;
+- home reviews: the "Laisser un avis" button is replaced by the form itself
+  (fields shown directly, under the latest reviews; it also shows when there
+  are no reviews yet). After sending, the visitor goes to the reviews page,
+  which shows the thanks and the new review;
+- home Réalisations: up to 6 projects in cards of one size with a 3:2 photo
+  (about 374 × 249 px on computers instead of a 32 rem tall first photo):
+  3 per row on computers, 2 on tablets, and a row that scrolls sideways on
+  phones (cards 78 % of the screen width). The /projects page is unchanged.
 
 ## 5. How to add the images
 
