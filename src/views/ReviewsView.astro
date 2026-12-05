@@ -30,16 +30,16 @@ const countLabel = stats.count === 1 ? C.countOne : C.count.replace('{n}', Strin
     <div class="mt-8 flex flex-wrap items-center gap-4">
     {
       stats.count > 0 && stats.average !== null && (
-        <div class="inline-flex items-center gap-4 rounded-2xl bg-white px-5 py-4 shadow-card ring-1 ring-mist-200">
+        <div class="inline-flex items-center gap-4 rounded-2xl bg-white/[0.06] px-5 py-4 ring-1 ring-white/15 backdrop-blur-sm">
           <Star class="size-7 fill-amber-400 text-amber-400" aria-hidden="true" />
           <p>
-            <span class="block text-2xl font-bold tabular-nums">{nf.format(stats.average)}<span class="text-base font-semibold text-mist-500"> / 5</span></span>
-            <span class="block text-sm text-mist-500">{C.average} · {countLabel}</span>
+            <span class="block text-2xl font-bold tabular-nums">{nf.format(stats.average)}<span class="text-base font-semibold text-mist-300"> / 5</span></span>
+            <span class="block text-sm text-mist-300">{C.average} · {countLabel}</span>
           </p>
         </div>
       )
     }
-      <a href="#review-form" class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-3.5 font-semibold text-white shadow-[0_10px_24px_-12px_rgb(23_104_158/0.55)] transition-colors hover:bg-brand-700">
+      <a href="#review-form" class="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-brand-700 to-brand-600 px-6 py-3.5 font-semibold text-white shadow-[0_10px_24px_-12px_rgb(23_104_158/0.7)] transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-glow">
         <PenLine class="size-4" aria-hidden="true" />{C.leave}
       </a>
     </div>

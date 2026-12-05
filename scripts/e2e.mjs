@@ -39,6 +39,7 @@ const SUITES = [
   { name: 'seo', run: ['node', 'e2e/seo.cjs'] },
   { name: 'sweep', run: ['node', 'e2e/sweep.cjs'] },
   { name: 'csp', run: ['node', 'e2e/csp.cjs'] },
+  { name: 'design', run: ['node', 'e2e/design.cjs'] },
   { name: 'projects', run: ['node', 'e2e/projects.cjs'] },
   { name: 'media', run: ['node', 'e2e/media.cjs'] },
   { name: 'reviews', run: ['node', 'e2e/reviews.cjs'] },
@@ -51,7 +52,7 @@ const SUITES = [
   { name: 'bundle', run: ['node', 'scripts/check-client-bundle.mjs', '--pages', OPEN] },
 ].filter((s) => !only.length || only.includes(s.name));
 if (!SUITES.length) {
-  console.error(`Unknown suite. Available: seo sweep csp projects media reviews quotes admin backup security-open security-locked spam bundle`);
+  console.error(`Unknown suite. Available: seo sweep csp design projects media reviews quotes admin backup security-open security-locked spam bundle`);
   process.exit(2);
 }
 

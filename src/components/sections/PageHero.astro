@@ -1,8 +1,11 @@
 ---
 /**
- * Header band for inner pages: eyebrow, H1, lead, optional back link.
+ * Header band for inner pages, in the style of the first site: dark navy,
+ * dotted grid, cyan glow, pill eyebrow, condensed capitals with the end of
+ * the title in the accent colour. Optional back link.
  */
 import { ArrowLeft } from '@lucide/astro';
+import { splitAccent } from '@/lib/accent';
 
 export interface Props {
   eyebrow?: string;
@@ -11,14 +14,17 @@ export interface Props {
   back?: { href: string; label: string };
 }
 const { eyebrow, title, lead, back } = Astro.props;
+const [plain, accent] = splitAccent(title);
 ---
 
-<section class="relative overflow-hidden border-b border-mist-200 bg-mist-50">
-  <div aria-hidden="true" class="absolute -end-32 -top-40 size-[28rem] rounded-full bg-brand-100/60 blur-3xl"></div>
-  <div class="container-page relative py-16 lg:py-24">
+<section class="relative isolate overflow-hidden bg-navy-950 text-white">
+  <div aria-hidden="true" class="bg-grid absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]"></div>
+  <div aria-hidden="true" class="absolute -end-40 -top-48 -z-10 size-[34rem] rounded-full bg-ice-500/20 blur-3xl motion-safe:animate-float"></div>
+  <div aria-hidden="true" class="absolute -bottom-40 -start-40 -z-10 size-[26rem] rounded-full bg-brand-600/25 blur-3xl"></div>
+  <div class="container-page relative py-16 motion-safe:animate-fade-up lg:py-24">
     {
       back && (
-        <a href={back.href} class="mb-8 flex w-fit items-center gap-2 text-sm font-semibold text-brand-600 hover:text-brand-700">
+        <a href={back.href} class="mb-8 flex w-fit items-center gap-2 text-sm font-semibold text-ice-300 hover:text-white">
           <ArrowLeft class="size-4 rtl:rotate-180" aria-hidden="true" />
           {back.label}
         </a>
@@ -26,14 +32,17 @@ const { eyebrow, title, lead, back } = Astro.props;
     }
     {
       eyebrow && (
-        <p class="eyebrow">
-          <span aria-hidden="true" class="h-px w-8 bg-brand-500" />
+        <p class="pill-badge">
+          <span aria-hidden="true" class="size-1.5 rounded-full bg-ice-300 shadow-[0_0_10px_var(--color-ice-300)]" />
           {eyebrow}
         </p>
       )
     }
-    <h1 class="text-display mt-4 max-w-4xl text-balance !text-[clamp(2.25rem,4.5vw,3.5rem)]">{title}</h1>
-    {lead && <p class="text-lead mt-5 max-w-2xl text-pretty text-mist-600">{lead}</p>}
+    <h1 class="text-display mt-5 max-w-4xl text-balance !text-[clamp(2.75rem,1.6rem+4.4vw,5rem)] rtl:!text-[clamp(2rem,1.4rem+2.6vw,3.25rem)]">
+      {plain}{plain && ' '}<span class="text-accent motion-safe:animate-shine">{accent}</span>
+    </h1>
+    {lead && <p class="text-lead mt-6 max-w-2xl text-pretty text-mist-300">{lead}</p>}
     <slot />
   </div>
+  <div aria-hidden="true" class="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-ice-400/50 to-transparent"></div>
 </section>

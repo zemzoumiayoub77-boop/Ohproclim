@@ -22,10 +22,10 @@ export interface Props {
 const { title, city, category, year, href, image, alt, loading = 'lazy', headingLevel: H = 'h3', fetchpriority } = Astro.props;
 // Rendered card width (container-page padding and grid gaps), so phones do not download desktop sizes.
 const sizes = '(min-width: 1248px) 374px, (min-width: 1024px) calc((100vw - 8rem) / 3), (min-width: 640px) calc((100vw - 6rem) / 2), calc(100vw - 2.5rem)';
-const imgClass = 'size-full object-cover transition-transform duration-700 ease-out-quint group-hover:scale-[1.04]';
+const imgClass = 'size-full object-cover transition-transform duration-700 ease-out-quint group-hover:scale-[1.06]';
 ---
 
-<article class="group relative overflow-hidden rounded-card bg-navy-900 shadow-card">
+<article class="group relative overflow-hidden rounded-card bg-navy-900 shadow-card ring-1 ring-navy-900/5 transition-[box-shadow,transform] duration-500 ease-out-quint hover:-translate-y-1 hover:shadow-lift">
   <div class="aspect-[4/3] overflow-hidden">
     {
       image === null ? (
@@ -39,11 +39,12 @@ const imgClass = 'size-full object-cover transition-transform duration-700 ease-
   </div>
   <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/25 to-transparent"></div>
   <div class="absolute inset-x-0 bottom-0 p-6">
+    {category && <p class="mb-3 inline-flex rounded-full bg-ice-400 px-3 py-1 text-xs font-bold text-navy-950">{category}</p>}
     <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-mist-300">
-      <span class="inline-flex items-center gap-1.5"><MapPin class="size-4 text-brand-300" aria-hidden="true" />{city}</span>
-      {(category || year) && <span>{[category, year].filter(Boolean).join(' · ')}</span>}
+      <span class="inline-flex items-center gap-1.5"><MapPin class="size-4 text-ice-300" aria-hidden="true" />{city}</span>
+      {year && <span>{year}</span>}
     </p>
-    <H class="text-h3 mt-2 text-balance text-white">
+    <H class="mt-1.5 text-balance font-display text-[1.75rem] leading-[1.05] tracking-wide text-white uppercase rtl:font-arabic rtl:text-xl rtl:font-bold rtl:normal-case">
       <a href={href} class="after:absolute after:inset-0">{title}</a>
     </H>
   </div>

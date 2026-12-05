@@ -4,7 +4,7 @@
  */
 import type { HTMLAttributes } from 'astro/types';
 
-type Variant = 'primary' | 'dark' | 'outline' | 'ghost' | 'light' | 'whatsapp';
+type Variant = 'primary' | 'dark' | 'outline' | 'ghost' | 'light' | 'whatsapp' | 'outlineLight';
 type Size = 'sm' | 'md' | 'lg';
 
 export interface Props extends Omit<HTMLAttributes<'a'> & HTMLAttributes<'button'>, 'class'> {
@@ -17,15 +17,16 @@ export interface Props extends Omit<HTMLAttributes<'a'> & HTMLAttributes<'button
 const { href, variant = 'primary', size = 'md', class: className = '', type = 'button', ...rest } = Astro.props;
 
 const base =
-  'inline-flex items-center justify-center gap-2.5 rounded-full font-semibold whitespace-nowrap transition-[background-color,color,box-shadow,transform] duration-200 ease-out-quint active:translate-y-px disabled:pointer-events-none disabled:opacity-50';
+  'inline-flex items-center justify-center gap-2.5 rounded-full font-semibold whitespace-nowrap transition-[background-color,color,box-shadow,transform,filter] duration-300 ease-out-quint hover:-translate-y-0.5 active:translate-y-px disabled:pointer-events-none disabled:opacity-50';
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-brand-600 text-white shadow-[0_8px_20px_-8px_rgb(23_104_158/0.55)] hover:bg-brand-700',
+  primary: 'bg-gradient-to-r from-brand-700 to-brand-600 text-white shadow-[0_10px_24px_-10px_rgb(23_104_158/0.7)] hover:from-brand-800 hover:to-brand-700 hover:shadow-glow',
   dark: 'bg-navy-900 text-white hover:bg-navy-800',
   outline: 'bg-white text-navy-900 ring-1 ring-inset ring-mist-300 hover:ring-navy-900',
   ghost: 'text-navy-900 hover:bg-mist-100',
   light: 'bg-white/10 text-white ring-1 ring-inset ring-white/30 backdrop-blur-sm hover:bg-white/20',
-  whatsapp: 'bg-whatsapp-700 text-white hover:bg-whatsapp-600',
+  outlineLight: 'text-white ring-1 ring-inset ring-white/35 hover:bg-white/10 hover:ring-ice-300',
+  whatsapp: 'bg-gradient-to-r from-whatsapp-700 to-whatsapp-800 text-white shadow-[0_10px_24px_-10px_rgb(18_140_74/0.8)] hover:shadow-glow-green',
 };
 
 const sizes: Record<Size, string> = {

@@ -6,6 +6,7 @@
  * Every page except the home page gets a breadcrumb trail for search engines.
  */
 import '@fontsource-variable/plus-jakarta-sans/wght.css';
+import '@fontsource/bebas-neue/latin-400.css';
 import '@fontsource/ibm-plex-sans-arabic/arabic-400.css';
 import '@fontsource/ibm-plex-sans-arabic/arabic-500.css';
 import '@fontsource/ibm-plex-sans-arabic/arabic-600.css';
@@ -94,7 +95,7 @@ const ld = noindex ? [] : [...structuredData, ...crumbs];
       ))
     }
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#0a1b33" />
+    <meta name="theme-color" content="#06111f" />
     {ld.map((d) => <script is:inline type="application/ld+json" set:html={jsonLd(d)} />)}
   </head>
   <body class="min-h-dvh bg-white text-navy-900 antialiased">
@@ -109,5 +110,9 @@ const ld = noindex ? [] : [...structuredData, ...crumbs];
     </main>
     <SiteFooter locale={locale} />
     <WhatsAppFloat locale={locale} />
+    <script>
+      import { initReveal } from '@/scripts/reveal';
+      initReveal();
+    </script>
   </body>
 </html>

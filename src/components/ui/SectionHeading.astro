@@ -1,4 +1,10 @@
 ---
+/**
+ * Section heading in the style of the first site: small eyebrow with a line,
+ * condensed capitals, the end of the title in the accent colour.
+ */
+import { splitAccent } from '@/lib/accent';
+
 export interface Props {
   eyebrow?: string;
   title: string;
@@ -9,17 +15,20 @@ export interface Props {
   class?: string;
 }
 const { eyebrow, title, intro, align = 'start', tone = 'dark', as: H = 'h2', class: className = '' } = Astro.props;
+const [plain, accent] = splitAccent(title);
 ---
 
-<div class:list={['max-w-2xl', align === 'center' && 'mx-auto text-center', className]}>
+<div class:list={['max-w-2xl', align === 'center' && 'mx-auto text-center', className]} data-reveal>
   {
     eyebrow && (
-      <p class:list={['eyebrow', align === 'center' && 'justify-center', tone === 'light' && '!text-brand-300']}>
-        <span aria-hidden="true" class:list={['h-px w-8', tone === 'light' ? 'bg-brand-300' : 'bg-brand-500']} />
+      <p class:list={['eyebrow', align === 'center' && 'justify-center', tone === 'light' && '!text-ice-300']}>
+        <span aria-hidden="true" class:list={['h-0.5 w-8 rounded-full', tone === 'light' ? 'bg-ice-300' : 'bg-brand-500']} />
         {eyebrow}
       </p>
     )
   }
-  <H class:list={['text-h2 mt-4 text-balance', tone === 'dark' ? 'text-navy-900' : 'text-white']}>{title}</H>
+  <H class:list={['text-h2 mt-4 text-balance', tone === 'dark' ? 'text-navy-900' : 'text-white']}>
+    {plain}{plain && ' '}<span class={tone === 'dark' ? 'text-accent-dark' : 'text-accent'}>{accent}</span>
+  </H>
   {intro && <p class:list={['text-lead mt-5 text-pretty', tone === 'dark' ? 'text-mist-600' : 'text-mist-300']}>{intro}</p>}
 </div>

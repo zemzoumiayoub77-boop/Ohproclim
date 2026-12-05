@@ -17,7 +17,7 @@ const { services } = await getSite(Astro.locals);
 const list = services.filter((s) => s.dbSlug !== exclude);
 ---
 
-<div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+<div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6" data-reveal-group>
   {
     list.map((s, i) => (
       <ServiceCard

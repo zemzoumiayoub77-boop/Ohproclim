@@ -6,7 +6,9 @@
 import StaticImage from '@/components/ui/StaticImage.astro';
 import { businessLd, websiteLd } from '@/lib/seo';
 import images from '@/assets/images.json';
-import { Phone, Mail, Compass, FileText, Sparkles, Users, ArrowRight } from '@lucide/astro';
+import { Phone, Mail, Compass, FileText, Sparkles, Users, ArrowRight, MapPin, Snowflake } from '@lucide/astro';
+import { splitAccent } from '@/lib/accent';
+import { findServiceByDbSlug } from '@/lib/server/site';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Button from '@/components/ui/Button.astro';
 import SectionHeading from '@/components/ui/SectionHeading.astro';
@@ -31,12 +33,13 @@ const t = useTranslations(locale);
 const copy = getCopy(locale);
 const C = copy.home;
 
-const [projects, reviews, faqs, { company }] = await Promise.all([
+const [projects, reviews, faqs, site] = await Promise.all([
   safely('home projects', [], () => listProjects(locale, 3)),
   safely('home reviews', [], () => listReviews(3)),
   getFaqs(locale),
   getSite(Astro.locals),
 ]);
+const { company, services } = site;
 const wa = whatsappUrl(company.whatsapp, t('whatsapp.prefill'));
 const origin = (Astro.site ?? Astro.url).href;
 const ld = [
@@ -44,43 +47,109 @@ const ld = [
   websiteLd({ origin, locale, name: company.name }),
 ];
 const whyIcons = [Compass, FileText, Sparkles, Users];
+const [heroPlain, heroAccent] = splitAccent(C.heroTitle);
+const [contactPlain, contactAccent] = splitAccent(C.contactTitle);
+// Hero collage: the latest published projects with a photo (real work only).
+const collage = projects.filter((p) => p.cover).slice(0, 3);
+const cardSizes = ['(min-width: 1024px) 560px, 100vw', '(min-width: 1024px) 272px, 50vw', '(min-width: 1024px) 272px, 50vw'];
 ---
 
 <BaseLayout title={copy.meta.home.title} description={copy.meta.home.description} locale={locale} route="home" structuredData={ld} overlayHeader>
-  <!-- HERO -->
-  <section class="relative isolate flex min-h-[min(92dvh,52rem)] items-end overflow-hidden bg-navy-950 pb-20 pt-36 lg:items-center lg:pb-24">
-    <StaticImage name="hero" alt="" sizes="100vw" loading="eager" fetchpriority="high" class="absolute inset-0 -z-10 size-full object-cover" />
-    <div aria-hidden="true" class="absolute inset-0 -z-10 bg-gradient-to-r from-navy-950/95 via-navy-950/75 to-navy-950/30 rtl:bg-gradient-to-l"></div>
-    <div aria-hidden="true" class="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-t from-navy-950/70 to-transparent"></div>
-    <div class="container-page">
-      <div class="max-w-2xl motion-safe:animate-fade-up">
-        <p class="eyebrow !text-brand-300"><span aria-hidden="true" class="h-px w-8 bg-brand-300"></span>{C.heroEyebrow}</p>
-        <h1 class="text-display mt-5 text-balance text-white">{C.heroTitle}</h1>
-        <p class="text-lead mt-6 max-w-xl text-pretty text-mist-300">{C.heroLead}</p>
-        <div class="mt-9 flex flex-col gap-3 sm:flex-row">
-          <Button href={`${path(locale, 'contact')}#quote-form`} size="lg">{t('cta.quote')}</Button>
-          <Button href={wa} variant="light" size="lg" target="_blank" rel="noopener noreferrer">
+  <!-- HERO (style of the first site: dark, condensed capitals, photo collage) -->
+  <section class="relative isolate overflow-hidden bg-navy-950 pb-16 pt-32 text-white sm:pt-36 lg:pb-24 lg:pt-48">
+    <StaticImage name="hero" alt="" sizes="100vw" loading="eager" fetchpriority="high" class="absolute inset-0 -z-20 size-full object-cover opacity-25 motion-safe:animate-fade-in" />
+    <div aria-hidden="true" class="absolute inset-0 -z-10 bg-gradient-to-r from-navy-950 via-navy-950/90 to-navy-950/60 rtl:bg-gradient-to-l"></div>
+    <div aria-hidden="true" class="bg-grid absolute inset-0 -z-10 [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"></div>
+    <div aria-hidden="true" class="absolute -start-32 top-1/3 -z-10 size-[30rem] rounded-full bg-ice-500/20 blur-3xl motion-safe:animate-float"></div>
+    <div aria-hidden="true" class="absolute inset-x-0 bottom-0 -z-10 h-px bg-gradient-to-r from-transparent via-ice-400/50 to-transparent"></div>
+
+    <div class:list={['container-page grid items-center gap-12', collage.length > 0 && 'lg:grid-cols-[1.05fr_1fr] lg:gap-14']}>
+      <div class:list={[collage.length === 0 && 'max-w-3xl']}>
+        <p class="pill-badge motion-safe:animate-fade-up">
+          <span aria-hidden="true" class="size-1.5 rounded-full bg-ice-300 shadow-[0_0_10px_var(--color-ice-300)]"></span>{C.heroEyebrow}
+        </p>
+        <h1 class="text-display mt-6 text-balance motion-safe:animate-fade-up motion-safe:[animation-delay:120ms]">
+          <span class="block">{heroPlain}</span>
+          <span class="text-accent block drop-shadow-[0_0_30px_rgb(28_196_238/0.25)] motion-safe:animate-shine">{heroAccent}</span>
+        </h1>
+        <p class="text-lead mt-7 max-w-xl text-pretty text-mist-300 motion-safe:animate-fade-up motion-safe:[animation-delay:240ms]">{C.heroLead}</p>
+        <div class="mt-9 flex flex-col gap-3 motion-safe:animate-fade-up motion-safe:[animation-delay:360ms] sm:flex-row">
+          <Button href={wa} variant="whatsapp" size="lg" target="_blank" rel="noopener noreferrer">
             <WhatsAppIcon class="size-5" />{t('cta.whatsapp')}
           </Button>
+          <Button href={`${path(locale, 'contact')}#quote-form`} variant="outlineLight" size="lg">{t('cta.quote')}<ArrowRight class="size-4 rtl:rotate-180" aria-hidden="true" /></Button>
         </div>
-        <p class="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 pe-16 text-sm text-mist-400 sm:pe-0">
-          <span class="inline-flex items-center gap-2"><Phone class="size-4 shrink-0" aria-hidden="true" />{C.heroNote}</span>
-          {company.phones[0] && <a href={`tel:${company.phones[0]}`} class="whitespace-nowrap font-semibold text-white hover:text-brand-300" dir="ltr">{formatPhone(company.phones[0])}</a>}
+        <p class="mt-7 flex flex-wrap items-center gap-x-2 gap-y-1 pe-16 text-sm text-mist-400 motion-safe:animate-fade-up motion-safe:[animation-delay:480ms] sm:pe-0">
+          <span class="inline-flex items-center gap-2"><Phone class="size-4 shrink-0 text-ice-300" aria-hidden="true" />{C.heroNote}</span>
+          {company.phones[0] && <a href={`tel:${company.phones[0]}`} class="whitespace-nowrap font-semibold text-white hover:text-ice-300" dir="ltr">{formatPhone(company.phones[0])}</a>}
         </p>
       </div>
+
+      {
+        collage.length > 0 && (
+          <div class="grid grid-cols-2 gap-3 sm:gap-4 motion-safe:animate-fade-up motion-safe:[animation-delay:300ms]">
+            {collage.map((p, i) => {
+              const cat = findServiceByDbSlug(site, p.serviceSlug)?.title[locale];
+              return (
+                <a
+                  href={path(locale, 'projects', p.slug)}
+                  class:list={[
+                    'group relative block overflow-hidden rounded-2xl bg-navy-800 ring-1 ring-white/10 shadow-[0_25px_50px_-20px_rgb(0_0_0/0.7)] transition-[transform,box-shadow] duration-500 ease-out-quint hover:-translate-y-1 hover:ring-ice-300/40',
+                    i === 0 ? 'col-span-2 aspect-[16/10]' : 'hidden aspect-[4/3] sm:block',
+                    collage.length === 2 && i === 1 && 'col-span-2',
+                  ]}
+                >
+                  <img src={p.cover!.src} srcset={p.cover!.srcset} sizes={cardSizes[i]} width={p.cover!.width} height={p.cover!.height} alt={p.cover!.alt || p.title} loading={i === 0 ? 'eager' : 'lazy'} decoding="async" class="size-full object-cover transition-transform duration-700 ease-out-quint group-hover:scale-105" />
+                  <span aria-hidden="true" class="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/20 to-transparent" />
+                  {i === 0 && cat && <span class="absolute start-4 top-4 rounded-full bg-ice-400 px-3 py-1 text-xs font-bold text-navy-950">{cat}</span>}
+                  <span class:list={['absolute inset-x-0 bottom-0 block p-4', i === 0 && 'sm:p-5']}>
+                    <span class:list={['block font-display uppercase leading-tight tracking-wide text-white rtl:font-arabic rtl:font-bold rtl:normal-case', i === 0 ? 'text-2xl sm:text-3xl rtl:text-lg' : 'text-lg rtl:text-sm']}>{p.title}</span>
+                    <span class="mt-1 inline-flex items-center gap-1.5 text-xs text-mist-300"><MapPin class="size-3.5 text-ice-300" aria-hidden="true" />{p.city}</span>
+                  </span>
+                </a>
+              );
+            })}
+          </div>
+        )
+      }
     </div>
   </section>
+
+  <!-- SERVICES STRIP (scrolling list of the company's services) -->
+  {
+    services.length > 0 && (
+      <div class="relative overflow-hidden border-b border-white/5 bg-navy-900 py-5 text-white" aria-label={C.servicesEyebrow} role="region">
+        <div aria-hidden="true" class="pointer-events-none absolute inset-y-0 start-0 z-10 w-20 bg-gradient-to-r from-navy-900 to-transparent rtl:bg-gradient-to-l" />
+        <div aria-hidden="true" class="pointer-events-none absolute inset-y-0 end-0 z-10 w-20 bg-gradient-to-l from-navy-900 to-transparent rtl:bg-gradient-to-r" />
+        <div dir="ltr" class="flex w-max motion-safe:animate-marquee hover:[animation-play-state:paused]">
+          {[0, 1].map((copyIndex) => (
+            <ul class="flex shrink-0 items-center" aria-hidden={copyIndex === 1 ? 'true' : undefined} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
+              {services.map((s) => (
+                <li class="flex items-center">
+                  <a href={path(locale, 'services', s.slug[locale])} tabindex={copyIndex === 1 ? -1 : undefined} class="whitespace-nowrap px-6 font-display text-2xl tracking-[0.06em] text-white/85 uppercase transition-colors hover:text-ice-300 rtl:font-arabic rtl:text-lg rtl:font-semibold rtl:normal-case">{s.title[locale]}</a>
+                  <Snowflake class="size-4 shrink-0 text-ice-300/70" aria-hidden="true" />
+                </li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      </div>
+    )
+  }
 
   <!-- COMPANY PRESENTATION -->
   <section class="py-24 lg:py-32">
     <div class="container-page grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
-      <div class="overflow-hidden rounded-card shadow-lift">
-        <StaticImage name="presentation" alt="" sizes="(min-width: 1280px) 600px, (min-width: 1024px) 50vw, 100vw" class="aspect-[4/3] size-full object-cover" />
+      <div class="relative" data-reveal="zoom">
+        <div aria-hidden="true" class="absolute -inset-3 -z-10 rotate-2 rounded-[1.75rem] bg-gradient-to-br from-brand-600/20 to-ice-400/20 rtl:-rotate-2"></div>
+        <div class="overflow-hidden rounded-card shadow-lift">
+          <StaticImage name="presentation" alt="" sizes="(min-width: 1280px) 600px, (min-width: 1024px) 50vw, 100vw" class="aspect-[4/3] size-full object-cover transition-transform duration-1000 ease-out-quint hover:scale-105" />
+        </div>
       </div>
       <div>
         <SectionHeading eyebrow={C.presentationEyebrow} title={C.presentationTitle} intro={C.presentationText} />
-        <a href={path(locale, 'about')} class="mt-8 inline-flex items-center gap-2 font-semibold text-brand-600 hover:text-brand-700">
-          {C.presentationCta}<ArrowRight class="size-4 rtl:rotate-180" aria-hidden="true" />
+        <a href={path(locale, 'about')} class="group mt-8 inline-flex items-center gap-2 font-semibold text-brand-600 hover:text-brand-700" data-reveal>
+          {C.presentationCta}<ArrowRight class="size-4 transition-transform duration-300 group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" aria-hidden="true" />
         </a>
       </div>
     </div>
@@ -98,13 +167,13 @@ const whyIcons = [Compass, FileText, Sparkles, Users];
   <section class="py-24 lg:py-32">
     <div class="container-page grid gap-12 lg:grid-cols-[1fr_1.5fr] lg:gap-16">
       <SectionHeading eyebrow={C.whyEyebrow} title={C.whyTitle} />
-      <ul class="grid gap-x-10 gap-y-10 sm:grid-cols-2">
+      <ul class="grid gap-5 sm:grid-cols-2" data-reveal-group>
         {
           C.why.map(([title, body], i) => {
             const Icon = whyIcons[i]!;
             return (
-              <li>
-                <span class="flex size-11 items-center justify-center rounded-xl bg-navy-900 text-brand-300">
+              <li class="group rounded-card bg-white p-7 ring-1 ring-mist-200 transition-[box-shadow,transform] duration-500 ease-out-quint hover:-translate-y-1 hover:shadow-lift">
+                <span class="flex size-12 items-center justify-center rounded-2xl bg-navy-950 text-ice-300 shadow-[0_10px_24px_-12px_rgb(6_17_31/0.8)] transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110">
                   <Icon class="size-5" aria-hidden="true" />
                 </span>
                 <h3 class="text-h3 mt-5">{title}</h3>
@@ -120,11 +189,11 @@ const whyIcons = [Compass, FileText, Sparkles, Users];
   <!-- PROJECTS (D1) -->
   {
     projects.length > 0 && (
-      <section class="border-t border-mist-200 py-24 lg:py-32">
+      <section class="bg-mist-50 py-24 lg:py-32">
         <div class="container-page">
           <div class="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
             <SectionHeading eyebrow={C.projectsEyebrow} title={C.projectsTitle} intro={C.projectsIntro} />
-            <Button href={path(locale, 'projects')} variant="outline" class="self-start lg:self-auto">{t('cta.allProjects')}</Button>
+            <Button href={path(locale, 'projects')} variant="outline" class="self-start lg:self-auto" data-reveal>{t('cta.allProjects')}</Button>
           </div>
           <div class="mt-14"><ProjectGrid locale={locale} projects={projects} /></div>
         </div>
@@ -137,7 +206,7 @@ const whyIcons = [Compass, FileText, Sparkles, Users];
   <!-- REVIEWS (D1) -->
   {
     reviews.length > 0 && (
-      <section class="bg-mist-50 py-24 lg:py-32">
+      <section class="py-24 lg:py-32">
         <div class="container-page">
           <div class="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
             <SectionHeading eyebrow={C.reviewsEyebrow} title={C.reviewsTitle} />
@@ -146,7 +215,7 @@ const whyIcons = [Compass, FileText, Sparkles, Users];
               <Button href={path(locale, 'reviews')} variant="outline">{t('nav.reviews')}</Button>
             </div>
           </div>
-          <div class="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+          <div class="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-3 lg:gap-6" data-reveal-group>
             {reviews.map((r) => <ReviewCard locale={locale} name={r.name} city={r.city} rating={r.rating} body={r.body} date={r.createdAt} />)}
           </div>
         </div>
@@ -155,42 +224,43 @@ const whyIcons = [Compass, FileText, Sparkles, Users];
   }
 
   <!-- FAQ -->
-  <section class="py-24 lg:py-32">
+  <section class="bg-mist-50 py-24 lg:py-32">
     <div class="container-page grid gap-12 lg:grid-cols-[1fr_1.4fr]">
       <div>
         <SectionHeading eyebrow={C.faqEyebrow} title={C.faqTitle} />
         <Button href={path(locale, 'faq')} variant="outline" class="mt-8">{C.faqAll}</Button>
       </div>
-      <FaqList items={faqs.slice(0, 3)} />
+      <div data-reveal><FaqList items={faqs.slice(0, 3)} /></div>
     </div>
   </section>
 
   <!-- CONTACT -->
-  <section class="pb-24 lg:pb-32" aria-labelledby="home-contact">
+  <section class="bg-mist-50 pb-24 lg:pb-32" aria-labelledby="home-contact">
     <div class="container-page">
-      <div class="relative isolate overflow-hidden rounded-[1.75rem] bg-navy-900 px-7 py-14 text-white sm:px-12 lg:px-16 lg:py-16">
-        <div aria-hidden="true" class="absolute -end-32 -top-32 -z-10 size-[28rem] rounded-full bg-brand-600/25 blur-3xl"></div>
+      <div data-reveal="zoom" class="relative isolate overflow-hidden rounded-[1.75rem] bg-navy-950 px-7 py-14 text-white ring-1 ring-ice-300/15 shadow-[0_30px_60px_-30px_rgb(6_17_31/0.6)] sm:px-12 lg:px-16 lg:py-16">
+        <div aria-hidden="true" class="bg-grid absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_at_top_right,black,transparent_70%)]"></div>
+        <div aria-hidden="true" class="absolute -end-32 -top-32 -z-10 size-[28rem] rounded-full bg-ice-500/20 blur-3xl motion-safe:animate-float"></div>
         <div class="grid gap-12 lg:grid-cols-[1.3fr_1fr] lg:items-center">
           <div>
-            <p class="eyebrow !text-brand-300"><span aria-hidden="true" class="h-px w-8 bg-brand-300"></span>{C.contactEyebrow}</p>
-            <h2 id="home-contact" class="text-h2 mt-4 text-balance text-white">{C.contactTitle}</h2>
+            <p class="eyebrow !text-ice-300"><span aria-hidden="true" class="h-0.5 w-8 rounded-full bg-ice-300"></span>{C.contactEyebrow}</p>
+            <h2 id="home-contact" class="text-h2 mt-4 text-balance text-white">{contactPlain}{contactPlain && ' '}<span class="text-accent">{contactAccent}</span></h2>
             <p class="text-lead mt-4 max-w-xl text-mist-300">{copy.cta.lead}</p>
             <div class="mt-8 flex flex-col gap-3 sm:flex-row">
               <Button href={wa} variant="whatsapp" size="lg" target="_blank" rel="noopener noreferrer"><WhatsAppIcon class="size-5" />{t('cta.whatsapp')}</Button>
-              <Button href={`${path(locale, 'contact')}#quote-form`} variant="light" size="lg">{t('cta.quote')}</Button>
+              <Button href={`${path(locale, 'contact')}#quote-form`} variant="outlineLight" size="lg">{t('cta.quote')}</Button>
             </div>
           </div>
-          <ul class="space-y-4 text-[1.0625rem]">
+          <ul class="space-y-4 text-[1.0625rem]" data-reveal-group>
             {company.phones.map((p) => (
               <li>
-                <a href={`tel:${p}`} class="flex items-center gap-4 rounded-2xl bg-white/[0.05] px-5 py-4 ring-1 ring-white/10 transition-colors hover:bg-white/10">
-                  <Phone class="size-5 shrink-0 text-brand-300" aria-hidden="true" /><span class="font-semibold" dir="ltr">{formatPhone(p)}</span>
+                <a href={`tel:${p}`} class="flex items-center gap-4 rounded-2xl bg-white/[0.05] px-5 py-4 ring-1 ring-white/10 transition-[background-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:bg-white/10 hover:ring-ice-300/40">
+                  <Phone class="size-5 shrink-0 text-ice-300" aria-hidden="true" /><span class="font-semibold" dir="ltr">{formatPhone(p)}</span>
                 </a>
               </li>
             ))}
             <li>
-              <a href={`mailto:${company.email}`} class="flex items-center gap-4 rounded-2xl bg-white/[0.05] px-5 py-4 ring-1 ring-white/10 transition-colors hover:bg-white/10">
-                <Mail class="size-5 shrink-0 text-brand-300" aria-hidden="true" /><span class="break-all font-semibold" dir="ltr">{company.email}</span>
+              <a href={`mailto:${company.email}`} class="flex items-center gap-4 rounded-2xl bg-white/[0.05] px-5 py-4 ring-1 ring-white/10 transition-[background-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:bg-white/10 hover:ring-ice-300/40">
+                <Mail class="size-5 shrink-0 text-ice-300" aria-hidden="true" /><span class="break-all font-semibold" dir="ltr">{company.email}</span>
               </a>
             </li>
           </ul>

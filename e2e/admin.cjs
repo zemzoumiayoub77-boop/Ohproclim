@@ -74,7 +74,9 @@ const status = async (u) => (await fetch(B + u)).status;
   await page.getByRole('tab', { name: /Français/ }).click();
   await page.getByRole('button', { name: 'Enregistrer les modifications' }).click();
   await page.getByText('Modifications enregistrées : le site est à jour.').waitFor();
-  assert((await html('/fr/services/reparation-climatisation')).includes('Réparation et dépannage</h1>'), 'public service page updated immediately, same address');
+  // Title text without markup (the end of a title is wrapped in an accent <span>).
+  const h1Text = (page) => (/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(page)?.[1] ?? '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  assert(h1Text(await html('/fr/services/reparation-climatisation')) === 'Réparation et dépannage', 'public service page updated immediately, same address');
   assert((await html('/fr/')).includes('Réparation et dépannage'), 'home page service card updated');
   await page.getByRole('button', { name: 'Modifier « Réparation et dépannage »' }).click();
   await page.getByLabel('Nom du service').fill('Réparation');
@@ -105,7 +107,7 @@ const status = async (u) => (await fetch(B + u)).status;
   await page.getByText('« Désenfumage test » est en ligne.').waitFor();
   const svc = await html('/fr/services/desenfumage-test');
   assert(svc.includes('Deuxième paragraphe du test.') && svc.includes('Étude') && !svc.includes('- Étude'), 'published service page with paragraphs and clean list');
-  assert((await status('/en/services/smoke-extraction-test')) === 200 && (await html('/ar/services/smoke-extraction-test')).includes('Désenfumage test</h1>'), 'AR/EN pages exist (French fallback in Arabic)');
+  assert((await status('/en/services/smoke-extraction-test')) === 200 && h1Text(await html('/ar/services/smoke-extraction-test')) === 'Désenfumage test', 'AR/EN pages exist (French fallback in Arabic)');
   assert((await html('/fr/contact')).includes('<option value="desenfumage-test"'), 'new service offered in the quote form');
   const up = page.getByRole('button', { name: 'Monter « Désenfumage test »' });
   for (let i = 0; i < 20 && (await up.isEnabled()); i++) {

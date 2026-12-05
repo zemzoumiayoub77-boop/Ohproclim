@@ -24,6 +24,13 @@
   --color-brand-700: #0f4d78;
   --color-brand-800: #0c3d60;
 
+  /* "Ice" accent, from the first site (v1): cyan highlights on dark navy.
+     Use ice-300/400 on navy backgrounds only (contrast ≥ 7:1 on navy-950). */
+  --color-ice-200: #a5ecff;
+  --color-ice-300: #4ddcff;
+  --color-ice-400: #1cc4ee;
+  --color-ice-500: #0091c2;
+
   /* Logo accent (flame). Decorative only; ember-600 is the text-safe shade */
   --color-ember-500: #e0622a;
   --color-ember-600: #c94f1c;
@@ -40,6 +47,7 @@
   /* WhatsApp (darkened for white-text contrast) */
   --color-whatsapp-600: #128c4a;
   --color-whatsapp-700: #0f7a3e;
+  --color-whatsapp-800: #0b6633;
 
   /* Feedback */
   --color-danger-600: #c2261d;
@@ -47,6 +55,8 @@
 
   /* Type */
   --font-sans: "Plus Jakarta Sans Variable", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Display: condensed capitals, as on the first site (Latin only). */
+  --font-display: "Bebas Neue", "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
   --font-arabic: "IBM Plex Sans Arabic", "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
 
   /* Depth */
@@ -58,10 +68,39 @@
 
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 
+  --shadow-glow: 0 10px 30px -10px rgb(28 196 238 / 0.45);
+  --shadow-glow-green: 0 12px 30px -10px rgb(37 211 102 / 0.55);
+
   --animate-fade-up: fade-up 0.7s var(--ease-out-quint) both;
+  --animate-fade-in: fade-in 1s var(--ease-out-quint) both;
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-pulse-ring: pulse-ring 2.4s var(--ease-out-quint) infinite;
+  --animate-shine: shine 6s ease-in-out infinite;
+  --animate-marquee: marquee 40s linear infinite;
   @keyframes fade-up {
     from { opacity: 0; transform: translateY(14px); }
     to   { opacity: 1; transform: none; }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-10px); }
+  }
+  @keyframes pulse-ring {
+    0%   { box-shadow: 0 0 0 0 rgb(37 211 102 / 0.55); }
+    70%  { box-shadow: 0 0 0 16px rgb(37 211 102 / 0); }
+    100% { box-shadow: 0 0 0 0 rgb(37 211 102 / 0); }
+  }
+  @keyframes shine {
+    0%, 100% { background-position: 0% 50%; }
+    50%      { background-position: 100% 50%; }
+  }
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-50%); }
   }
 }
 
@@ -75,16 +114,20 @@
 
 /* Fluid display type */
 @utility text-display {
-  font-size: clamp(2.25rem, 1.4rem + 3.6vw, 4.25rem);
-  line-height: 1.04;
-  letter-spacing: -0.025em;
-  font-weight: 750;
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 1.6rem + 5.6vw, 6.25rem);
+  line-height: 0.95;
+  letter-spacing: 0.005em;
+  font-weight: 400;
+  text-transform: uppercase;
 }
 @utility text-h2 {
-  font-size: clamp(1.75rem, 1.25rem + 2vw, 2.75rem);
-  line-height: 1.12;
-  letter-spacing: -0.02em;
-  font-weight: 720;
+  font-family: var(--font-display);
+  font-size: clamp(2.375rem, 1.6rem + 3vw, 4rem);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  font-weight: 400;
+  text-transform: uppercase;
 }
 @utility text-h3 {
   font-size: 1.1875rem;
@@ -107,6 +150,41 @@
   color: var(--color-brand-600);
 }
 
+/* Pill badge (hero eyebrow on dark backgrounds), as on the first site. */
+@utility pill-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  border-radius: 9999px;
+  padding: 0.5rem 1.1rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-ice-300);
+  background: rgb(28 196 238 / 0.08);
+  box-shadow: inset 0 0 0 1px rgb(77 220 255 / 0.28);
+}
+
+/* Cyan gradient text for the accented part of a title. */
+@utility text-accent {
+  background-image: linear-gradient(100deg, var(--color-ice-300), var(--color-ice-500) 55%, var(--color-ice-300));
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+/* Same accent on light backgrounds (darker, AA on white). */
+@utility text-accent-dark {
+  color: var(--color-brand-600);
+}
+
+/* Dotted grid backdrop for dark sections. */
+@utility bg-grid {
+  background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px);
+  background-size: 26px 26px;
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
@@ -127,9 +205,7 @@
      (it breaks the joining of Arabic letters). */
   :lang(ar) body { font-family: var(--font-arabic); font-feature-settings: normal; }
   :lang(ar) * { letter-spacing: 0 !important; }
-  :lang(ar) .eyebrow { text-transform: none; font-size: 0.9375rem; }
-  :lang(ar) .text-display { line-height: 1.25; }
-  :lang(ar) .text-h2 { line-height: 1.35; }
+  :lang(ar) .eyebrow, :lang(ar) .pill-badge { text-transform: none; font-size: 0.9375rem; }
   :lang(ar) p { line-height: 1.85; }
 
   ::selection { background: var(--color-brand-200); color: var(--color-navy-950); }
@@ -142,6 +218,21 @@
 
   img, svg, video { display: block; max-width: 100%; }
 
+  /* Reveal on scroll (src/scripts/reveal.ts). Content is only hidden once
+     that script has run (html.reveal-ready), so it is always visible
+     without JavaScript, and never animated with reduced motion. */
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal-ready [data-reveal] {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity 0.8s var(--ease-out-quint), transform 0.8s var(--ease-out-quint);
+      transition-delay: calc(var(--reveal-i, 0) * 90ms);
+    }
+    .reveal-ready [data-reveal="fade"] { transform: none; }
+    .reveal-ready [data-reveal="zoom"] { transform: scale(0.96); }
+    .reveal-ready [data-reveal].is-visible { opacity: 1; transform: none; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.01ms !important;
@@ -150,3 +241,9 @@
     }
   }
 }
+
+/* Arabic titles. Unlayered on purpose: they must win over the text-display /
+   text-h2 utilities. The condensed display font has no Arabic letters, so
+   Arabic uses its own bold font, in normal case and a calmer size. */
+:lang(ar) .text-display { font-family: var(--font-arabic); font-weight: 700; font-size: clamp(2.25rem, 1.4rem + 3.6vw, 4rem); line-height: 1.3; text-transform: none; }
+:lang(ar) .text-h2 { font-family: var(--font-arabic); font-weight: 700; font-size: clamp(1.75rem, 1.25rem + 2vw, 2.75rem); line-height: 1.35; text-transform: none; }

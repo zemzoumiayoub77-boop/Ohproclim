@@ -14,7 +14,7 @@ const { locale, projects, headingLevel = 'h3', eagerFirst = false } = Astro.prop
 const site = await getSite(Astro.locals);
 ---
 
-<div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+<div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6" data-reveal-group>
   {
     projects.map((p, i) => (
       <ProjectCard

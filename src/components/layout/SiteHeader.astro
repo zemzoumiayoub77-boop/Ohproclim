@@ -4,13 +4,16 @@
  * disclosure menu (tiny vanilla script, no framework JS).
  * `overlay`: transparent over a dark hero until the page scrolls.
  */
-import { Menu, X, Phone } from '@lucide/astro';
+import { Menu, X, Phone, Mail } from '@lucide/astro';
+import InstagramIcon from '@/components/icons/InstagramIcon.astro';
+import FacebookIcon from '@/components/icons/FacebookIcon.astro';
+import WhatsAppIcon from '@/components/icons/WhatsAppIcon.astro';
 import Wordmark from '@/components/brand/Wordmark.astro';
 import LanguageSwitcher from '@/components/layout/LanguageSwitcher.astro';
 import Button from '@/components/ui/Button.astro';
 import { path, type Alternates, type Locale, type RouteKey } from '@/i18n/config';
 import { useTranslations } from '@/i18n/ui';
-import { COMPANY, formatPhone } from '@/lib/company';
+import { COMPANY, formatPhone, whatsappUrl } from '@/lib/company';
 import { getSite } from '@/lib/server/site';
 
 export interface Props {
@@ -23,6 +26,8 @@ const { locale, route, alternates, overlay = false } = Astro.props;
 const t = useTranslations(locale);
 const { company } = await getSite(Astro.locals);
 const mainPhone = company.phones[0] ?? COMPANY.phones[0]!;
+const wa = whatsappUrl(company.whatsapp, t('whatsapp.prefill'));
+const social = 'flex size-7 items-center justify-center rounded-full text-white/80 ring-1 ring-white/15 transition-colors hover:bg-white/10 hover:text-white';
 
 const links = [
   { key: 'services', label: t('nav.services') },
@@ -37,25 +42,41 @@ const links = [
 <header
   data-site-header
   data-overlay={overlay ? 'true' : 'false'}
-  class="group/header sticky top-0 z-50 transition-[background-color,box-shadow,color] duration-300 data-[overlay=true]:fixed data-[overlay=true]:inset-x-0 data-[state=solid]:bg-white/90 data-[state=solid]:shadow-header data-[state=solid]:backdrop-blur-md data-[overlay=false]:bg-white/90 data-[overlay=false]:backdrop-blur-md"
+  class="group/header sticky top-0 z-50 data-[overlay=false]:lg:-top-[calc(2.75rem+1px)] text-white transition-[background-color,box-shadow] duration-300 data-[overlay=true]:fixed data-[overlay=true]:inset-x-0 data-[state=solid]:bg-navy-950/92 data-[state=solid]:shadow-[0_10px_30px_-18px_rgb(0_0_0/0.8)] data-[state=solid]:backdrop-blur-md"
   data-state={overlay ? 'overlay' : 'solid'}
 >
+  <!-- Contact bar (large screens; folds away once the page scrolls) -->
+  <div class="hidden overflow-hidden border-b border-white/10 transition-[max-height,opacity] duration-300 lg:block max-h-12 group-data-[scrolled=true]/header:max-h-0 group-data-[scrolled=true]/header:opacity-0 group-data-[scrolled=true]/header:border-transparent">
+    <div class="container-page flex h-11 items-center justify-between gap-6 text-[0.8125rem] text-mist-300">
+      <ul class="flex min-w-0 items-center gap-6">
+        {company.phones.map((p) => (
+          <li><a href={`tel:${p}`} class="inline-flex items-center gap-2 transition-colors hover:text-white"><Phone class="size-3.5 text-ice-300" aria-hidden="true" /><span dir="ltr">{formatPhone(p)}</span></a></li>
+        ))}
+        <li class="min-w-0"><a href={`mailto:${company.email}`} class="inline-flex items-center gap-2 transition-colors hover:text-white"><Mail class="size-3.5 shrink-0 text-ice-300" aria-hidden="true" /><span dir="ltr" class="truncate">{company.email}</span></a></li>
+      </ul>
+      <div class="flex shrink-0 items-center gap-2">
+        <a href={wa} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" class={social}><WhatsAppIcon class="size-3.5" /></a>
+        {company.social.instagram && <a href={company.social.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram" class={social}><InstagramIcon class="size-3.5" /></a>}
+        {company.social.facebook && <a href={company.social.facebook} target="_blank" rel="noopener noreferrer" aria-label="Facebook" class={social}><FacebookIcon class="size-3.5" /></a>}
+      </div>
+    </div>
+  </div>
+
   <div class="container-page flex h-18 items-center justify-between gap-6 lg:h-20">
     <a href={path(locale, 'home')} class="shrink-0 rounded-md text-[1.05rem] lg:text-[1.15rem]">
-      <span class="group-data-[state=overlay]/header:hidden"><Wordmark tone="dark" /></span>
-      <span class="hidden group-data-[state=overlay]/header:inline"><Wordmark tone="light" /></span>
+      <Wordmark tone="light" />
       <span class="sr-only">, {t('nav.home')}</span>
     </a>
 
     <nav aria-label={t('nav.main')} class="hidden lg:block">
-      <ul class="flex items-center gap-1">
+      <ul class="flex items-center gap-0.5 xl:gap-1">
         {
           links.map((l) => (
             <li>
               <a
                 href={path(locale, l.key)}
                 aria-current={l.key === route ? 'page' : undefined}
-                class="relative rounded-full px-3.5 py-2 text-[0.9375rem] font-medium text-mist-600 transition-colors hover:text-navy-900 aria-[current=page]:text-navy-900 group-data-[state=overlay]/header:text-white/80 group-data-[state=overlay]/header:hover:text-white group-data-[state=overlay]/header:aria-[current=page]:text-white after:absolute after:inset-x-3.5 after:-bottom-0.5 after:h-0.5 after:origin-center after:scale-x-0 after:rounded-full after:bg-brand-500 after:transition-transform after:duration-300 aria-[current=page]:after:scale-x-100 hover:after:scale-x-100"
+                class="relative rounded-full px-3 py-2 text-[0.9375rem] font-medium text-white/80 transition-colors hover:text-white aria-[current=page]:text-white after:absolute after:inset-x-3 after:-bottom-0.5 after:h-0.5 after:origin-center after:scale-x-0 after:rounded-full after:bg-ice-300 after:transition-transform after:duration-300 aria-[current=page]:after:scale-x-100 hover:after:scale-x-100 xl:px-3.5"
               >
                 {l.label}
               </a>
@@ -66,17 +87,14 @@ const links = [
     </nav>
 
     <div class="flex items-center gap-3">
-      <div class="hidden sm:block">
-        <span class="group-data-[state=overlay]/header:hidden"><LanguageSwitcher locale={locale} alternates={alternates} tone="dark" /></span>
-        <span class="hidden group-data-[state=overlay]/header:block"><LanguageSwitcher locale={locale} alternates={alternates} tone="light" /></span>
-      </div>
-      <div class="hidden md:block"><Button href={`${path(locale, 'contact')}#quote-form`} size="sm">{t('cta.quote')}</Button></div>
+      <div class="hidden sm:block"><LanguageSwitcher locale={locale} alternates={alternates} tone="light" /></div>
+      <div class="hidden md:block"><Button href={`${path(locale, 'contact')}#quote-form`} variant="whatsapp" size="sm">{t('cta.quote')}</Button></div>
       <button
         type="button"
         data-menu-toggle
         aria-expanded="false"
         aria-controls="mobile-menu"
-        class="inline-flex size-11 items-center justify-center rounded-full text-navy-900 ring-1 ring-mist-200 transition-colors hover:bg-mist-100 lg:hidden group-data-[state=overlay]/header:text-white group-data-[state=overlay]/header:ring-white/25 group-data-[state=overlay]/header:hover:bg-white/10"
+        class="inline-flex size-11 items-center justify-center rounded-full text-white ring-1 ring-white/25 transition-colors hover:bg-white/10 lg:hidden"
       >
         <span class="sr-only" data-label-open>{t('nav.open')}</span>
         <span class="sr-only hidden" data-label-close>{t('nav.close')}</span>
@@ -87,7 +105,7 @@ const links = [
   </div>
 
   <!-- Mobile menu -->
-  <div id="mobile-menu" hidden class="border-t border-mist-200 bg-white text-navy-900 shadow-lift lg:hidden">
+  <div id="mobile-menu" hidden class="max-h-[calc(100dvh-4.5rem)] overflow-y-auto border-t border-white/10 bg-navy-950 text-white shadow-lift lg:hidden">
     <nav aria-label={t('nav.main')} class="container-page py-5">
       <ul class="grid gap-1">
         {
@@ -96,7 +114,7 @@ const links = [
               <a
                 href={path(locale, l.key)}
                 aria-current={l.key === route ? 'page' : undefined}
-                class="flex items-center justify-between rounded-xl px-4 py-3.5 text-lg font-semibold hover:bg-mist-50 aria-[current=page]:bg-brand-50 aria-[current=page]:text-brand-700"
+                class="flex items-center justify-between rounded-xl px-4 py-3.5 font-display text-2xl tracking-wide uppercase hover:bg-white/5 aria-[current=page]:bg-white/[0.07] aria-[current=page]:text-ice-300 rtl:font-arabic rtl:text-lg rtl:font-semibold rtl:normal-case"
               >
                 {l.label}
               </a>
@@ -104,13 +122,13 @@ const links = [
           ))
         }
       </ul>
-      <div class="mt-5 grid gap-3 border-t border-mist-200 pt-5">
-        <Button href={`${path(locale, 'contact')}#quote-form`} size="lg" class="w-full">{t('cta.quote')}</Button>
-        <a href={`tel:${mainPhone}`} class="flex items-center justify-center gap-2 rounded-full py-3 font-semibold text-navy-800 ring-1 ring-mist-200">
-          <Phone class="size-4" aria-hidden="true" />
+      <div class="mt-5 grid gap-3 border-t border-white/10 pt-5">
+        <Button href={`${path(locale, 'contact')}#quote-form`} variant="whatsapp" size="lg" class="w-full">{t('cta.quote')}</Button>
+        <a href={`tel:${mainPhone}`} class="flex items-center justify-center gap-2 rounded-full py-3 font-semibold text-white ring-1 ring-white/20">
+          <Phone class="size-4 text-ice-300" aria-hidden="true" />
           <span dir="ltr">{formatPhone(mainPhone)}</span>
         </a>
-        <div class="flex justify-center pt-2 sm:hidden"><LanguageSwitcher locale={locale} alternates={alternates} tone="dark" /></div>
+        <div class="flex justify-center pt-2 sm:hidden"><LanguageSwitcher locale={locale} alternates={alternates} tone="light" /></div>
       </div>
     </nav>
   </div>
@@ -126,7 +144,12 @@ const links = [
 
     const setState = () => {
       const open = toggle?.getAttribute('aria-expanded') === 'true';
-      header.dataset.state = !overlay || open || window.scrollY > 24 ? 'solid' : 'overlay';
+      const scrolled = window.scrollY > 24;
+      // The contact bar folds away only on the fixed (overlay) header. The
+      // sticky header lets it scroll off instead (negative top), which never
+      // changes the page height while scrolling.
+      header.dataset.scrolled = String(overlay && scrolled);
+      header.dataset.state = !overlay || open || scrolled ? 'solid' : 'overlay';
     };
     window.addEventListener('scroll', setState, { passive: true });
     setState();

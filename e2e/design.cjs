@@ -1,0 +1,112 @@
+/**
+ * E2E: design and animations (2026-12 redesign in the style of the first site).
+ *
+ * Home and a few inner pages, in the three languages, on a phone and a desktop:
+ *  - the condensed display font is loaded (Latin) and Arabic titles keep the
+ *    Arabic font, in normal case;
+ *  - the hero shows the latest projects (photo collage) and the services strip;
+ *  - after scrolling to the bottom, every animated ("reveal") block is fully
+ *    visible: no content can stay hidden;
+ *  - with "reduce motion", nothing is hidden or moving at all;
+ *  - the contact bar of the header shows only the company's saved details.
+ * Full-page screenshots go to .e2e/shots/design/ to compare by eye.
+ */
+const { BROWSER, B, shots } = require('./env.cjs');
+const engine = require('playwright')[BROWSER];
+const SHOTS = shots('design');
+
+let checks = 0;
+const problems = [];
+const ok = (c, m) => {
+  checks++;
+  if (!c) problems.push(m);
+};
+const VIEWPORTS = [
+  { name: 'phone', width: 390, height: 844, isMobile: true, hasTouch: true },
+  { name: 'desktop', width: 1366, height: 900 },
+];
+const PAGES = { fr: ['/fr/', '/fr/services/', '/fr/contact/'], ar: ['/ar/', '/ar/services/'], en: ['/en/', '/en/projects/'] };
+
+const scrollThrough = (page) =>
+  page.evaluate(async () => {
+    for (let y = 0; y < document.body.scrollHeight; y += 400) {
+      window.scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 60));
+    }
+    window.scrollTo(0, document.body.scrollHeight);
+    await new Promise((r) => setTimeout(r, 2500));
+  });
+
+(async () => {
+  const { company } = await (await fetch(B + '/api/admin/company')).json();
+  const browser = await engine.launch();
+  for (const vp of VIEWPORTS) {
+    const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, isMobile: vp.isMobile, hasTouch: vp.hasTouch });
+    const page = await ctx.newPage();
+    for (const [lang, paths] of Object.entries(PAGES)) {
+      for (const p of paths) {
+        const where = `${vp.name} ${p}`;
+        const res = await page.goto(B + p, { waitUntil: 'networkidle' });
+        ok(res && res.status() === 200, `${where}: status ${res && res.status()}`);
+        const h1 = await page.evaluate(() => {
+          const h = document.querySelector('h1');
+          const cs = getComputedStyle(h);
+          return { font: cs.fontFamily, transform: cs.textTransform, text: h.textContent.trim() };
+        });
+        if (lang === 'ar') {
+          ok(/IBM Plex Sans Arabic/.test(h1.font.split(',')[0]), `${where}: Arabic title font (${h1.font})`);
+          ok(h1.transform === 'none', `${where}: Arabic title not in capitals`);
+        } else {
+          ok(/Bebas Neue/.test(h1.font), `${where}: display font on the title (${h1.font})`);
+          ok(await page.evaluate(() => document.fonts.check('40px "Bebas Neue"')), `${where}: display font loaded`);
+        }
+        if (p.split('/').length === 3) {
+          // Home page
+          ok((await page.locator('main section').first().locator('a[href*="/"] img').count()) >= 1, `${where}: hero photo collage shows projects`);
+          ok((await page.locator('[role="region"] ul').first().locator('a').count()) >= 3, `${where}: services strip`);
+        }
+        await scrollThrough(page);
+        const hidden = await page.evaluate(() =>
+          [...document.querySelectorAll('[data-reveal]')].filter((el) => getComputedStyle(el).opacity !== '1').map((el) => `${el.tagName}.${el.className.slice(0, 40)} (${getComputedStyle(el).opacity})`),
+        );
+        ok(hidden.length === 0, `${where}: ${hidden.length} animated block(s) still hidden after scrolling: ${hidden.join(' | ')}`);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: `${SHOTS}${vp.name}-${p.replace(/\//g, '_')}full.png`, fullPage: true });
+        await page.screenshot({ path: `${SHOTS}${vp.name}-${p.replace(/\//g, '_')}top.png` });
+      }
+    }
+    if (vp.name === 'desktop') {
+      const bar = await page.locator('[data-site-header] a[href^="tel:"]').evaluateAll((as) => as.map((a) => a.getAttribute('href').replace(/\D/g, '')));
+      const saved = company.phones.map((x) => x.replace(/\D/g, ''));
+      ok(bar.length > 0 && bar.every((x) => saved.includes(x)), `contact bar phones are the saved ones (${bar})`);
+    }
+    await ctx.close();
+  }
+
+  // Reduced motion: no hidden content even before scrolling.
+  const rctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, reducedMotion: 'reduce' });
+  const rp = await rctx.newPage();
+  await rp.goto(B + '/fr/', { waitUntil: 'networkidle' });
+  const rHidden = await rp.evaluate(() => [...document.querySelectorAll('[data-reveal]')].filter((el) => getComputedStyle(el).opacity !== '1').length);
+  ok(rHidden === 0, `reduced motion: ${rHidden} block(s) hidden`);
+  ok(!(await rp.evaluate(() => document.documentElement.classList.contains('reveal-ready'))), 'reduced motion: reveal animations off');
+  await rctx.close();
+
+  // Without JavaScript: everything visible.
+  const nctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, javaScriptEnabled: false });
+  const np = await nctx.newPage();
+  await np.goto(B + '/fr/', { waitUntil: 'load' });
+  // (evaluate still works: it runs from the test, not from the page.)
+  const nHidden = await np.evaluate(() => [...document.querySelectorAll('[data-reveal]')].filter((el) => getComputedStyle(el).opacity !== '1').length);
+  ok(nHidden === 0, `no JavaScript: ${nHidden} block(s) hidden`);
+  await nctx.close();
+  await browser.close();
+
+  console.log(`design: ${checks} checks, ${problems.length} problem(s)`);
+  problems.forEach((p) => console.log('  ✗ ' + p));
+  process.exit(problems.length ? 1 : 0);
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
