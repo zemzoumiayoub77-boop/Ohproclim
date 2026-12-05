@@ -24,7 +24,21 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** Same list and order as src/lib/server/backup.ts (checked by a test). */
-export const RESTORE_TABLES = ['company_settings', 'services', 'faqs', 'testimonials', 'quote_requests', 'projects', 'project_images', 'admin_log'];
+export const RESTORE_TABLES = [
+  'company_settings',
+  'services',
+  'faqs',
+  'testimonials',
+  'quote_requests',
+  'projects',
+  'project_images',
+  'admin_log',
+  'admin_notifications',
+  'push_subscriptions',
+  'notification_settings',
+];
+/** Tables whose default rows are created by a migration: restored rows replace them. */
+const REPLACE_TABLES = new Set(['notification_settings']);
 
 /** Parses and checks a backup file. Throws a clear message if it is not one. */
 export function parseSnapshot(text) {
@@ -72,7 +86,7 @@ export function snapshotToSql(s) {
   const insert = (t, row) => {
     const cols = Object.keys(row);
     for (const c of cols) if (!COLUMN.test(c)) throw new Error(`Colonne invalide dans ${t} : ${c}`);
-    out.push(`INSERT INTO ${t} (${cols.join(', ')}) VALUES (${cols.map((c) => sqlValue(row[c])).join(', ')});`);
+    out.push(`INSERT${REPLACE_TABLES.has(t) ? ' OR REPLACE' : ''} INTO ${t} (${cols.join(', ')}) VALUES (${cols.map((c) => sqlValue(row[c])).join(', ')});`);
   };
   for (const t of RESTORE_TABLES) {
     for (const row of s.tables[t] ?? []) {

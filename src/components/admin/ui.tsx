@@ -120,3 +120,22 @@ export function formatProjectDate(date: string | null): string {
   const [y, m] = date.split('-');
   return m ? `${monthName(Number(m))} ${y}` : (y ?? '');
 }
+
+/**
+ * Opening /admin/quotes#devis-42 (from a notification) scrolls to that item,
+ * highlights it for a few seconds and moves the focus to it.
+ */
+export function useHashHighlight(): void {
+  useEffect(() => {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    if (!/^[a-z]+-\d+$/.test(id)) return;
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.scrollIntoView({ block: 'center' });
+    el.tabIndex = -1;
+    el.focus({ preventScroll: true });
+    el.dataset['highlight'] = 'true';
+    const t = window.setTimeout(() => delete el.dataset['highlight'], 5000);
+    return () => window.clearTimeout(t);
+  }, []);
+}

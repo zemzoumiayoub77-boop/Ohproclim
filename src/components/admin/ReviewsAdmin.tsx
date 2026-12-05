@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { Eye, EyeOff, MessageSquareQuote, Star, Trash2 } from 'lucide-react';
 import type { AdminReview, ReviewStatus } from '@/lib/server/reviews';
 import { api } from './api';
-import { btn, ConfirmDialog, formatDate, Notice, type NoticeState } from './ui';
+import { btn, ConfirmDialog, formatDate, Notice, useHashHighlight, type NoticeState } from './ui';
 
 type Filter = 'all' | ReviewStatus;
 const LANG_LABEL: Record<string, string> = { fr: 'Français', ar: 'Arabe', en: 'Anglais' };
@@ -29,6 +29,7 @@ export default function ReviewsAdmin({ initial }: { initial: AdminReview[] }) {
   const [notice, setNotice] = useState<NoticeState | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [toDelete, setToDelete] = useState<AdminReview | null>(null);
+  useHashHighlight();
 
   const counts = useMemo(
     () => ({ all: reviews.length, published: reviews.filter((r) => r.status === 'published').length, hidden: reviews.filter((r) => r.status === 'hidden').length }),
@@ -105,7 +106,7 @@ export default function ReviewsAdmin({ initial }: { initial: AdminReview[] }) {
       ) : (
         <ul className="mt-6 grid gap-4">
           {shown.map((r) => (
-            <li key={r.id} className={`rounded-3xl bg-white p-5 shadow-card ring-1 sm:p-6 ${r.status === 'hidden' ? 'ring-amber-200' : 'ring-mist-200/80'}`}>
+            <li key={r.id} id={`avis-${r.id}`} className={`scroll-mt-32 rounded-3xl bg-white p-5 shadow-card ring-1 outline-none transition-shadow data-[highlight=true]:ring-2 data-[highlight=true]:ring-brand-500 sm:p-6 ${r.status === 'hidden' ? 'ring-amber-200' : 'ring-mist-200/80'}`}>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <Stars n={r.rating} />
                 <span dir="auto" className="font-bold">

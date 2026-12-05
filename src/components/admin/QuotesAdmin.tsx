@@ -8,7 +8,7 @@ import { Check, FileText, ImageIcon, Phone, Trash2 } from 'lucide-react';
 import type { AdminQuote, QuoteStatus } from '@/lib/server/quotes';
 import { formatPhone } from '@/lib/company';
 import { api } from './api';
-import { btn, ConfirmDialog, formatDate, Notice, type NoticeState } from './ui';
+import { btn, ConfirmDialog, formatDate, Notice, useHashHighlight, type NoticeState } from './ui';
 
 type Filter = 'all' | QuoteStatus;
 
@@ -41,7 +41,7 @@ function QuoteCard(props: {
   const photo = `/api/admin/quotes/${q.id}/photo`;
 
   return (
-    <li className={`rounded-3xl bg-white p-5 shadow-card ring-1 sm:p-6 ${q.status === 'new' ? 'ring-brand-200' : 'ring-mist-200/80'}`}>
+    <li id={`devis-${q.id}`} className={`scroll-mt-32 rounded-3xl bg-white p-5 shadow-card ring-1 outline-none transition-shadow data-[highlight=true]:ring-2 data-[highlight=true]:ring-brand-500 sm:p-6 ${q.status === 'new' ? 'ring-brand-200' : 'ring-mist-200/80'}`}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <h2 dir="auto" className="text-lg font-bold">
           {q.fullName}
@@ -152,6 +152,7 @@ export default function QuotesAdmin({ initial }: { initial: AdminQuote[] }) {
   const [notice, setNotice] = useState<NoticeState | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [toDelete, setToDelete] = useState<AdminQuote | null>(null);
+  useHashHighlight();
 
   const counts = useMemo(() => {
     const c: Record<Filter, number> = { all: quotes.length, new: 0, contacted: 0, done: 0, archived: 0 };

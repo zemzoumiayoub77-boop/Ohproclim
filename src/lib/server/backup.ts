@@ -20,7 +20,20 @@ import type { Db } from '@/lib/server/admin-projects';
 import type { Bucket } from '@/lib/server/media-store';
 
 /** Tables in a snapshot, in a safe restore order. */
-export const BACKUP_TABLES = ['company_settings', 'services', 'faqs', 'testimonials', 'quote_requests', 'projects', 'project_images', 'admin_log'] as const;
+export const BACKUP_TABLES = [
+  'company_settings',
+  'services',
+  'faqs',
+  'testimonials',
+  'quote_requests',
+  'projects',
+  'project_images',
+  'admin_log',
+  // v3 (migration 0005): notification centre, devices, notification settings.
+  'admin_notifications',
+  'push_subscriptions',
+  'notification_settings',
+] as const;
 export type BackupTable = (typeof BACKUP_TABLES)[number];
 
 export const SNAPSHOT_FORMAT = 'ohproclim-backup';
@@ -49,6 +62,9 @@ const SELECT_ALL: Record<BackupTable, string> = {
   projects: 'SELECT * FROM projects ORDER BY id',
   project_images: 'SELECT * FROM project_images ORDER BY id',
   admin_log: 'SELECT * FROM admin_log ORDER BY id',
+  admin_notifications: 'SELECT * FROM admin_notifications ORDER BY id',
+  push_subscriptions: 'SELECT * FROM push_subscriptions ORDER BY id',
+  notification_settings: 'SELECT * FROM notification_settings ORDER BY rowid',
 };
 
 export async function buildSnapshot(db: Db, now = new Date()): Promise<Snapshot> {

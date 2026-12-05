@@ -33,6 +33,13 @@ const RULES: [method: string, pattern: RegExp, label: string][] = [
   ['PUT', /^\/api\/admin\/company$/, 'Informations de l’entreprise modifiées'],
   ['POST', /^\/api\/admin\/storage\/repair$/, 'Stockage des photos vérifié et réparé'],
   ['POST', /^\/api\/admin\/backups\/download$/, 'Sauvegarde téléchargée'],
+  ['POST', /^\/api\/admin\/push\/devices$/, 'Notifications activées sur un appareil'],
+  ['DELETE', /^\/api\/admin\/push\/devices$/, 'Notifications désactivées sur un appareil'],
+  ['DELETE', /^\/api\/admin\/push\/devices\/\d+$/, 'Appareil retiré des notifications'],
+  ['POST', /^\/api\/admin\/push\/test$/, 'Notification de test envoyée'],
+  ['PUT', /^\/api\/admin\/notifications\/settings$/, 'Réglages des notifications modifiés'],
+  ['POST', /^\/api\/admin\/notifications\/read$/, 'Notifications marquées comme lues'],
+  ['DELETE', /^\/api\/admin\/notifications$/, 'Anciennes notifications effacées'],
 ];
 
 /** Readable label for an admin change, with the item number when there is one. */

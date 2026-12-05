@@ -24,6 +24,8 @@ function filledDb() {
     INSERT INTO projects (slug, title_fr, city, status, service_id) VALUES ('villa-rabat', 'Villa', 'Rabat', 'published', 1);
     INSERT INTO project_images (project_id, r2_key, mime, width, height, bytes, sort_order) VALUES (1, 'projects/villa-rabat/01.webp', 'image/webp', 1600, 1200, 1234, 0);
     UPDATE projects SET cover_image_id = 1 WHERE id = 1;
+    INSERT INTO admin_notifications (type, title, body, target_url, related_record_id, dedupe_key, read_at, push_status, push_sent) VALUES ('quote', 'Nouvelle demande de devis', 'Vous avez reçu « une » demande.', '/admin/quotes#devis-1', 1, 'quote:1', NULL, 'sent', 1);
+    INSERT INTO push_subscriptions (endpoint, p256dh, auth, device_label) VALUES ('https://fcm.googleapis.com/fcm/send/x', '${'B'.repeat(87)}', 'AAAAAAAAAAAAAAAAAAAAAA', 'Téléphone d''Amine');
   `);
   return { d1, raw };
 }

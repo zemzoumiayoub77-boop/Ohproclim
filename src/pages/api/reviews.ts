@@ -17,6 +17,8 @@ import { json } from '@/lib/server/api';
 import { getDb, getEnv } from '@/lib/server/env';
 import { consume, hashIp } from '@/lib/server/rate-limit';
 import { createReview, DuplicateReviewError } from '@/lib/server/reviews';
+import { notifyAfterResponse } from '@/lib/server/after-response';
+import { reviewEvent } from '@/lib/server/notifications';
 import { verifyTurnstile } from '@/lib/server/turnstile';
 
 export const prerender = false;
@@ -34,7 +36,7 @@ const fail = (status: number, error: string, extra: object = {}) => {
   return res;
 };
 
-export const POST: APIRoute = async ({ request }) => {
+export const POST: APIRoute = async ({ request, locals }) => {
   if (!checkSameOrigin(request)) return fail(403, 'origin');
   const declared = Number(request.headers.get('content-length') ?? '0');
   if (declared > MAX_BODY) return fail(413, 'tooLarge');
@@ -89,6 +91,8 @@ export const POST: APIRoute = async ({ request }) => {
     }
 
     const { id } = await createReview(db, parsed.value, ipHash);
+    // Director's notification (centre + push), after the answer.
+    notifyAfterResponse(locals, reviewEvent(id));
     return json({ ok: true, id }, 201);
   } catch (err) {
     if (err instanceof DuplicateReviewError) return fail(409, 'duplicate');

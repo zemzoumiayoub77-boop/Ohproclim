@@ -46,7 +46,8 @@ export function contentSecurityPolicy(opts: { admin: boolean; mediaBase: string;
     "font-src 'self' data:",
     "connect-src 'self'",
     `frame-src ${opts.admin ? "'none'" : TURNSTILE}`,
-    "worker-src 'none'",
+    // The admin app (PWA) has one service worker, /pwa/admin-sw.js (same origin).
+    `worker-src ${opts.admin ? "'self'" : "'none'"}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

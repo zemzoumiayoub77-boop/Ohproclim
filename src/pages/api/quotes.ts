@@ -18,6 +18,8 @@ import { getDb, getEnv } from '@/lib/server/env';
 import { consume, hashIp } from '@/lib/server/rate-limit';
 import { createQuote, findRecentDuplicate, publishedServices, type Attachment } from '@/lib/server/quotes';
 import { verifyTurnstile } from '@/lib/server/turnstile';
+import { notifyAfterResponse } from '@/lib/server/after-response';
+import { quoteEvent } from '@/lib/server/notifications';
 
 export const prerender = false;
 
@@ -30,7 +32,7 @@ const fail = (status: number, error: string, extra: object = {}) => {
   return res;
 };
 
-export const POST: APIRoute = async ({ request }) => {
+export const POST: APIRoute = async ({ request, locals }) => {
   if (!checkSameOrigin(request)) return fail(403, 'origin');
   const declared = Number(request.headers.get('content-length') ?? '0');
   if (!declared || declared > MAX_BODY) return fail(413, 'tooLarge');
@@ -116,7 +118,9 @@ export const POST: APIRoute = async ({ request }) => {
 
     try {
       const service = services.find((s) => s.slug === v.service) ?? null;
-      const { id } = await createQuote(db, v, service, attachment, ipHash);
+      const { id, duplicate } = await createQuote(db, v, service, attachment, ipHash);
+      // Director's notification (centre + push), after the answer: it can never make the request fail.
+      if (!duplicate) notifyAfterResponse(locals, quoteEvent(id));
       return json({ ok: true, id }, 201);
     } catch (err) {
       if (attachment) await env.PRIVATE.delete(attachment.key).catch(() => undefined);
