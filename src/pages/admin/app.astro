@@ -1,0 +1,18 @@
+---
+/** /admin/app: install the admin as an app (PWA) on a phone or a computer. */
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import InstallApp from '@/components/admin/InstallApp';
+
+export const prerender = false;
+---
+
+<AdminLayout title="Installer l’application" section="app">
+  <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">Installer l’application</h1>
+  <p class="mt-1 max-w-2xl text-mist-600">Gérez le site depuis votre téléphone comme une application, et recevez une alerte à chaque nouvelle demande.</p>
+  <div class="mt-8 max-w-3xl">
+    <InstallApp client:load />
+  </div>
+  <p class="mt-6 max-w-3xl text-sm text-mist-600">
+    Après l’installation, activez les alertes dans <a href="/admin/notifications" class="font-semibold text-brand-700 underline">Notifications</a>.
+  </p>
+</AdminLayout>

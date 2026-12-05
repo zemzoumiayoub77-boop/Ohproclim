@@ -1,37 +1,93 @@
 ---
 /**
  * Administrator area shell (French, never indexed). Access is enforced by
- * src/middleware.ts before this renders.
+ * src/middleware.ts (Cloudflare Access) before this renders.
+ *
+ * Desktop: dark sidebar with the sections grouped by purpose.
+ * Phone: top bar (bell + menu) and a bottom tab bar with the four things
+ * the director checks most; the full menu opens as a drawer.
+ * Also the admin app (PWA): manifest, service worker, install prompt.
  */
 import '@fontsource-variable/plus-jakarta-sans/wght.css';
 import '@/styles/global.css';
-import { BuildingComplex, CircleQuestionMark, ExternalLink, FileText, FolderKanban, LayoutDashboard, LogOut, MessageSquareQuote, Wrench } from '@lucide/astro';
+import {
+  Bell,
+  BuildingComplex,
+  CircleQuestionMark,
+  Download,
+  ExternalLink,
+  FileText,
+  FolderKanban,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  MessageSquareQuote,
+  Wrench,
+  X,
+} from '@lucide/astro';
 import Wordmark from '@/components/brand/Wordmark.astro';
 import { getDb } from '@/lib/server/env';
+import { unreadCount } from '@/lib/server/notifications';
 
-export type AdminSection = 'overview' | 'quotes' | 'projects' | 'services' | 'reviews' | 'faqs' | 'company';
+export type AdminSection = 'overview' | 'notifications' | 'quotes' | 'projects' | 'services' | 'reviews' | 'faqs' | 'company' | 'app';
 export interface Props {
   title: string;
   section: AdminSection;
 }
 const { title, section } = Astro.props;
 const admin = Astro.locals.admin;
-const NAV = [
-  { key: 'overview', label: 'Tableau de bord', href: '/admin', icon: LayoutDashboard },
-  { key: 'quotes', label: 'Devis', href: '/admin/quotes', icon: FileText },
-  { key: 'projects', label: 'Réalisations', href: '/admin/projects', icon: FolderKanban },
-  { key: 'services', label: 'Services', href: '/admin/services', icon: Wrench },
-  { key: 'reviews', label: 'Avis', href: '/admin/reviews', icon: MessageSquareQuote },
-  { key: 'faqs', label: 'FAQ', href: '/admin/faq', icon: CircleQuestionMark },
-  { key: 'company', label: 'Entreprise', href: '/admin/company', icon: BuildingComplex },
-] as const;
-// Number of new quote requests, shown next to "Devis".
-let newQuotes = 0;
-try {
-  newQuotes = (await getDb().prepare("SELECT COUNT(*) AS n FROM quote_requests WHERE status = 'new'").first<{ n: number }>())?.n ?? 0;
-} catch (err) {
-  console.error('[admin] new quotes count failed', err);
+
+interface NavItem {
+  key: AdminSection;
+  label: string;
+  short: string;
+  href: string;
+  icon: typeof Bell;
 }
+const GROUPS: { label: string; items: NavItem[] }[] = [
+  {
+    label: 'Activité',
+    items: [
+      { key: 'overview', label: 'Tableau de bord', short: 'Accueil', href: '/admin', icon: LayoutDashboard },
+      { key: 'notifications', label: 'Notifications', short: 'Alertes', href: '/admin/notifications', icon: Bell },
+      { key: 'quotes', label: 'Devis', short: 'Devis', href: '/admin/quotes', icon: FileText },
+      { key: 'reviews', label: 'Avis', short: 'Avis', href: '/admin/reviews', icon: MessageSquareQuote },
+    ],
+  },
+  {
+    label: 'Contenu du site',
+    items: [
+      { key: 'projects', label: 'Réalisations', short: 'Réalisations', href: '/admin/projects', icon: FolderKanban },
+      { key: 'services', label: 'Services', short: 'Services', href: '/admin/services', icon: Wrench },
+      { key: 'faqs', label: 'FAQ', short: 'FAQ', href: '/admin/faq', icon: CircleQuestionMark },
+      { key: 'company', label: 'Entreprise', short: 'Entreprise', href: '/admin/company', icon: BuildingComplex },
+    ],
+  },
+  {
+    label: 'Application',
+    items: [{ key: 'app', label: 'Installer l’application', short: 'Installer', href: '/admin/app', icon: Download }],
+  },
+];
+const TABS: AdminSection[] = ['overview', 'quotes', 'reviews', 'notifications'];
+const ALL = GROUPS.flatMap((g) => g.items);
+
+// Badges: new quote requests and unread notifications.
+let newQuotes = 0;
+let unread = 0;
+try {
+  const db = getDb();
+  [newQuotes, unread] = await Promise.all([
+    db
+      .prepare("SELECT COUNT(*) AS n FROM quote_requests WHERE status = 'new'")
+      .first<{ n: number }>()
+      .then((r) => r?.n ?? 0),
+    unreadCount(db),
+  ]);
+} catch (err) {
+  console.error('[admin] badge counts failed', err);
+}
+const badge = (key: string) => (key === 'quotes' ? newQuotes : key === 'notifications' ? unread : 0);
+const badgeText = (n: number) => (n > 99 ? '99+' : String(n));
 // Cloudflare Access logout endpoint (ends the Access session on this domain).
 const logoutHref = '/cdn-cgi/access/logout';
 ---
@@ -40,69 +96,220 @@ const logoutHref = '/cdn-cgi/access/logout';
 <html lang="fr" dir="ltr">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#0a1b33" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="O&H Admin" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <title>{title} · Administration O&amp;H PRO CLIM</title>
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="manifest" href="/pwa/admin.webmanifest" />
+    <link rel="apple-touch-icon" href="/pwa/apple-touch-icon.png" />
+    <script is:inline>
+      // Keep the browser's install offer for the "Installer l'application" page.
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        window.__ohpInstallPrompt = e;
+        document.documentElement.dataset.installable = '1';
+      });
+    </script>
   </head>
-  <body class="min-h-dvh bg-mist-50 font-sans text-navy-900 antialiased">
-    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow-lift">Aller au contenu</a>
-    <header class="sticky top-0 z-30 border-b border-mist-200 bg-white/95 backdrop-blur">
-      <div class="mx-auto flex max-w-6xl items-center gap-3 px-4 pt-3 sm:px-6">
-        <a href="/admin" class="flex shrink-0 items-center gap-3 text-[0.8rem]" aria-label="Administration O&H PRO CLIM, tableau de bord">
-          <Wordmark />
-          <span class="hidden rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700 ring-1 ring-brand-100 sm:inline">Administration</span>
+  <body class="min-h-dvh bg-mist-50 font-sans text-navy-900 antialiased lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow-lift">Aller au contenu</a>
+
+    <!-- Phone / tablet top bar -->
+    <header class="sticky top-0 z-30 flex items-center gap-2 border-b border-mist-200 bg-white/95 px-3 py-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur lg:hidden">
+      <a href="/admin" class="flex min-w-0 items-center text-[0.72rem]" aria-label="Administration O&H PRO CLIM, tableau de bord">
+        <Wordmark />
+      </a>
+      <a href="/admin/notifications" class="relative ms-auto inline-flex size-11 items-center justify-center rounded-xl text-navy-900 hover:bg-mist-100" aria-label="Notifications">
+        <Bell class="size-6" aria-hidden="true" />
+        <span data-unread-badge hidden={unread === 0} class="absolute end-1 top-1 min-w-5 rounded-full bg-ember-500 px-1 text-center text-[0.68rem] leading-5 font-bold text-white ring-2 ring-white">
+          <span data-unread-number>{badgeText(unread)}</span><span class="sr-only"> non lues</span>
+        </span>
+      </a>
+      <button type="button" data-drawer-open class="inline-flex size-11 items-center justify-center rounded-xl text-navy-900 hover:bg-mist-100" aria-controls="admin-sidebar" aria-expanded="false">
+        <Menu class="size-6" aria-hidden="true" /><span class="sr-only">Ouvrir le menu</span>
+      </button>
+    </header>
+
+    <div data-drawer-backdrop class="fixed inset-0 z-40 hidden bg-navy-950/60 backdrop-blur-sm lg:hidden"></div>
+
+    <!-- Sidebar (desktop) / drawer (phone) -->
+    <aside
+      id="admin-sidebar"
+      data-sidebar
+      class="fixed inset-y-0 start-0 z-50 hidden w-[min(19rem,86vw)] flex-col bg-navy-950 text-white shadow-2xl data-[open]:flex lg:sticky lg:top-0 lg:z-auto lg:self-start lg:flex lg:h-dvh lg:w-auto lg:shadow-none"
+    >
+      <div class="flex items-center gap-2 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-4">
+        <a href="/admin" class="min-w-0 text-[0.74rem]" aria-label="Administration O&H PRO CLIM, tableau de bord">
+          <Wordmark tone="light" />
         </a>
-        <div class="ms-auto flex shrink-0 items-center gap-1">
-          <a href="/fr/" target="_blank" rel="noopener" class="inline-flex shrink-0 items-center gap-2 rounded-xl px-2.5 py-2 text-sm font-semibold text-mist-600 hover:bg-mist-100 hover:text-navy-900 sm:px-3">
-            <ExternalLink class="size-5 shrink-0 sm:size-4" aria-hidden="true" /><span class="hidden sm:inline">Voir le site</span><span class="sr-only sm:hidden">Voir le site</span>
-          </a>
-          <a href={logoutHref} class="inline-flex shrink-0 items-center gap-2 rounded-xl px-2.5 py-2 text-sm font-semibold text-mist-600 hover:bg-mist-100 hover:text-navy-900 sm:px-3">
-            <LogOut class="size-5 shrink-0 sm:size-4" aria-hidden="true" /><span class="hidden sm:inline">Se déconnecter</span><span class="sr-only sm:hidden">Se déconnecter</span>
-          </a>
-        </div>
+        <button type="button" data-drawer-close class="ms-auto inline-flex size-10 items-center justify-center rounded-xl text-white/80 hover:bg-white/10 lg:hidden">
+          <X class="size-5" aria-hidden="true" /><span class="sr-only">Fermer le menu</span>
+        </button>
       </div>
-      <nav aria-label="Administration" class="mx-auto max-w-6xl">
-        <ul class="flex gap-1 overflow-x-auto px-3 py-2 [scrollbar-width:none] sm:px-5 [&::-webkit-scrollbar]:hidden" data-admin-nav>
-          {
-            NAV.map(({ key, label, href, icon: Icon }) => (
-              <li class="shrink-0">
-                <a
-                  href={href}
-                  aria-current={section === key ? 'page' : undefined}
-                  class:list={[
-                    'inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold whitespace-nowrap transition-colors',
-                    section === key ? 'bg-brand-50 text-brand-700' : 'text-mist-600 hover:bg-mist-100 hover:text-navy-900',
-                  ]}
-                >
-                  <Icon class="size-4 shrink-0" aria-hidden="true" />
-                  {label}
-                  {key === 'quotes' && newQuotes > 0 && (
-                    <span class="rounded-full bg-brand-600 px-1.5 py-0.5 text-[0.7rem] leading-none font-bold text-white">
-                      {newQuotes}
-                      <span class="sr-only"> {newQuotes > 1 ? 'nouvelles demandes' : 'nouvelle demande'}</span>
-                    </span>
-                  )}
-                </a>
-              </li>
-            ))
-          }
-        </ul>
+      <p class="mx-5 mb-2 inline-flex w-fit items-center gap-1.5 rounded-full bg-white/5 px-2.5 py-1 text-[0.7rem] font-semibold tracking-wide text-ice-200 uppercase ring-1 ring-white/10">
+        <span class="size-1.5 rounded-full bg-ice-300" aria-hidden="true"></span>Administration
+      </p>
+      <nav aria-label="Administration" class="min-h-0 grow overflow-y-auto px-3 pb-4" data-admin-nav>
+        {
+          GROUPS.map((g) => (
+            <div class="mt-4">
+              <p class="px-3 pb-1.5 text-[0.68rem] font-bold tracking-[0.12em] text-white/40 uppercase">{g.label}</p>
+              <ul class="space-y-0.5">
+                {g.items.map(({ key, label, href, icon: Icon }) => (
+                  <li>
+                    <a
+                      href={href}
+                      aria-current={section === key ? 'page' : undefined}
+                      class:list={[
+                        'group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[0.92rem] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ice-300',
+                        section === key ? 'bg-white/10 text-white' : 'text-white/65 hover:bg-white/5 hover:text-white',
+                      ]}
+                    >
+                      {section === key && <span class="absolute inset-y-2 start-0 w-1 rounded-full bg-ice-300" aria-hidden="true" />}
+                      <Icon class:list={['size-[1.15rem] shrink-0', section === key ? 'text-ice-300' : 'text-white/50 group-hover:text-white/80']} aria-hidden="true" />
+                      <span class="grow">{label}</span>
+                      {key === 'notifications' ? (
+                        <span data-unread-badge hidden={unread === 0} class="rounded-full bg-ember-500 px-1.5 py-0.5 text-[0.7rem] leading-none font-bold text-white">
+                          <span data-unread-number>{badgeText(unread)}</span>
+                          <span class="sr-only"> non lues</span>
+                        </span>
+                      ) : (
+                        badge(key) > 0 && (
+                          <span class="rounded-full bg-ice-400 px-1.5 py-0.5 text-[0.7rem] leading-none font-bold text-navy-950">
+                            {badgeText(badge(key))}
+                            <span class="sr-only"> {badge(key) > 1 ? 'nouvelles demandes' : 'nouvelle demande'}</span>
+                          </span>
+                        )
+                      )}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
       </nav>
+      <div class="border-t border-white/10 px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <a href="/fr/" target="_blank" rel="noopener" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-white/65 hover:bg-white/5 hover:text-white">
+          <ExternalLink class="size-[1.1rem] shrink-0" aria-hidden="true" />Voir le site
+        </a>
+        <a href={logoutHref} class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-white/65 hover:bg-white/5 hover:text-white">
+          <LogOut class="size-[1.1rem] shrink-0" aria-hidden="true" />Se déconnecter
+        </a>
+        {admin && !admin.dev && <p class="truncate px-3 pt-2 text-xs text-white/40">Connecté : {admin.email}</p>}
+      </div>
+    </aside>
+
+    <div class="min-w-0">
       {
         admin?.dev && (
-          <p class="border-t border-amber-200 bg-amber-50 px-4 py-1.5 text-center text-xs font-medium text-amber-900">
+          <p class="border-b border-amber-200 bg-amber-50 px-4 py-1.5 text-center text-xs font-medium text-amber-900">
             Mode développement local : connexion simulée ({admin.email}). En production, l’accès passe par Cloudflare Access.
           </p>
         )
       }
-    </header>
-    <main id="main" class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-      <slot />
-    </main>
-    {admin && !admin.dev && <p class="pb-8 text-center text-xs text-mist-500">Connecté : {admin.email}</p>}
+      <main id="main" class="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:px-6 sm:pt-8 lg:px-10 lg:pt-10 lg:pb-12">
+        <slot />
+      </main>
+    </div>
+
+    <!-- Phone bottom tab bar -->
+    <nav aria-label="Raccourcis" class="fixed inset-x-0 bottom-0 z-30 border-t border-mist-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+      <ul class="mx-auto grid max-w-md grid-cols-5">
+        {
+          TABS.map((k) => {
+            const it = ALL.find((x) => x.key === k)!;
+            const Icon = it.icon;
+            const n = badge(k);
+            return (
+              <li>
+                <a
+                  href={it.href}
+                  aria-current={section === k ? 'page' : undefined}
+                  class:list={['relative flex flex-col items-center gap-0.5 py-2 text-[0.68rem] font-semibold', section === k ? 'text-brand-700' : 'text-mist-500']}
+                >
+                  <Icon class="size-[1.35rem]" aria-hidden="true" />
+                  {it.short}
+                  {k === 'notifications' ? (
+                    <span data-unread-badge hidden={unread === 0} class="absolute start-[calc(50%+0.35rem)] top-1 min-w-4 rounded-full bg-ember-500 px-1 text-center text-[0.6rem] leading-4 font-bold text-white">
+                      <span data-unread-number>{badgeText(unread)}</span>
+                      <span class="sr-only"> non lues</span>
+                    </span>
+                  ) : (
+                    n > 0 && (
+                      <span class="absolute start-[calc(50%+0.35rem)] top-1 min-w-4 rounded-full bg-brand-600 px-1 text-center text-[0.6rem] leading-4 font-bold text-white">
+                        {badgeText(n)}
+                      </span>
+                    )
+                  )}
+                </a>
+              </li>
+            );
+          })
+        }
+        <li>
+          <button type="button" data-drawer-open class="flex w-full flex-col items-center gap-0.5 py-2 text-[0.68rem] font-semibold text-mist-500" aria-controls="admin-sidebar" aria-expanded="false">
+            <Menu class="size-[1.35rem]" aria-hidden="true" />Menu
+          </button>
+        </li>
+      </ul>
+    </nav>
+
     <script is:inline>
-      document.querySelector('[data-admin-nav] [aria-current=page]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+      (() => {
+        // Drawer menu (phones).
+        const side = document.querySelector('[data-sidebar]');
+        const back = document.querySelector('[data-drawer-backdrop]');
+        const openers = document.querySelectorAll('[data-drawer-open]');
+        let last = null;
+        const set = (open) => {
+          if (open) {
+            last = document.activeElement;
+            side.setAttribute('data-open', '');
+            back.classList.remove('hidden');
+            document.documentElement.style.overflow = 'hidden';
+            side.querySelector('[data-drawer-close]')?.focus();
+          } else {
+            side.removeAttribute('data-open');
+            back.classList.add('hidden');
+            document.documentElement.style.overflow = '';
+            last?.focus?.();
+          }
+          openers.forEach((b) => b.setAttribute('aria-expanded', String(open)));
+        };
+        openers.forEach((b) => b.addEventListener('click', () => set(true)));
+        side.querySelector('[data-drawer-close]')?.addEventListener('click', () => set(false));
+        back.addEventListener('click', () => set(false));
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && side.hasAttribute('data-open')) set(false);
+        });
+        matchMedia('(min-width: 64rem)').addEventListener('change', (m) => m.matches && side.hasAttribute('data-open') && set(false));
+
+        // Admin app: service worker (no data cached, see /pwa/admin-sw.js).
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.register('/pwa/admin-sw.js', { scope: '/admin' }).catch((err) => console.warn('[admin] service worker', err));
+          // A notification arrived while the admin is open: refresh the counters.
+          navigator.serviceWorker.addEventListener('message', (e) => {
+            if (e.data?.type !== 'ohp-notification') return;
+            fetch('/api/admin/notifications?unread=1&limit=1', { credentials: 'same-origin' })
+              .then((r) => (r.ok ? r.json() : null))
+              .then((d) => {
+                if (!d) return;
+                document.querySelectorAll('[data-unread-badge]').forEach((el) => {
+                  el.hidden = d.unread === 0;
+                  const num = el.querySelector('[data-unread-number]');
+                  if (num) num.textContent = d.unread > 99 ? '99+' : String(d.unread);
+                });
+              })
+              .catch(() => {});
+          });
+        }
+      })();
     </script>
   </body>
 </html>

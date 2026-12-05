@@ -45,6 +45,7 @@ const SUITES = [
   { name: 'reviews', run: ['node', 'e2e/reviews.cjs'] },
   { name: 'quotes', run: ['node', 'e2e/quotes.cjs'] },
   { name: 'admin', run: ['node', 'e2e/admin.cjs'] },
+  { name: 'push', run: ['node', 'e2e/push.cjs'] },
   { name: 'backup', run: ['node', 'e2e/backup.cjs'] },
   { name: 'security-open', run: ['node', 'scripts/security-smoke.mjs', 'open', OPEN] },
   { name: 'security-locked', run: ['node', 'scripts/security-smoke.mjs', 'locked', LOCKED], locked: true },
@@ -52,7 +53,7 @@ const SUITES = [
   { name: 'bundle', run: ['node', 'scripts/check-client-bundle.mjs', '--pages', OPEN] },
 ].filter((s) => !only.length || only.includes(s.name));
 if (!SUITES.length) {
-  console.error(`Unknown suite. Available: seo sweep csp design projects media reviews quotes admin backup security-open security-locked spam bundle`);
+  console.error(`Unknown suite. Available: seo sweep csp design projects media reviews quotes admin push backup security-open security-locked spam bundle`);
   process.exit(2);
 }
 
@@ -72,17 +73,31 @@ const servers = [];
  * simulate www / ohproclim.com with a Host header. Written next to the original
  * so its relative paths stay valid.
  */
-function testConfig() {
+function testConfig(port, vars = {}) {
   const built = join(root, 'dist', 'server', 'wrangler.json');
   const cfg = JSON.parse(readFileSync(built, 'utf8'));
   delete cfg.routes;
   delete cfg.route;
-  const file = join(root, 'dist', 'server', 'wrangler.e2e.json');
+  // Values that `--var KEY:VALUE` cannot carry (JSON with colons).
+  cfg.vars = { ...(cfg.vars ?? {}), ...vars };
+  const file = join(root, 'dist', 'server', `wrangler.e2e-${port}.json`);
   writeFileSync(file, JSON.stringify(cfg));
   return file;
 }
 
-async function startServer(url, extra, log) {
+/**
+ * Web Push in tests: a VAPID key made for this run only (never a real key),
+ * and the local fake push service of e2e/push.cjs (PUSH_TEST_ORIGIN is
+ * refused by check-production, it can never reach production).
+ */
+const PUSH_PORT = 8797;
+async function testVapid() {
+  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const { d, x, y } = await crypto.subtle.exportKey('jwk', pair.privateKey);
+  return JSON.stringify({ kty: 'EC', crv: 'P-256', d, x, y });
+}
+
+async function startServer(url, extra, log, configVars = {}) {
   const port = new URL(url).port;
   const vars = {
     // Cloudflare's official always-pass Turnstile TEST secret, and test-only values.
@@ -91,7 +106,7 @@ async function startServer(url, extra, log) {
     MEDIA_BASE_URL: '/media',
     ...extra,
   };
-  const a = ['wrangler', 'dev', '--config', testConfig(), '--port', port, '--inspector-port', String(Number(port) + 1000), '--persist-to', data, '--log-level', 'warn'];
+  const a = ['wrangler', 'dev', '--config', testConfig(port, configVars), '--port', port, '--inspector-port', String(Number(port) + 1000), '--persist-to', data, '--log-level', 'warn'];
   for (const [k, v] of Object.entries(vars)) a.push('--var', `${k}:${v}`);
   const p = spawn('npx', a, { cwd: root, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
   const f = createWriteStream(join(out, 'logs', log));
@@ -134,7 +149,10 @@ try {
   run('node', ['e2e/make-inputs.mjs', join(out, 'inputs')]);
 
   step('Start the test servers');
-  if (SUITES.some((s) => !s.locked)) await startServer(OPEN, { DEV_ADMIN_EMAIL: 'admin@localhost', ACCESS_TEAM_DOMAIN: '', ACCESS_AUD: '' }, 'server-open.log');
+  if (SUITES.some((s) => !s.locked)) await startServer(OPEN, { DEV_ADMIN_EMAIL: 'admin@localhost', ACCESS_TEAM_DOMAIN: '', ACCESS_AUD: '' }, 'server-open.log', {
+      VAPID_PRIVATE_KEY: await testVapid(),
+      PUSH_TEST_ORIGIN: `http://localhost:${PUSH_PORT}`,
+    });
   if (SUITES.some((s) => s.locked))
     await startServer(
       LOCKED,
@@ -149,7 +167,7 @@ try {
     const code = await new Promise((resolve) => {
       const p = spawn(s.run[0], s.run.slice(1), {
         cwd: root,
-        env: { ...process.env, E2E_BASE: s.locked ? LOCKED : OPEN, E2E_INPUTS: join(out, 'inputs'), E2E_SHOTS: join(out, 'shots'), E2E_PERSIST: data, E2E_TMP: mkdtempSync(join(tmpdir(), 'ohproclim-e2e-tmp-')) },
+        env: { ...process.env, E2E_BASE: s.locked ? LOCKED : OPEN, E2E_INPUTS: join(out, 'inputs'), E2E_SHOTS: join(out, 'shots'), E2E_PERSIST: data, E2E_PUSH_PORT: String(PUSH_PORT), E2E_TMP: mkdtempSync(join(tmpdir(), 'ohproclim-e2e-tmp-')) },
         stdio: ['ignore', 'pipe', 'pipe'],
       });
       const f = createWriteStream(log);

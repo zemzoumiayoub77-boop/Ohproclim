@@ -1,0 +1,39 @@
+---
+/**
+ * /admin/notifications: notification centre (history, read/unread) and the
+ * push settings of this device (enable, disable, test, devices, event types).
+ */
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import NotificationCenter from '@/components/admin/NotificationCenter';
+import PushSettings from '@/components/admin/PushSettings';
+import { getDb } from '@/lib/server/env';
+import { listNotifications, type AdminNotification } from '@/lib/server/notifications';
+
+export const prerender = false;
+
+let items: AdminNotification[] = [];
+let unread = 0;
+let failed = false;
+try {
+  ({ items, unread } = await listNotifications(getDb(), { limit: 100 }));
+} catch (err) {
+  failed = true;
+  console.error('[admin] notifications failed', err);
+}
+---
+
+<AdminLayout title="Notifications" section="notifications">
+  <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">Notifications</h1>
+  <p class="mt-1 max-w-2xl text-mist-600">Chaque nouvelle demande de devis et chaque nouvel avis sont notés ici. Activez les alertes pour les recevoir aussi sur votre téléphone ou votre ordinateur.</p>
+  {
+    failed && (
+      <p role="alert" class="mt-6 rounded-2xl bg-red-50 px-5 py-4 font-medium text-red-900 ring-1 ring-red-200">
+        L’historique n’a pas pu être chargé. Rechargez la page dans un instant.
+      </p>
+    )
+  }
+  <div class="mt-8 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
+    <NotificationCenter client:load initial={items} initialUnread={unread} />
+    <PushSettings client:load />
+  </div>
+</AdminLayout>

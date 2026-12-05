@@ -12,9 +12,10 @@
  *  - API calls (/api/admin/...) and every other request are not touched.
  *  - Notification clicks can only open an /admin page of this site.
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL_CACHE = `ohp-admin-shell-${VERSION}`;
-const OFFLINE_URL = '/pwa/offline.html';
+// Cloudflare serves /pwa/offline.html at /pwa/offline (no redirect at this address).
+const OFFLINE_URL = '/pwa/offline';
 const SHELL_FILES = [OFFLINE_URL, '/pwa/icon-192.png', '/pwa/badge-96.png'];
 
 self.addEventListener('install', (event) => {
@@ -40,10 +41,18 @@ const inAdmin = (url) => url.origin === self.location.origin && (url.pathname ==
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.mode !== 'navigate' || req.method !== 'GET' || !inAdmin(new URL(req.url))) return; // browser default
-  event.respondWith(
-    fetch(req).catch(async () => (await caches.match(OFFLINE_URL)) || new Response('Hors connexion', { status: 503, headers: { 'content-type': 'text/plain; charset=utf-8' } })),
-  );
+  event.respondWith(fetch(req).catch(offlinePage));
 });
+
+/**
+ * The offline page, rebuilt as a fresh response: a navigation cannot be
+ * answered with a response that went through a redirect.
+ */
+async function offlinePage() {
+  const cached = await caches.match(OFFLINE_URL);
+  if (!cached) return new Response('Hors connexion', { status: 503, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  return new Response(await cached.blob(), { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+}
 
 /** Only a relative /admin address of this site; anything else opens the dashboard. */
 function safeTarget(raw) {

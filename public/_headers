@@ -14,7 +14,7 @@
 /pwa/admin.webmanifest
   Content-Type: application/manifest+json; charset=utf-8
   Cache-Control: no-cache
-/pwa/offline.html
+/pwa/offline*
   Cache-Control: no-cache
   X-Robots-Tag: noindex
 /pwa/*.png

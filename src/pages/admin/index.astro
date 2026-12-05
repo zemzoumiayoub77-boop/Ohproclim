@@ -4,21 +4,25 @@
  * a summary of each section and what is left to complete. Server-rendered;
  * only the storage and backup cards run in the browser (they read R2 after the page loads).
  */
-import { ArrowRight, BuildingComplex, ClockFading, CircleAlert, CircleQuestionMark, FileText, FolderKanban, Languages, MessageSquareQuote, Plus, Wrench } from '@lucide/astro';
+import { ArrowRight, Bell, BellRing, BuildingComplex, Download, ClockFading, CircleAlert, CircleQuestionMark, FileText, FolderKanban, Languages, MessageSquareQuote, Plus, Wrench } from '@lucide/astro';
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import StorageCard from '@/components/admin/StorageCard';
 import BackupCard from '@/components/admin/BackupCard';
 import { getOverview, type Overview } from '@/lib/server/admin-content';
 import { listAdminLog, LOG_RETENTION_DAYS, type AdminLogEntry } from '@/lib/server/admin-log';
 import { getDb } from '@/lib/server/env';
+import { listDevices, listNotifications, type AdminNotification } from '@/lib/server/notifications';
 import { formatDate } from '@/components/admin/ui';
 
 export const prerender = false;
 
 let o: Overview | null = null;
 let log: AdminLogEntry[] = [];
+let alerts: { items: AdminNotification[]; unread: number; devices: number } = { items: [], unread: 0, devices: 0 };
 try {
   [o, log] = await Promise.all([getOverview(getDb()), listAdminLog(getDb(), 8)]);
+  const [list, devices] = await Promise.all([listNotifications(getDb(), { unreadOnly: true, limit: 3 }), listDevices(getDb())]);
+  alerts = { items: list.items, unread: list.unread, devices: devices.filter((d) => d.active).length };
 } catch (err) {
   console.error('[admin] overview failed', err);
 }
@@ -105,6 +109,45 @@ const todo = o
               ))}
             </ul>
           )}
+        </section>
+
+        <section class:list={[card, 'mt-6 grid gap-5 md:grid-cols-[1.3fr_1fr]']} aria-labelledby="alerts-title">
+          <div>
+            <div class="flex items-center gap-3">
+              <span class="flex size-11 items-center justify-center rounded-2xl bg-ember-500/10 text-ember-600 ring-1 ring-ember-500/20">
+                <Bell class="size-5" aria-hidden="true" />
+              </span>
+              <div class="me-auto">
+                <h2 id="alerts-title" class="text-lg font-bold">Notifications</h2>
+                <p class="text-sm text-mist-600">{alerts.unread > 0 ? <strong class="text-ember-600">{plural(alerts.unread, 'non lue', 'non lues')}</strong> : 'Tout est lu.'}</p>
+              </div>
+              <a href="/admin/notifications" class="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline">Tout voir <ArrowRight class="size-4" aria-hidden="true" /></a>
+            </div>
+            {alerts.items.length === 0 && <p class="mt-4 text-sm text-mist-500">Les nouvelles demandes de devis et les nouveaux avis apparaîtront ici dès leur arrivée.</p>}
+            {alerts.items.length > 0 && (
+              <ul class="mt-4 space-y-2">
+                {alerts.items.map((n) => (
+                  <li>
+                    <a href={n.url} class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm ring-1 ring-mist-200 hover:bg-mist-50">
+                      <span class="size-2 shrink-0 rounded-full bg-ember-500" aria-hidden="true" />
+                      <span class="grow font-semibold">{n.title}</span>
+                      <span class="text-mist-500">{when(n.createdAt)}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <div class="rounded-2xl bg-navy-900 p-5 text-white">
+            <p class="flex items-center gap-2 font-bold"><BellRing class="size-5 text-ice-300" aria-hidden="true" />Alertes sur téléphone</p>
+            <p class="mt-1.5 text-sm text-white/75" data-testid="device-count">
+              {alerts.devices > 0 ? `${plural(alerts.devices, 'appareil reçoit', 'appareils reçoivent')} les alertes.` : 'Aucun appareil ne reçoit encore les alertes.'}
+            </p>
+            <div class="mt-4 flex flex-wrap gap-2">
+              <a href="/admin/notifications" class="inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-sm font-semibold text-navy-900 hover:bg-mist-100">Gérer les alertes</a>
+              <a href="/admin/app" class="inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold text-white ring-1 ring-white/25 hover:bg-white/10"><Download class="size-4" aria-hidden="true" />Installer l’application</a>
+            </div>
+          </div>
         </section>
 
         <ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
