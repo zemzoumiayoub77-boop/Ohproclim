@@ -85,6 +85,17 @@ const scrollThrough = (page) =>
     await ctx.close();
   }
 
+  // One jump to the bottom (like an anchor link): the blocks jumped over are shown too.
+  const jctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true });
+  await turnstileStub(jctx);
+  const jp = await jctx.newPage();
+  await jp.goto(B + '/fr/', { waitUntil: 'networkidle' });
+  await jp.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await jp.waitForTimeout(2500);
+  const jHidden = await jp.evaluate(() => [...document.querySelectorAll('[data-reveal]')].filter((el) => getComputedStyle(el).opacity !== '1').length);
+  ok(jHidden === 0, `jump to the bottom: ${jHidden} block(s) left hidden`);
+  await jctx.close();
+
   // Reduced motion: no hidden content even before scrolling.
   const rctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, reducedMotion: 'reduce' });
   const rp = await rctx.newPage();

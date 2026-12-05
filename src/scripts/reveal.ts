@@ -37,6 +37,30 @@ export function initReveal(): void {
     else io.observe(el);
   });
   root.classList.add('reveal-ready');
+
+  // A fast jump (anchor link, End key, quick fling) can carry a block from
+  // below the screen to above it between two frames, so the observer never
+  // sees it on screen. Anything at or above the screen is shown as well.
+  let pending = false;
+  const sweep = () => {
+    pending = false;
+    let left = 0;
+    items.forEach((el) => {
+      if (el.classList.contains('is-visible')) return;
+      if (el.getBoundingClientRect().top < innerHeight) {
+        el.classList.add('is-visible');
+        io.unobserve(el);
+      } else left++;
+    });
+    if (left === 0) removeEventListener('scroll', onScroll);
+  };
+  const onScroll = () => {
+    if (!pending) {
+      pending = true;
+      requestAnimationFrame(sweep);
+    }
+  };
+  addEventListener('scroll', onScroll, { passive: true });
   // Safety net: never leave content hidden (e.g. printing, odd browsers).
   addEventListener('beforeprint', () => items.forEach((el) => el.classList.add('is-visible')));
 }
