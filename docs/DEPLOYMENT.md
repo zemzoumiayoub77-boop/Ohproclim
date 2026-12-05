@@ -174,6 +174,8 @@ Never commit or share the secret key. If it leaks, see `docs/SECURITY.md` §7.
 | `IP_HASH_SALT` | random, 64 hex characters (anti-spam counters; changing it only resets them) |
 | `ADMIN_EMAIL` | the one login e-mail allowed into the admin (Part A, item 3). A secret only to keep it out of the **public** GitHub repository. `check:prod` refuses it in `vars` |
 
+**Several administrators** (e.g. the director and a tester): put up to 3 e-mails in the secret, separated by commas (`direction@example.com, testeur@example.com`), **and** add each one to the Access policy (Include → Emails). Removing an e-mail from both closes its access.
+
 **Changing the admin e-mail** (e.g. from a test address to the company's): `npx wrangler secret put ADMIN_EMAIL` (or dashboard → Workers & Pages → ohproclim → Settings → Variables and Secrets, type **Secret**), **and** the same e-mail in the Access policy (B5.2). Both must match, or the admin shows "Accès refusé". A secret change takes effect at once; no redeploy needed.
 
 `DEV_ADMIN_EMAIL` must **never** exist in production. `check:prod` refuses to deploy if it does.

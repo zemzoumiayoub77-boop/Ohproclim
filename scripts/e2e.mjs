@@ -48,6 +48,7 @@ const SUITES = [
   { name: 'reviews', run: ['node', 'e2e/reviews.cjs'] },
   { name: 'quotes', run: ['node', 'e2e/quotes.cjs'] },
   { name: 'admin', run: ['node', 'e2e/admin.cjs'] },
+  { name: 'invoices', run: ['node', 'e2e/invoices.cjs'] },
   { name: 'push', run: ['node', 'e2e/push.cjs'] },
   { name: 'backup', run: ['node', 'e2e/backup.cjs'] },
   { name: 'security-open', run: ['node', 'scripts/security-smoke.mjs', 'open', OPEN] },

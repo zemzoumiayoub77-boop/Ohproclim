@@ -54,6 +54,11 @@ describe('verifyAdmin', () => {
   it('rejects a valid token for another email', async () => {
     expect(await verifyAdmin(req(await sign({ email: 'someone@example.com' })), CONFIG, keys)).toEqual({ ok: false, reason: 'not-authorised' });
     expect(await verifyAdmin(req(await sign({ sub: 'service-token' })), CONFIG, keys)).toEqual({ ok: false, reason: 'not-authorised' });
+    // Several administrators (comma-separated): each one is accepted, nobody else.
+    const two = { ...CONFIG, ADMIN_EMAIL: 'owner@example.com, Tester@Example.org' };
+    expect(await verifyAdmin(req(await sign({ email: 'tester@example.org' })), two, keys)).toMatchObject({ ok: true });
+    expect(await verifyAdmin(req(await sign({ email: 'owner@example.com' })), two, keys)).toMatchObject({ ok: true });
+    expect(await verifyAdmin(req(await sign({ email: 'someone@example.com' })), two, keys)).toEqual({ ok: false, reason: 'not-authorised' });
   });
 
   it('fails closed when Access is not fully configured', async () => {

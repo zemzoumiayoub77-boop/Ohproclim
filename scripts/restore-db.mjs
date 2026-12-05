@@ -36,6 +36,8 @@ export const RESTORE_TABLES = [
   'admin_notifications',
   'push_subscriptions',
   'notification_settings',
+  // migration 0006
+  'invoices',
 ];
 /** Tables whose default rows are created by a migration: restored rows replace them. */
 const REPLACE_TABLES = new Set(['notification_settings']);

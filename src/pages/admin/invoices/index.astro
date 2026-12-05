@@ -1,0 +1,16 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import InvoicesAdmin from '@/components/admin/InvoicesAdmin';
+import { getDb } from '@/lib/server/env';
+import { getInvoiceSettings, listInvoices } from '@/lib/server/invoices';
+
+export const prerender = false;
+
+const db = getDb();
+const [invoices, settings] = await Promise.all([listInvoices(db), getInvoiceSettings(db)]);
+const deleted = Astro.url.searchParams.get('deleted');
+---
+
+<AdminLayout title="Factures" section="invoices">
+  <InvoicesAdmin client:load invoices={invoices} settings={settings} deleted={deleted && /^F-\d{4}-\d{3,}$/.test(deleted) ? deleted : null} />
+</AdminLayout>

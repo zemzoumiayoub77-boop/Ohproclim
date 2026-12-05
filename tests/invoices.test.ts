@@ -1,0 +1,206 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  amountInWords,
+  computeTotals,
+  formatMad,
+  invoiceNumber,
+  numberToFrenchWords,
+  parseInvoiceInput,
+  parseInvoiceSettings,
+  toCentimes,
+  type InvoiceInput,
+} from '@/lib/invoices/invoice';
+import { describeAdminAction } from '@/lib/server/admin-log';
+import { AdminError, type Db } from '@/lib/server/admin-projects';
+import { BACKUP_TABLES } from '@/lib/server/backup';
+import {
+  createInvoice,
+  deleteInvoice,
+  getInvoice,
+  getInvoiceSettings,
+  isLastOfYear,
+  listInvoices,
+  quoteForInvoice,
+  saveInvoiceSettings,
+  setInvoiceStatus,
+  updateInvoice,
+} from '@/lib/server/invoices';
+import { RESTORE_TABLES } from '../scripts/restore-db.mjs';
+import { testDb } from './helpers/d1-sqlite';
+
+const form = (over: Record<string, unknown> = {}) => ({
+  issueDate: '2026-12-05',
+  clientName: '  Hôtel   Atlas ',
+  clientAddress: 'Av. Mohammed V\nKénitra',
+  clientPhone: '06 12 34 56 78',
+  clientEmail: 'Contact@Hotel-Atlas.ma',
+  clientIce: '001 234 567 000 089',
+  subject: 'Climatisation du hall',
+  tvaRate: '20',
+  paymentTerms: 'À réception',
+  notes: '',
+  lines: [
+    { part: 'fournitures', description: 'Climatiseur split 12 000 BTU', quantity: '2', unit: 'u', unitPrice: '4 500,00' },
+    { part: 'fournitures', description: 'Tube cuivre isolé', quantity: '7,5', unit: 'm', unitPrice: '85.5' },
+    { part: 'main_oeuvre', description: 'Pose et mise en service', quantity: '1,5', unit: 'jour', unitPrice: '800' },
+    { part: 'main_oeuvre', description: '', quantity: '1', unit: 'jour', unitPrice: '' },
+  ],
+  ...over,
+});
+const valid = (over: Record<string, unknown> = {}): InvoiceInput => {
+  const r = parseInvoiceInput(form(over));
+  if (!r.ok) throw new Error(JSON.stringify(r.errors));
+  return r.value;
+};
+
+describe('invoice input', () => {
+  it('cleans the form and converts prices to centimes', () => {
+    const v = valid();
+    expect(v.clientName).toBe('Hôtel Atlas');
+    expect(v.clientEmail).toBe('contact@hotel-atlas.ma');
+    expect(v.clientIce).toBe('001234567000089');
+    expect(v.lines).toHaveLength(3); // the blank labour line is ignored
+    expect(v.lines[0]).toEqual({ part: 'fournitures', description: 'Climatiseur split 12 000 BTU', quantity: 2, unit: 'u', unitPrice: 450000 });
+    expect(v.lines[1]!.unitPrice).toBe(8550);
+    expect(v.lines[2]).toMatchObject({ part: 'main_oeuvre', quantity: 1.5, unitPrice: 80000 });
+  });
+
+  it('reports each wrong field', () => {
+    const r = parseInvoiceInput(
+      form({
+        issueDate: '2026-02-30',
+        clientName: ' ',
+        clientEmail: 'pas-un-email',
+        clientIce: '123',
+        tvaRate: '120',
+        lines: [{ part: 'autre', description: 'x', quantity: '0', unit: 'u', unitPrice: 'abc' }],
+      }),
+    );
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(Object.keys(r.errors).sort()).toEqual(['clientEmail', 'clientIce', 'clientName', 'issueDate', 'lines.0.part', 'lines.0.quantity', 'lines.0.unitPrice', 'tvaRate'].sort());
+  });
+
+  it('needs at least one line', () => {
+    const r = parseInvoiceInput(form({ lines: [{ part: 'fournitures', description: '', quantity: '1', unit: 'u', unitPrice: '' }] }));
+    expect(r.ok === false && r.errors['lines']).toBeTruthy();
+    expect(parseInvoiceInput(form({ lines: 'x' })).ok).toBe(false);
+  });
+
+  it('refuses too many lines and over-long text', () => {
+    const many = Array.from({ length: 61 }, () => ({ part: 'fournitures', description: 'a', quantity: '1', unit: '', unitPrice: '1' }));
+    expect(parseInvoiceInput(form({ lines: many })).ok).toBe(false);
+    expect(parseInvoiceInput(form({ subject: 'x'.repeat(201) })).ok).toBe(false);
+  });
+
+  it('settings: VAT 0–100, footer kept with its line breaks', () => {
+    expect(parseInvoiceSettings({ defaultTva: '0', footer: 'IF 123\nRIB 000', paymentTerms: '' })).toEqual({ ok: true, value: { defaultTva: 0, footer: 'IF 123\nRIB 000', paymentTerms: '' } });
+    expect(parseInvoiceSettings({ defaultTva: '-1' }).ok).toBe(false);
+  });
+});
+
+describe('totals and formatting', () => {
+  it('computes each part, HT, VAT and TTC in centimes', () => {
+    const t = computeTotals(valid().lines, 20);
+    expect(t.parts.fournitures).toBe(2 * 450000 + 64125); // 7.5 × 85.50 = 641.25
+    expect(t.parts.main_oeuvre).toBe(120000);
+    expect(t.ht).toBe(1084125);
+    expect(t.tva).toBe(216825);
+    expect(t.ttc).toBe(1300950);
+  });
+  it('formats dirhams', () => {
+    expect(formatMad(1300950)).toBe('13 009,50 DH');
+    expect(formatMad(5)).toBe('0,05 DH');
+    expect(toCentimes('1 234,5')).toBe(123450);
+    expect(toCentimes('1,234')).toBeNull();
+  });
+  it('numbers invoices per year', () => {
+    expect(invoiceNumber(2026, 7)).toBe('F-2026-007');
+    expect(invoiceNumber(2026, 1234)).toBe('F-2026-1234');
+  });
+  it('writes amounts in French words', () => {
+    const cases: [number, string][] = [
+      [0, 'zéro'],
+      [1, 'un'],
+      [17, 'dix-sept'],
+      [21, 'vingt et un'],
+      [71, 'soixante et onze'],
+      [80, 'quatre-vingts'],
+      [81, 'quatre-vingt-un'],
+      [91, 'quatre-vingt-onze'],
+      [99, 'quatre-vingt-dix-neuf'],
+      [100, 'cent'],
+      [200, 'deux cents'],
+      [201, 'deux cent un'],
+      [1000, 'mille'],
+      [2000, 'deux mille'],
+      [80000, 'quatre-vingt mille'],
+      [200000, 'deux cent mille'],
+      [1_000_000, 'un million'],
+      [2_500_000, 'deux millions cinq cent mille'],
+      [13009, 'treize mille neuf'],
+    ];
+    for (const [n, w] of cases) expect(numberToFrenchWords(n)).toBe(w);
+    expect(amountInWords(1300950)).toBe('treize mille neuf dirhams et cinquante centimes');
+    expect(amountInWords(100)).toBe('un dirham');
+  });
+});
+
+describe('invoices in the database', () => {
+  let db: Db;
+  beforeEach(() => {
+    db = testDb().d1;
+  });
+
+  it('numbers without gaps, per year of the invoice date, and stores the totals', async () => {
+    const a = await createInvoice(db, valid());
+    const b = await createInvoice(db, valid());
+    const c = await createInvoice(db, valid({ issueDate: '2027-01-02' }));
+    expect([a.number, b.number, c.number]).toEqual(['F-2026-001', 'F-2026-002', 'F-2027-001']);
+    expect(a.number).toBe(invoiceNumber(a.year, a.seq));
+    expect(a.totalTtc).toBe(1300950);
+    expect((await listInvoices(db)).map((i) => i.number)).toEqual(['F-2027-001', 'F-2026-002', 'F-2026-001']);
+  });
+
+  it('updates an invoice (same number), refuses a date in another year', async () => {
+    const a = await createInvoice(db, valid());
+    const u = await updateInvoice(db, a.id, valid({ tvaRate: '0', issueDate: '2026-12-31' }));
+    expect(u.number).toBe('F-2026-001');
+    expect(u.totalTtc).toBe(u.totalHt);
+    await expect(updateInvoice(db, a.id, valid({ issueDate: '2027-01-01' }))).rejects.toBeInstanceOf(AdminError);
+    await expect(updateInvoice(db, 999, valid())).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('status, and only the last invoice of a year can be deleted', async () => {
+    const a = await createInvoice(db, valid());
+    const b = await createInvoice(db, valid());
+    expect((await setInvoiceStatus(db, a.id, 'paid')).status).toBe('paid');
+    await expect(setInvoiceStatus(db, a.id, 'lost')).rejects.toMatchObject({ status: 400 });
+    expect(await isLastOfYear(db, a)).toBe(false);
+    await expect(deleteInvoice(db, a.id)).rejects.toMatchObject({ status: 409 });
+    await deleteInvoice(db, b.id);
+    expect(await getInvoice(db, b.id)).toBeNull();
+    // The freed number is used again: still no gap.
+    expect((await createInvoice(db, valid())).number).toBe('F-2026-002');
+  });
+
+  it('settings are stored with the company settings', async () => {
+    expect(await getInvoiceSettings(db)).toEqual({ defaultTva: 20, footer: '', paymentTerms: '' });
+    const p = parseInvoiceSettings({ defaultTva: '14', footer: 'RIB : 000', paymentTerms: 'À 30 jours' });
+    if (!p.ok) throw new Error();
+    expect(await saveInvoiceSettings(db, p.value)).toEqual({ defaultTva: 14, footer: 'RIB : 000', paymentTerms: 'À 30 jours' });
+  });
+
+  it('starts an invoice from a quote request', async () => {
+    await db.prepare("INSERT INTO quote_requests (id, full_name, phone, city, service_label, description) VALUES (5, 'Samira B.', '+212612345678', 'Rabat', 'Installation', 'Deux splits')").run();
+    expect(await quoteForInvoice(db, 5)).toEqual({ id: 5, clientName: 'Samira B.', clientPhone: '+212612345678', clientAddress: 'Rabat', subject: 'Installation' });
+    expect(await quoteForInvoice(db, 6)).toBeNull();
+  });
+
+  it('is in the backups, the restore list and the admin log', () => {
+    expect(BACKUP_TABLES).toContain('invoices');
+    expect(RESTORE_TABLES).toContain('invoices');
+    expect(describeAdminAction('POST', '/api/admin/invoices')).toBe('Facture créée');
+    expect(describeAdminAction('DELETE', '/api/admin/invoices/3')).toMatch(/^Facture supprimée/);
+  });
+});

@@ -1,0 +1,171 @@
+---
+/**
+ * /admin/invoices/:id/print: the invoice on an A4 page, ready to print or to
+ * save as PDF (browser print dialog, "Enregistrer au format PDF").
+ * Company details come from admin › Entreprise; empty values are not printed
+ * (nothing is invented). Protected like every /admin page.
+ */
+import '@fontsource-variable/plus-jakarta-sans/wght.css';
+import '@/styles/global.css';
+import Wordmark from '@/components/brand/Wordmark.astro';
+import { amountInWords, formatInvoiceDate, formatMad, formatQuantity, INVOICE_PARTS, lineTotal, PART_LABEL, STATUS_LABEL } from '@/lib/invoices/invoice';
+import { formatPhone } from '@/lib/company';
+import { getDb } from '@/lib/server/env';
+import { getInvoice, getInvoiceSettings } from '@/lib/server/invoices';
+import { getSite } from '@/lib/server/site';
+
+export const prerender = false;
+
+const id = Astro.params.id ?? '';
+const db = getDb();
+const inv = /^\d{1,10}$/.test(id) ? await getInvoice(db, Number(id)) : null;
+if (!inv) return new Response('Facture introuvable.', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+const [{ company }, settings] = await Promise.all([getSite(Astro.locals), getInvoiceSettings(db)]);
+const parts = INVOICE_PARTS.map((p) => ({ part: p, lines: inv.lines.filter((l) => l.part === p), total: inv.lines.filter((l) => l.part === p).reduce((a, l) => a + lineTotal(l), 0) })).filter((p) => p.lines.length);
+const tvaLabel = String(inv.tvaRate).replace('.', ',');
+---
+
+<!doctype html>
+<html lang="fr" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Facture {inv.number} – {company.name}</title>
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+  </head>
+  <body class="bg-mist-100 font-sans text-navy-900 print:bg-white">
+    <div class="print-hide sticky top-0 z-10 flex flex-wrap items-center justify-center gap-3 border-b border-mist-200 bg-white/95 px-4 py-3 backdrop-blur">
+      <a href={`/admin/invoices/${inv.id}`} class="rounded-xl px-4 py-2.5 text-sm font-semibold text-navy-900 ring-1 ring-mist-300 hover:bg-mist-50">← Retour à la facture</a>
+      <button type="button" data-print class="rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700">Imprimer / Enregistrer en PDF</button>
+      {inv.status !== 'unpaid' && <span class="text-sm font-semibold text-mist-600">Statut : {STATUS_LABEL[inv.status]}</span>}
+    </div>
+
+    <main class="invoice-page mx-auto my-6 bg-white p-[12mm] shadow-card print:my-0 print:p-0 print:shadow-none" data-invoice={inv.number}>
+      {inv.status === 'cancelled' && <p class="mb-4 rounded-lg border-2 border-red-600 py-2 text-center text-lg font-bold tracking-widest text-red-700 uppercase">Facture annulée</p>}
+      <header class="flex items-start justify-between gap-8 border-b-2 border-navy-900 pb-5">
+        <div class="text-[0.8rem] leading-relaxed">
+          <div class="text-[1.05rem]"><Wordmark /></div>
+          <div class="mt-3 text-mist-700">
+            {company.address && <p class="whitespace-pre-line">{company.address}</p>}
+            {company.phones.length > 0 && <p>Tél. : <span dir="ltr">{company.phones.map(formatPhone).join(' · ')}</span></p>}
+            {company.email && <p>{company.email}</p>}
+            {company.ice && <p>ICE : {company.ice}</p>}
+            {company.rc && <p>RC : {company.rc}</p>}
+          </div>
+        </div>
+        <div class="text-end">
+          <h1 class="text-3xl font-extrabold tracking-wide uppercase">Facture</h1>
+          <p class="mt-2 text-[0.95rem] font-bold">N° {inv.number}</p>
+          <p class="text-[0.85rem] text-mist-700">Date : {formatInvoiceDate(inv.issueDate)}</p>
+        </div>
+      </header>
+
+      <section class="mt-6 grid grid-cols-2 gap-8 text-[0.85rem]">
+        <div>
+          {inv.subject && (
+            <>
+              <p class="text-[0.7rem] font-bold tracking-wider text-mist-500 uppercase">Objet</p>
+              <p class="mt-1 font-semibold" dir="auto">{inv.subject}</p>
+            </>
+          )}
+        </div>
+        <div class="rounded-lg bg-mist-50 p-4 ring-1 ring-mist-200">
+          <p class="text-[0.7rem] font-bold tracking-wider text-mist-500 uppercase">Client</p>
+          <p class="mt-1 text-[0.95rem] font-bold" dir="auto">{inv.clientName}</p>
+          {inv.clientAddress && <p class="whitespace-pre-line" dir="auto">{inv.clientAddress}</p>}
+          {inv.clientPhone && <p dir="ltr" class="text-start">{inv.clientPhone}</p>}
+          {inv.clientEmail && <p>{inv.clientEmail}</p>}
+          {inv.clientIce && <p>ICE : {inv.clientIce}</p>}
+        </div>
+      </section>
+
+      <table class="mt-7 w-full border-collapse text-[0.82rem]">
+        <thead>
+          <tr class="bg-navy-900 text-white">
+            <th scope="col" class="px-3 py-2 text-start font-semibold">Désignation</th>
+            <th scope="col" class="w-16 px-2 py-2 text-end font-semibold">Qté</th>
+            <th scope="col" class="w-16 px-2 py-2 text-start font-semibold">Unité</th>
+            <th scope="col" class="w-28 px-2 py-2 text-end font-semibold">P.U. HT</th>
+            <th scope="col" class="w-32 px-3 py-2 text-end font-semibold">Montant HT</th>
+          </tr>
+        </thead>
+        {
+          parts.map((p) => (
+            <tbody class="break-inside-avoid-page">
+              <tr>
+                <th scope="colgroup" colspan="5" class="border-b border-mist-300 bg-mist-100 px-3 py-1.5 text-start text-[0.78rem] font-bold tracking-wide uppercase">{PART_LABEL[p.part]}</th>
+              </tr>
+              {p.lines.map((l) => (
+                <tr class="border-b border-mist-200 align-top">
+                  <td class="px-3 py-2 whitespace-pre-line" dir="auto">{l.description}</td>
+                  <td class="px-2 py-2 text-end tabular-nums">{formatQuantity(l.quantity)}</td>
+                  <td class="px-2 py-2">{l.unit}</td>
+                  <td class="px-2 py-2 text-end tabular-nums whitespace-nowrap">{formatMad(l.unitPrice)}</td>
+                  <td class="px-3 py-2 text-end tabular-nums whitespace-nowrap">{formatMad(lineTotal(l))}</td>
+                </tr>
+              ))}
+              <tr>
+                <td colspan="4" class="px-3 py-1.5 text-end text-[0.78rem] font-semibold text-mist-700">Sous-total {PART_LABEL[p.part].toLowerCase()}</td>
+                <td class="px-3 py-1.5 text-end font-semibold tabular-nums whitespace-nowrap">{formatMad(p.total)}</td>
+              </tr>
+            </tbody>
+          ))
+        }
+      </table>
+
+      <section class="mt-6 flex break-inside-avoid justify-end">
+        <dl class="w-72 text-[0.88rem]">
+          <div class="flex justify-between border-b border-mist-200 py-1.5"><dt>Total HT</dt><dd class="tabular-nums">{formatMad(inv.totalHt)}</dd></div>
+          <div class="flex justify-between border-b border-mist-200 py-1.5"><dt>TVA {tvaLabel} %</dt><dd class="tabular-nums">{formatMad(inv.totalTva)}</dd></div>
+          <div class="mt-1 flex justify-between bg-navy-900 px-3 py-2 text-[1rem] font-bold text-white"><dt>Total TTC</dt><dd class="tabular-nums" data-print-ttc>{formatMad(inv.totalTtc)}</dd></div>
+        </dl>
+      </section>
+
+      <p class="mt-5 break-inside-avoid text-[0.82rem]">
+        Arrêtée la présente facture à la somme de : <strong>{amountInWords(inv.totalTtc)}</strong> TTC.
+      </p>
+      {inv.paymentTerms && <p class="mt-3 text-[0.82rem]"><strong>Conditions de paiement :</strong> {inv.paymentTerms}</p>}
+      {inv.notes && <p class="mt-3 text-[0.82rem] whitespace-pre-line" dir="auto">{inv.notes}</p>}
+
+      <div class="mt-10 flex break-inside-avoid justify-end">
+        <div class="w-60 text-center text-[0.8rem] text-mist-700">
+          <p>Cachet et signature</p>
+          <div class="mt-2 h-24 rounded-lg border border-dashed border-mist-300"></div>
+        </div>
+      </div>
+
+      {settings.footer && <footer class="invoice-footer mt-8 border-t border-mist-300 pt-3 text-center text-[0.72rem] leading-relaxed whitespace-pre-line text-mist-600">{settings.footer}</footer>}
+    </main>
+
+    <script>
+      document.querySelector('[data-print]')?.addEventListener('click', () => window.print());
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  .invoice-page {
+    width: 210mm;
+    min-height: 297mm;
+    max-width: 100%;
+  }
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  @media print {
+    .print-hide {
+      display: none !important;
+    }
+    .invoice-page {
+      width: auto;
+      min-height: 0;
+    }
+    html,
+    body {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+  }
+</style>

@@ -1,0 +1,34 @@
+---
+/** /admin/invoices/new, optionally ?devis=<id> to start from a quote request. */
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import InvoiceEditor, { type InvoiceDraft } from '@/components/admin/InvoiceEditor';
+import { getDb } from '@/lib/server/env';
+import { getInvoiceSettings, quoteForInvoice } from '@/lib/server/invoices';
+
+export const prerender = false;
+
+const db = getDb();
+const settings = await getInvoiceSettings(db);
+const devis = Astro.url.searchParams.get('devis') ?? '';
+const quote = /^\d{1,10}$/.test(devis) ? await quoteForInvoice(db, Number(devis)) : null;
+// Today in Morocco (the date the director sees on the invoice).
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca' }).format(new Date());
+const draft: InvoiceDraft = {
+  issueDate: today,
+  clientName: quote?.clientName ?? '',
+  clientAddress: quote?.clientAddress ?? '',
+  clientPhone: quote?.clientPhone ?? '',
+  clientEmail: '',
+  clientIce: '',
+  subject: quote?.subject ?? '',
+  tvaRate: settings.defaultTva,
+  paymentTerms: settings.paymentTerms,
+  notes: '',
+  quoteId: quote?.id ?? null,
+  lines: [],
+};
+---
+
+<AdminLayout title="Nouvelle facture" section="invoices">
+  <InvoiceEditor client:load invoice={null} draft={draft} />
+</AdminLayout>

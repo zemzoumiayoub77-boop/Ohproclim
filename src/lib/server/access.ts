@@ -11,7 +11,8 @@
  * Configuration (wrangler.jsonc vars, filled at deployment):
  *   ACCESS_TEAM_DOMAIN  e.g. "ohproclim.cloudflareaccess.com"
  *   ACCESS_AUD          the Access application's "Application Audience (AUD) tag"
- *   ADMIN_EMAIL         the one authorised administrator email
+ *   ADMIN_EMAIL         the authorised administrator e-mail, or up to 3
+ *                       separated by commas (e.g. the director and a tester)
  * Missing configuration = access denied (fail closed).
  *
  * Local development only: when ACCESS_TEAM_DOMAIN is empty AND the request is
@@ -54,6 +55,11 @@ function remoteJwks(origin: string): JWTVerifyGetKey {
 
 const normEmail = (e: unknown) => (typeof e === 'string' ? e.trim().toLowerCase() : '');
 
+/** "a@x.com, B@y.com" → ["a@x.com", "b@y.com"] (at most 3, empty entries ignored). */
+export function adminEmailList(v: unknown): string[] {
+  return typeof v === 'string' ? v.split(',').map(normEmail).filter((e) => e.includes('@')).slice(0, 3) : [];
+}
+
 /** Token from the header Access adds, or from its cookie as a fallback. */
 export function accessToken(request: Request): string | null {
   const header = request.headers.get('cf-access-jwt-assertion');
@@ -71,7 +77,7 @@ export async function verifyAdmin(
 ): Promise<AccessResult> {
   const team = (config.ACCESS_TEAM_DOMAIN ?? '').trim();
   const aud = (config.ACCESS_AUD ?? '').trim();
-  const adminEmail = normEmail(config.ADMIN_EMAIL);
+  const adminEmails = adminEmailList(config.ADMIN_EMAIL);
 
   if (!team) {
     const host = new URL(request.url).hostname;
@@ -79,7 +85,7 @@ export async function verifyAdmin(
     if (devEmail && !aud && LOCAL_HOSTS.has(host)) return { ok: true, admin: { email: devEmail, dev: true } };
     return { ok: false, reason: 'access-not-configured' };
   }
-  if (!aud || !adminEmail) return { ok: false, reason: 'access-not-configured' };
+  if (!aud || !adminEmails.length) return { ok: false, reason: 'access-not-configured' };
 
   const token = accessToken(request);
   if (!token) return { ok: false, reason: 'missing-token' };
@@ -93,7 +99,7 @@ export async function verifyAdmin(
       clockTolerance: 30,
     });
     const email = normEmail(payload['email']);
-    if (!email || email !== adminEmail) return { ok: false, reason: 'not-authorised' };
+    if (!email || !adminEmails.includes(email)) return { ok: false, reason: 'not-authorised' };
     return { ok: true, admin: { email, dev: false } };
   } catch {
     return { ok: false, reason: 'invalid-token' };

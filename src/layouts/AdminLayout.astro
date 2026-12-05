@@ -22,6 +22,7 @@ import {
   LogOut,
   Menu,
   MessageSquareQuote,
+  Receipt,
   Wrench,
   X,
 } from '@lucide/astro';
@@ -29,7 +30,7 @@ import Wordmark from '@/components/brand/Wordmark.astro';
 import { getDb } from '@/lib/server/env';
 import { unreadCount } from '@/lib/server/notifications';
 
-export type AdminSection = 'overview' | 'notifications' | 'quotes' | 'projects' | 'services' | 'reviews' | 'faqs' | 'company' | 'app';
+export type AdminSection = 'overview' | 'notifications' | 'quotes' | 'invoices' | 'projects' | 'services' | 'reviews' | 'faqs' | 'company' | 'app';
 export interface Props {
   title: string;
   section: AdminSection;
@@ -51,6 +52,7 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
       { key: 'overview', label: 'Tableau de bord', short: 'Accueil', href: '/admin', icon: LayoutDashboard },
       { key: 'notifications', label: 'Notifications', short: 'Alertes', href: '/admin/notifications', icon: Bell },
       { key: 'quotes', label: 'Devis', short: 'Devis', href: '/admin/quotes', icon: FileText },
+      { key: 'invoices', label: 'Factures', short: 'Factures', href: '/admin/invoices', icon: Receipt },
       { key: 'reviews', label: 'Avis', short: 'Avis', href: '/admin/reviews', icon: MessageSquareQuote },
     ],
   },

@@ -1,0 +1,182 @@
+/**
+ * Admin: list of invoices (number, date, client, total, status) and the
+ * invoice settings (default VAT, payment terms, footer text printed on every
+ * invoice: bank details, legal identifiers…). Nothing is pre-filled for the
+ * company's legal details: the director types them.
+ */
+import { useMemo, useState } from 'react';
+import { Plus, Printer, Receipt, Save } from 'lucide-react';
+import { formatInvoiceDate, formatMad, INVOICE_LIMITS, STATUS_LABEL, type InvoiceSettings, type InvoiceStatus } from '@/lib/invoices/invoice';
+import type { InvoiceSummary } from '@/lib/server/invoices';
+import { api, ApiError } from './api';
+import { btn, Notice, type NoticeState } from './ui';
+
+const BADGE: Record<InvoiceStatus, string> = {
+  unpaid: 'bg-amber-50 text-amber-900 ring-amber-200',
+  paid: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
+  cancelled: 'bg-mist-100 text-mist-600 ring-mist-300 line-through',
+};
+const input = 'mt-1.5 block w-full rounded-xl border-0 bg-white px-3 py-2.5 text-[0.9375rem] ring-1 ring-mist-300 focus:ring-2 focus:ring-brand-600 focus:outline-none aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-red-600';
+
+function Settings({ initial }: { initial: InvoiceSettings }) {
+  const [v, setV] = useState({ defaultTva: String(initial.defaultTva).replace('.', ','), paymentTerms: initial.paymentTerms, footer: initial.footer });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [notice, setNotice] = useState<NoticeState | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function save() {
+    setBusy(true);
+    setNotice(null);
+    try {
+      await api('PUT', '/api/admin/invoices/settings', v);
+      setErrors({});
+      setNotice({ kind: 'success', text: 'Réglages des factures enregistrés.' });
+    } catch (e) {
+      const err = e as ApiError;
+      setErrors(err.fields ?? {});
+      setNotice({ kind: 'error', text: err.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section id="reglages" className="mt-10 scroll-mt-24 rounded-3xl bg-white p-5 shadow-card ring-1 ring-mist-200/80 sm:p-6" aria-labelledby="inv-settings">
+      <h2 id="inv-settings" className="text-lg font-bold">
+        Réglages des factures
+      </h2>
+      <p className="mt-1 text-sm text-mist-600">
+        Le nom, les téléphones, l’e-mail, l’adresse, l’ICE et le RC de l’entreprise viennent de{' '}
+        <a href="/admin/company" className="font-semibold text-brand-700 hover:underline">
+          Entreprise
+        </a>
+        . Ce qui est vide n’est pas imprimé.
+      </p>
+      <div className="mt-4">
+        <Notice notice={notice} onClose={() => setNotice(null)} />
+      </div>
+      <form
+        className="mt-4 grid gap-4 sm:grid-cols-[10rem_minmax(0,1fr)]"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <div>
+          <label htmlFor="set-tva" className="text-sm font-semibold">
+            TVA par défaut (%)
+          </label>
+          <input id="set-tva" className={`${input} text-end`} inputMode="decimal" dir="ltr" value={v.defaultTva} aria-invalid={Boolean(errors['defaultTva'])} onChange={(e) => setV({ ...v, defaultTva: e.target.value })} />
+          {errors['defaultTva'] && <p className="mt-1 text-sm font-medium text-red-700">{errors['defaultTva']}</p>}
+        </div>
+        <div>
+          <label htmlFor="set-terms" className="text-sm font-semibold">
+            Conditions de paiement par défaut
+          </label>
+          <input id="set-terms" className={input} maxLength={INVOICE_LIMITS.paymentTerms} value={v.paymentTerms} aria-invalid={Boolean(errors['paymentTerms'])} onChange={(e) => setV({ ...v, paymentTerms: e.target.value })} placeholder="Ex. : Paiement à réception de la facture." />
+        </div>
+        <div className="sm:col-span-2">
+          <label htmlFor="set-footer" className="text-sm font-semibold">
+            Pied de facture
+          </label>
+          <textarea
+            id="set-footer"
+            rows={3}
+            className={input}
+            maxLength={INVOICE_LIMITS.footer}
+            value={v.footer}
+            aria-invalid={Boolean(errors['footer'])}
+            onChange={(e) => setV({ ...v, footer: e.target.value })}
+            placeholder={'Ex. : IF … · Patente … · CNSS …\nRIB : …'}
+          />
+          <p className="mt-1 text-xs text-mist-500">Imprimé en bas de chaque facture (identifiants fiscaux, coordonnées bancaires…). Les retours à la ligne sont conservés.</p>
+          {errors['footer'] && <p className="mt-1 text-sm font-medium text-red-700">{errors['footer']}</p>}
+        </div>
+        <div>
+          <button type="submit" className={`${btn.base} ${btn.primary}`} disabled={busy}>
+            <Save className="size-4" aria-hidden="true" />
+            {busy ? 'Enregistrement…' : 'Enregistrer les réglages'}
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+export default function InvoicesAdmin({ invoices, settings, deleted }: { invoices: InvoiceSummary[]; settings: InvoiceSettings; deleted?: string | null }) {
+  const [q, setQ] = useState('');
+  const list = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    return s ? invoices.filter((i) => `${i.number} ${i.clientName} ${i.subject}`.toLowerCase().includes(s)) : invoices;
+  }, [q, invoices]);
+  const unpaid = invoices.filter((i) => i.status === 'unpaid');
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold sm:text-3xl">Factures</h1>
+          <p className="mt-1 text-mist-600">
+            {invoices.length === 0 ? 'Aucune facture pour le moment.' : `${invoices.length} facture${invoices.length > 1 ? 's' : ''} · ${unpaid.length} à payer (${formatMad(unpaid.reduce((a, i) => a + i.totalTtc, 0))})`}
+          </p>
+        </div>
+        <a href="/admin/invoices/new" className={`${btn.base} ${btn.primary}`}>
+          <Plus className="size-4" aria-hidden="true" />
+          Nouvelle facture
+        </a>
+      </div>
+      {deleted && (
+        <div className="mt-5">
+          <Notice notice={{ kind: 'success', text: `Facture ${deleted} supprimée.` }} />
+        </div>
+      )}
+
+      {invoices.length > 0 ? (
+        <>
+          <div className="mt-6 max-w-sm">
+            <label htmlFor="inv-search" className="sr-only">
+              Rechercher une facture
+            </label>
+            <input id="inv-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher (numéro, client, objet)…" className={input} />
+          </div>
+          <ul className="mt-4 grid gap-3">
+            {list.map((i) => (
+              <li key={i.id} className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl bg-white p-4 shadow-card ring-1 ring-mist-200/80 sm:p-5">
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <a href={`/admin/invoices/${i.id}`} className="font-bold text-navy-900 hover:text-brand-700 hover:underline">
+                      {i.number}
+                    </a>
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${BADGE[i.status]}`}>{STATUS_LABEL[i.status]}</span>
+                    <span className="text-sm text-mist-500">{formatInvoiceDate(i.issueDate)}</span>
+                  </p>
+                  <p dir="auto" className="mt-1 truncate text-start text-[0.9375rem] font-semibold">
+                    {i.clientName}
+                    {i.subject && <span className="font-normal text-mist-600"> · {i.subject}</span>}
+                  </p>
+                </div>
+                <p className="text-lg font-bold tabular-nums">{formatMad(i.totalTtc)}</p>
+                <div className="flex gap-2">
+                  <a href={`/admin/invoices/${i.id}`} className={`${btn.base} ${btn.secondary}`}>
+                    Ouvrir
+                  </a>
+                  <a href={`/admin/invoices/${i.id}/print`} className={`${btn.base} ${btn.secondary}`} aria-label={`Imprimer la facture ${i.number}`}>
+                    <Printer className="size-4" aria-hidden="true" />
+                    Imprimer
+                  </a>
+                </div>
+              </li>
+            ))}
+            {list.length === 0 && <li className="text-mist-600">Aucune facture ne correspond.</li>}
+          </ul>
+        </>
+      ) : (
+        <div className="mt-6 flex flex-col items-center rounded-3xl border border-dashed border-mist-300 px-6 py-14 text-center text-mist-600">
+          <Receipt className="size-10 text-mist-400" aria-hidden="true" />
+          <p className="mt-3">Créez votre première facture : client, fournitures, main-d’œuvre, puis imprimez-la ou enregistrez-la en PDF.</p>
+        </div>
+      )}
+
+      <Settings initial={settings} />
+    </div>
+  );
+}
