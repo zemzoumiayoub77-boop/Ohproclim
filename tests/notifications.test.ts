@@ -14,6 +14,7 @@ import {
   reviewEvent,
   saveDevice,
   saveSettings,
+  TooManyDevices,
   unreadCount,
   type PushConfig,
 } from '@/lib/server/notifications';
@@ -184,6 +185,19 @@ describe('devices', () => {
     expect(parseDevice({ ...d, keys: { p256dh: 'x', auth: d.keys.auth } })).toBeNull();
     expect(parseDevice(null)).toBeNull();
     expect(parseDevice({ ...d, label: '<b>Mon\u0000 téléphone</b>' })?.label).toBe('bMon téléphone/b');
+  });
+
+  it('accepts at most 5 active devices (CPU limit of the free plan), but always refreshes a known one', async () => {
+    const ds = [];
+    for (let n = 1; n <= 5; n++) {
+      const d = await device(n);
+      ds.push(d);
+      await saveDevice(db, parseDevice(d)!);
+    }
+    await expect(saveDevice(db, parseDevice(await device(6))!)).rejects.toBeInstanceOf(TooManyDevices);
+    await expect(saveDevice(db, parseDevice({ ...ds[0]!, label: 'renommé' })!)).resolves.toBeGreaterThan(0);
+    raw.exec('UPDATE push_subscriptions SET is_active = 0 WHERE id = 1');
+    await expect(saveDevice(db, parseDevice(await device(7))!)).resolves.toBeGreaterThan(0);
   });
 
   it('updates a known device instead of duplicating it, and removes it', async () => {

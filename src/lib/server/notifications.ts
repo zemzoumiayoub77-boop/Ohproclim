@@ -293,8 +293,22 @@ export function parseDevice(raw: unknown, testOrigin = ''): DeviceInput | null {
   return { endpoint, p256dh, auth, label };
 }
 
+/**
+ * At most this many devices receive pushes. Each push costs about 1 ms of
+ * CPU per device (encryption + signature) and the Workers Free plan allows
+ * 10 ms of CPU per request, shared with the quote/review handling itself.
+ */
+export const MAX_ACTIVE_DEVICES = 5;
+
+export class TooManyDevices extends Error {}
+
 /** Adds the device, or re-activates and updates it when it is already known. */
 export async function saveDevice(db: Db, d: DeviceInput): Promise<number> {
+  const room = await db
+    .prepare('SELECT COUNT(*) AS n FROM push_subscriptions WHERE is_active = 1 AND endpoint <> ?1')
+    .bind(d.endpoint)
+    .first<{ n: number }>();
+  if ((room?.n ?? 0) >= MAX_ACTIVE_DEVICES) throw new TooManyDevices();
   const row = await db
     .prepare(
       `INSERT INTO push_subscriptions (endpoint, p256dh, auth, device_label) VALUES (?1, ?2, ?3, ?4)

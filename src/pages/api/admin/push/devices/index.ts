@@ -10,7 +10,7 @@ import type { APIRoute } from 'astro';
 import { AdminError } from '@/lib/server/admin-projects';
 import { handle, json, readJson } from '@/lib/server/api';
 import { getDb, getEnv } from '@/lib/server/env';
-import { listDevices, parseDevice, pushConfigFromEnv, removeDevice, saveDevice } from '@/lib/server/notifications';
+import { listDevices, MAX_ACTIVE_DEVICES, parseDevice, pushConfigFromEnv, removeDevice, saveDevice, TooManyDevices } from '@/lib/server/notifications';
 
 export const prerender = false;
 
@@ -32,7 +32,10 @@ export const POST: APIRoute = ({ request }) =>
     }
     const d = parseDevice(raw, testOrigin());
     if (!d) throw new AdminError(400, 'Abonnement aux notifications invalide. Réessayez depuis ce navigateur.');
-    const id = await saveDevice(db, d);
+    const id = await saveDevice(db, d).catch((err: unknown) => {
+      if (err instanceof TooManyDevices) throw new AdminError(409, `${MAX_ACTIVE_DEVICES} appareils reçoivent déjà les notifications (maximum). Retirez-en un dans « Appareils inscrits », puis réessayez.`);
+      throw err;
+    });
     return json({ ok: true, id, devices: await listDevices(db, d.endpoint) }, 201);
   });
 
