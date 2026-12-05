@@ -4,27 +4,27 @@
   "negative": "text, letters, numbers, logo, brand name, watermark, signature, futuristic, sci-fi, neon, cartoon, illustration, CGI look, distorted or impossible equipment, floating units, tangled cables, deformed hands, extra fingers, distorted faces, dirty, cluttered, low quality, blurry",
   "images": {
     "hero": {
-      "file": "hero-climatisation-batiment-commercial.webp",
+      "file": "hero-technicien-installation-climatisation.webp",
       "minWidth": 1600,
       "ratio": "16:9 (e.g. 2400 × 1350)",
-      "position": "70% 50%",
-      "prompt": "Wide-angle interior photograph of a modern, elegant commercial building lobby or open-plan office with a high ceiling, featuring professionally installed ceiling cassette air conditioners and a clean linear air diffuser integrated into a white ceiling, visible neatly insulated refrigerant pipes along a technical ceiling section on the right side, large glass windows, polished concrete floor, sophisticated architectural lighting. The HVAC equipment is on the right half of the frame; the left 45 % of the image is calm, darker and uncluttered (negative space for website text). Wide 16:9 composition, no people.",
+      "position": "72% 45%",
+      "prompt": "Wide-angle photograph of a professional HVAC technician in a clean navy blue work uniform, standing on a stepladder and installing a modern white wall-mounted split air conditioner (or a ceiling cassette unit) in a bright, elegant modern commercial interior, hands on the unit, insulated copper refrigerant pipes neatly routed, organised tools, sophisticated architectural lighting and large windows. The technician and the air conditioner are on the right third of the frame; the left 45 % of the image is calm, softly lit and uncluttered (negative space for website text). Wide 16:9 composition, realistic, technically correct installation.",
       "alt": {
-        "fr": "Hall d’un bâtiment commercial moderne équipé de climatiseurs cassettes au plafond (image d’illustration)",
-        "ar": "بهو مبنى تجاري حديث مجهز بمكيفات سقفية من نوع كاسيت (صورة توضيحية)",
-        "en": "Modern commercial building lobby fitted with ceiling cassette air conditioners (illustrative image)"
+        "fr": "Technicien installant un climatiseur dans un local professionnel moderne (image d’illustration)",
+        "ar": "تقني يركّب مكيف هواء في فضاء مهني حديث (صورة توضيحية)",
+        "en": "Technician installing an air conditioner in a modern commercial space (illustrative image)"
       }
     },
     "entreprise": {
-      "file": "entreprise-technicien-climatisation.webp",
+      "file": "entreprise-unites-climatisation-toiture.webp",
       "minWidth": 1200,
       "ratio": "4:3 (e.g. 1600 × 1200)",
-      "position": "50% 40%",
-      "prompt": "A qualified HVAC technician in a clean navy blue work uniform and safety glasses, inspecting a modern ducted air-conditioning indoor unit installed above an open ceiling panel in a bright, clean commercial building, holding a digital manifold gauge connected to the unit service ports, organised tool case on a stepladder, natural daylight from large windows, calm and focused professional expression, three-quarter view, face partly turned towards the equipment. Premium corporate photograph, 4:3 landscape composition, subject centred so it can be cropped slightly.",
+      "position": "50% 55%",
+      "prompt": "A row of modern white outdoor air-conditioning units (VRF condensers with fan grilles) neatly installed on a clean, well-organised rooftop of a modern building, insulated refrigerant pipes running in tidy cable trays, under a clear blue sky in bright morning light, slight low angle, premium corporate architectural photograph clearly showing professional air-conditioning equipment. 4:3 landscape composition, no people.",
       "alt": {
-        "fr": "Technicien en climatisation contrôlant une unité intérieure dans un bâtiment professionnel (image d’illustration)",
-        "ar": "تقني تكييف يفحص وحدة داخلية في مبنى مهني (صورة توضيحية)",
-        "en": "HVAC technician checking an indoor unit in a commercial building (illustrative image)"
+        "fr": "Unités extérieures de climatisation installées proprement sur le toit d’un bâtiment moderne (image d’illustration)",
+        "ar": "وحدات تكييف خارجية مركبة بعناية على سطح مبنى حديث (صورة توضيحية)",
+        "en": "Outdoor air-conditioning units neatly installed on a modern building's roof (illustrative image)"
       }
     },
     "service-installation-climatisation": {

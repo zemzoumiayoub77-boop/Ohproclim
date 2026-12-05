@@ -4,7 +4,8 @@
  * Home in FR / AR / EN at 1440, 1280, 768, 390 and 360 px wide:
  *  - heading sizes stay within the agreed scale (hero, section titles,
  *    service card titles, body text);
- *  - the hero is neither too tall nor too short and its buttons are on screen;
+ *  - the hero is neither too tall nor too short and its 3 buttons (quote,
+ *    WhatsApp, call on the WhatsApp number) are on screen;
  *  - the company image is 4:3 to 5:4 and not taller than its text column
  *    allows; the six service images share one ratio (16:9, 2:1 on phones) and take
  *    roughly 40–50 % of their card;
@@ -69,7 +70,7 @@ const inRange = (v, [a, b]) => v >= a - 0.5 && v <= b + 0.5;
         const box = (el) => (el ? el.getBoundingClientRect() : null);
         const hero = document.querySelector('[data-section="hero"]');
         const heroImg = hero.querySelector('img');
-        const heroBtns = [...hero.querySelectorAll('a[href*="quote-form"], a[href*="wa.me"]')].map((a) => box(a));
+        const heroBtns = [...hero.querySelectorAll('a[href*="quote-form"], a[href*="wa.me"], a[data-call]')].map((a) => box(a));
         const ent = document.querySelector('[data-section="entreprise"]');
         const entImg = ent.querySelector('img, [role=img]');
         const entText = ent.querySelector('h2').parentElement.parentElement;
@@ -109,7 +110,7 @@ const inRange = (v, [a, b]) => v >= a - 0.5 && v <= b + 0.5;
       const [hmin, hmax] = desk(vp.width) ? [600, 760] : [480, 640];
       ok(m.hero.h >= hmin && m.hero.h <= hmax, `${where}: hero height ${Math.round(m.hero.h)}px, expected ${hmin}–${hmax}`);
       ok(m.hero.img && m.hero.img.prio === 'high' && m.hero.img.lazy !== 'lazy', `${where}: hero image must load first (${JSON.stringify(m.hero.img)})`);
-      ok(m.hero.btns.length === 2 && m.hero.btns.every((b) => b.bottom <= vp.height), `${where}: both hero buttons visible without scrolling`);
+      ok(m.hero.btns.length === 3 && m.hero.btns.every((b) => b.bottom <= vp.height), `${where}: the 3 hero buttons (quote, WhatsApp, call) visible without scrolling`);
       if (m.fab) for (const b of m.hero.btns) ok(!(m.fab.left < b.right && m.fab.right > b.left && m.fab.top < b.bottom && m.fab.bottom > b.top), `${where}: WhatsApp button covers a hero button`);
       // Company image: 4:3 to 5:4, not much taller than the text beside it.
       const r = m.ent.w / m.ent.h;

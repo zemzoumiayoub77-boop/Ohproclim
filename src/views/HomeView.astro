@@ -78,13 +78,15 @@ const zones = [...new Set(allProjects.map((p) => p.city).filter(Boolean))].slice
           {heroPlain}{heroPlain && ' '}<span class="text-accent">{heroAccent}</span>
         </h1>
         <p class="text-lead mt-4 max-w-xl text-pretty text-mist-200 sm:mt-5 motion-safe:animate-fade-up motion-safe:[animation-delay:240ms]">{C.heroLead}</p>
-        <div class="mt-6 flex flex-col gap-3 motion-safe:animate-fade-up motion-safe:[animation-delay:360ms] sm:mt-8 sm:flex-row">
-          <Button href={`${path(locale, 'contact')}#quote-form`} variant="ember">{t('cta.quote')}<ArrowRight class="size-4 rtl:rotate-180" aria-hidden="true" /></Button>
-          <Button href={wa} variant="outlineLight" class="bg-navy-950/30 backdrop-blur-sm" target="_blank" rel="noopener noreferrer"><WhatsAppIcon class="size-5 text-[#25d366]" />{t('cta.whatsapp')}</Button>
+        <!-- Quote first; WhatsApp and a call button on the WhatsApp number (side by side on phones) -->
+        <div class="mt-6 grid grid-cols-2 gap-3 motion-safe:animate-fade-up motion-safe:[animation-delay:360ms] sm:mt-8 sm:flex sm:flex-wrap">
+          <Button href={`${path(locale, 'contact')}#quote-form`} variant="ember" class="col-span-2">{t('cta.quote')}<ArrowRight class="size-4 rtl:rotate-180" aria-hidden="true" /></Button>
+          <Button href={wa} variant="outlineLight" class="bg-navy-950/30 backdrop-blur-sm max-sm:px-3" target="_blank" rel="noopener noreferrer"><WhatsAppIcon class="size-5 text-[#25d366]" /><span class="sm:hidden">WhatsApp</span><span class="max-sm:hidden">{t('cta.whatsapp')}</span></Button>
+          {company.whatsapp && <Button href={`tel:+${company.whatsapp}`} variant="outlineLight" class="bg-navy-950/30 backdrop-blur-sm max-sm:px-3" data-call><Phone class="size-4 text-ice-300" aria-hidden="true" />{t('cta.call')}</Button>}
         </div>
-        <p class="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 pe-16 text-sm text-mist-300 sm:mt-6 motion-safe:animate-fade-up motion-safe:[animation-delay:480ms] sm:pe-0">
+        <p class="mt-6 hidden flex-wrap items-center gap-x-2 gap-y-1 text-sm text-mist-300 sm:flex motion-safe:animate-fade-up motion-safe:[animation-delay:480ms]">
           <span class="inline-flex items-center gap-2"><Phone class="size-4 shrink-0 text-ice-300" aria-hidden="true" />{C.heroNote}</span>
-          {company.phones[0] && <a href={`tel:${company.phones[0]}`} class="whitespace-nowrap font-semibold text-white hover:text-ice-300" dir="ltr">{formatPhone(company.phones[0])}</a>}
+          {company.whatsapp && <a href={`tel:+${company.whatsapp}`} class="whitespace-nowrap font-semibold text-white hover:text-ice-300" dir="ltr">{formatPhone(`+${company.whatsapp}`)}</a>}
         </p>
       </div>
     </div>

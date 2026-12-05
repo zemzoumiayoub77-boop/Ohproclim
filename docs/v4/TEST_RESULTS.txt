@@ -6,7 +6,7 @@ Browser (npm run test:e2e, Chromium):
 ▸ sweep           ✓ passed (45 s)  2379 checks, 0 problems
 ▸ csp             ✓ passed (11 s)  15 pages under CSP, 0 browser errors or warnings
 ▸ design          ✓ passed (101 s)  design: 91 checks, 0 problem(s)
-▸ visual          ✓ passed (55 s)  visual: 729 checks, 0 problems
+▸ visual          ✓ passed (55 s)  visual: 744 checks, 0 problems
 ▸ projects        ✓ passed (12 s)  • ok no browser console errors
 ▸ media           ✓ passed (17 s)  • ok no console errors []
 ▸ reviews         ✓ passed (16 s)  • ok no console errors
@@ -20,4 +20,4 @@ Browser (npm run test:e2e, Chromium):
 ▸ bundle          ✓ passed (0 s)  ✓ No secret or server code in the 41 browser files of dist/client nor in 15 server-rendere
 16/16 suites passed. Logs and screenshots: .e2e/
 
-Note: run with the 8 AI image slots EMPTY (fallbacks). The visual suite was also run once with 8 temporary test pictures in the slots (729 checks, 0 problems); they were deleted.
+Note: run with the 8 AI image slots EMPTY (fallbacks). The visual suite was also run once with 8 temporary test pictures in the slots (744 checks, 0 problems); they were deleted.

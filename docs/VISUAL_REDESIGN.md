@@ -43,8 +43,8 @@ can never go live with placeholders. §5 explains how to add the images
 
 | Slot | Replaces | New file (`src/assets/illustrations/`) | Ratio, minimum width | Status |
 |---|---|---|---|---|
-| Hero background | rooftop photo | `hero-climatisation-batiment-commercial.webp` | 16:9, ≥ 1600 px (2400 ideal) | ✗ to generate |
-| L'entreprise | kitchen photo | `entreprise-technicien-climatisation.webp` | 4:3, ≥ 1200 px | ✗ to generate |
+| Hero background (technician installing an air conditioner) | rooftop photo | `hero-technicien-installation-climatisation.webp` | 16:9, ≥ 1600 px (2400 ideal) | ✗ to generate |
+| L'entreprise (outdoor AC units, clearly visible) | kitchen photo | `entreprise-unites-climatisation-toiture.webp` | 4:3, ≥ 1200 px | ✗ to generate |
 | 01 Installation | project photo | `service-installation-climatisation.webp` | 4:3, ≥ 1200 px | ✗ to generate |
 | 02 Maintenance | project photo | `service-maintenance-climatisation.webp` | 4:3 | ✗ to generate |
 | 03 Réparation | project photo | `service-reparation-climatisation.webp` | 4:3 | ✗ to generate |
@@ -79,11 +79,11 @@ own prompt, then the shared style, then the negative prompt.
 **Negative (where the tool allows it):**
 > text, letters, numbers, logo, brand name, watermark, signature, futuristic, sci-fi, neon, cartoon, illustration, CGI look, distorted or impossible equipment, floating units, tangled cables, deformed hands, extra fingers, distorted faces, dirty, cluttered, low quality, blurry
 
-**A. Hero, 16:9 wide:**
-> Wide-angle interior photograph of a modern, elegant commercial building lobby or open-plan office with a high ceiling, featuring professionally installed ceiling cassette air conditioners and a clean linear air diffuser integrated into a white ceiling, visible neatly insulated refrigerant pipes along a technical ceiling section on the right side, large glass windows, polished concrete floor, sophisticated architectural lighting. The HVAC equipment is on the right half of the frame; the left 45 % of the image is calm, darker and uncluttered (negative space for website text). Wide 16:9 composition, no people.
+**A. Hero, 16:9 wide (owner's request: a technician installing an air conditioner):**
+> Wide-angle photograph of a professional HVAC technician in a clean navy blue work uniform, standing on a stepladder and installing a modern white wall-mounted split air conditioner (or a ceiling cassette unit) in a bright, elegant modern commercial interior, hands on the unit, insulated copper refrigerant pipes neatly routed, organised tools, sophisticated architectural lighting and large windows. The technician and the air conditioner are on the right third of the frame; the left 45 % of the image is calm, softly lit and uncluttered (negative space for website text). Wide 16:9 composition, realistic, technically correct installation.
 
-**B. L'entreprise, 4:3:**
-> A qualified HVAC technician in a clean navy blue work uniform and safety glasses, inspecting a modern ducted air-conditioning indoor unit installed above an open ceiling panel in a bright, clean commercial building, holding a digital manifold gauge connected to the unit service ports, organised tool case on a stepladder, natural daylight from large windows, calm and focused professional expression, three-quarter view, face partly turned towards the equipment. Premium corporate photograph, 4:3 landscape composition, subject centred so it can be cropped slightly.
+**B. L'entreprise, 4:3 (owner's request: air-conditioning equipment clearly visible):**
+> A row of modern white outdoor air-conditioning units (VRF condensers with fan grilles) neatly installed on a clean, well-organised rooftop of a modern building, insulated refrigerant pipes running in tidy cable trays, under a clear blue sky in bright morning light, slight low angle, premium corporate architectural photograph clearly showing professional air-conditioning equipment. 4:3 landscape composition, no people.
 
 **C1. Installation:**
 > Two professional HVAC technicians in navy work uniforms installing a modern white wall-mounted split air conditioner indoor unit on a mounting plate in a bright, freshly painted room, one checking the level with a spirit level, the other holding the unit, neatly wrapped insulated copper refrigerant pipes and condensate drain running to the wall, protective sheet on the floor, tidy tools. Realistic and technically credible installation, 4:3 landscape composition.
@@ -135,8 +135,11 @@ Condensed capitals are kept only for the hero and section titles.
 - full-width background image, with the focal point set per image;
 - start-side gradient for contrast, flat dark overlay on phones;
 - height 672 px at 1280–1440 px, 512–533 px on tablets, 547–607 px on phones (was up to 928 px);
-- title, one-sentence lead, **Demander un devis** (ember) and WhatsApp
-  buttons, phone line;
+- title, one-sentence lead, **Demander un devis** (ember), **WhatsApp** and
+  **Appeler** buttons. The call button dials the WhatsApp number
+  (owner's request). On phones, the quote button is full width with WhatsApp
+  and Appeler side by side under it; the phone line with the number shows
+  from tablets up;
 - the cities and the latest project moved to a slim bar under the hero, as a
   text link with no duplicate photo.
 
@@ -204,7 +207,7 @@ card. It was also present on the live site.
 |---|---|
 | `astro check`, `tsc -p tests` | 0 errors |
 | Unit tests | 237 passed (24 files): 232 existing + 5 new (`tests/illustrations.test.ts`) |
-| **New `e2e/visual.cjs`**: home in FR/AR/EN at 1440, 1280, 768, 390 and 360 px | **729 checks, 0 problems**, run twice: with the fallbacks, and with 8 temporary test pictures in the slots (deleted afterwards) to test the image path, focal point and Arabic mirroring. It checks title sizes and line counts, hero height and buttons visible, WhatsApp button not covering them, company image ratio and weight, service images same ratio and 38–54 % of the card, no overflow, no broken image, width/height set, lazy below the fold, hero high priority. |
+| **New `e2e/visual.cjs`**: home in FR/AR/EN at 1440, 1280, 768, 390 and 360 px | **744 checks, 0 problems**, run twice: with the fallbacks, and with 8 temporary test pictures in the slots (deleted afterwards) to test the image path, focal point and Arabic mirroring. It checks title sizes and line counts, hero height and buttons visible, WhatsApp button not covering them, company image ratio and weight, service images same ratio and 38–54 % of the card, no overflow, no broken image, width/height set, lazy below the fold, hero high priority. |
 | Full browser suite (`npm run test:e2e`, 16 suites) | see `docs/v4/TEST_RESULTS.txt` |
 
 Measured values per page and width: `docs/v4/visual-metrics.json`.
