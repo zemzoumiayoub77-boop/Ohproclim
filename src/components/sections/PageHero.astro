@@ -21,7 +21,7 @@ const [plain, accent] = splitAccent(title);
   <div aria-hidden="true" class="bg-grid absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]"></div>
   <div aria-hidden="true" class="absolute -end-40 -top-48 -z-10 size-[34rem] rounded-full bg-ice-500/20 blur-3xl motion-safe:animate-float"></div>
   <div aria-hidden="true" class="absolute -bottom-40 -start-40 -z-10 size-[26rem] rounded-full bg-brand-600/25 blur-3xl"></div>
-  <div class="container-page relative py-16 motion-safe:animate-fade-up lg:py-24">
+  <div class="container-page relative py-14 motion-safe:animate-fade-up lg:py-20">
     {
       back && (
         <a href={back.href} class="mb-8 flex w-fit items-center gap-2 text-sm font-semibold text-ice-300 hover:text-white">
@@ -38,7 +38,7 @@ const [plain, accent] = splitAccent(title);
         </p>
       )
     }
-    <h1 class="text-display mt-5 max-w-4xl text-balance !text-[clamp(2.75rem,1.6rem+4.4vw,5rem)] rtl:!text-[clamp(2rem,1.4rem+2.6vw,3.25rem)]">
+    <h1 class="text-display mt-5 max-w-4xl text-balance">
       {plain}{plain && ' '}<span class="text-accent motion-safe:animate-shine">{accent}</span>
     </h1>
     {lead && <p class="text-lead mt-6 max-w-2xl text-pretty text-mist-300">{lead}</p>}

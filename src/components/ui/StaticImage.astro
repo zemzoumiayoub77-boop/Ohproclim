@@ -14,10 +14,11 @@ export interface Props {
   sizes: string;
   class?: string;
   loading?: 'lazy' | 'eager';
-  fetchpriority?: 'high' | 'low' | 'auto';
+  fetchpriority?: 'high' | 'low' | 'auto' | undefined;
+  style?: string;
 }
-const { name, alt, sizes, class: className, loading = 'lazy', fetchpriority } = Astro.props;
+const { name, alt, sizes, class: className, loading = 'lazy', fetchpriority, style } = Astro.props;
 const img = manifest.images[name];
 ---
 
-<img src={img.src} srcset={img.srcset} sizes={sizes} width={img.width} height={img.height} alt={alt} loading={loading} decoding={loading === 'eager' ? undefined : 'async'} fetchpriority={fetchpriority} class={className} />
+<img src={img.src} srcset={img.srcset} sizes={sizes} width={img.width} height={img.height} alt={alt} loading={loading} decoding={loading === 'eager' ? undefined : 'async'} fetchpriority={fetchpriority} class={className} style={style} />

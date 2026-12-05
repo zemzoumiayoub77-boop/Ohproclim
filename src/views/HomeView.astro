@@ -4,6 +4,7 @@
  * so new content appears without a redeploy.
  */
 import StaticImage from '@/components/ui/StaticImage.astro';
+import Illustration from '@/components/ui/Illustration.astro';
 import { businessLd, websiteLd } from '@/lib/seo';
 import images from '@/assets/images.json';
 import { Phone, Mail, Compass, FileText, Sparkles, Users, ArrowRight, MapPin, Snowflake } from '@lucide/astro';
@@ -49,73 +50,77 @@ const ld = [
 const whyIcons = [Compass, FileText, Sparkles, Users];
 const [heroPlain, heroAccent] = splitAccent(C.heroTitle);
 const [contactPlain, contactAccent] = splitAccent(C.contactTitle);
-// Hero: the latest published project with a photo, and the cities of the
+// Bar under the hero: a link to the latest published project (text only: its
+// photo is already in the projects grid below) and the cities of the
 // published projects (real data from the admin, nothing invented).
-const latest = projects.find((p) => p.cover);
+const latest = projects[0];
 const zones = [...new Set(allProjects.map((p) => p.city).filter(Boolean))].slice(0, 6);
 ---
 
 <BaseLayout title={copy.meta.home.title} description={copy.meta.home.description} locale={locale} route="home" structuredData={ld} overlayHeader>
-  <!-- HERO (v3): large real photo of the company's rooftop VRF job, quote first -->
-  <section class="relative isolate overflow-hidden bg-navy-950 text-white">
-    <div class="absolute inset-0 -z-20 lg:start-[38%] rtl:lg:start-0 rtl:lg:end-[38%]">
-      <StaticImage name="hero" alt="" sizes="(min-width: 1024px) 62vw, 100vw" loading="eager" fetchpriority="high" class="size-full object-cover opacity-40 motion-safe:animate-fade-in lg:opacity-100" />
+  <!-- HERO (v4): full-width illustrative image of a commercial HVAC installation
+       (falls back to the company's rooftop photo), text on the start side, quote first -->
+  <section data-section="hero" class="relative isolate overflow-hidden bg-navy-950 text-white">
+    <div class="absolute inset-0 -z-20">
+      <Illustration image="hero" locale={locale} sizes="100vw" loading="eager" fetchpriority="high" decorative class="size-full object-cover motion-safe:animate-fade-in rtl:-scale-x-100">
+        <StaticImage name="hero" alt="" sizes="100vw" loading="eager" fetchpriority="high" class="size-full object-cover motion-safe:animate-fade-in" />
+      </Illustration>
     </div>
-    <div aria-hidden="true" class="absolute inset-0 -z-10 bg-gradient-to-b from-navy-950/70 via-navy-950/80 to-navy-950 lg:bg-gradient-to-r lg:from-navy-950 lg:from-[38%] lg:via-navy-950/70 lg:via-[55%] lg:to-navy-950/10 rtl:lg:bg-gradient-to-l"></div>
-    <div aria-hidden="true" class="bg-grid absolute inset-y-0 start-0 -z-10 w-full [mask-image:linear-gradient(to_bottom,black,transparent_80%)] lg:w-1/2"></div>
-    <div aria-hidden="true" class="absolute -start-40 top-1/4 -z-10 size-[32rem] rounded-full bg-ice-500/15 blur-3xl motion-safe:animate-float"></div>
+    <div aria-hidden="true" class="absolute inset-0 -z-10 bg-navy-950/75 md:bg-transparent md:bg-gradient-to-r md:from-navy-950/95 md:via-navy-950/75 md:via-45% md:to-navy-950/15 rtl:md:bg-gradient-to-l"></div>
+    <div aria-hidden="true" class="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-t from-navy-950/80 to-transparent"></div>
 
-    <div class="container-page relative flex min-h-[min(100svh,58rem)] flex-col pt-32 pb-10 sm:pt-36 lg:pt-44">
-      <div class="max-w-2xl grow">
-        <p class="pill-badge motion-safe:animate-fade-up">
+    <div class="container-page relative flex min-h-[32rem] flex-col justify-center pt-28 pb-10 sm:pt-36 sm:pb-12 lg:min-h-[42rem] lg:pt-40 lg:pb-14">
+      <div class="max-w-[38rem]">
+        <p class="pill-badge max-sm:px-3.5 max-sm:text-[0.6875rem] max-sm:tracking-[0.1em] motion-safe:animate-fade-up">
           <span aria-hidden="true" class="size-1.5 rounded-full bg-ice-300 shadow-[0_0_10px_var(--color-ice-300)]"></span>{C.heroEyebrow}
         </p>
-        <h1 class="text-display mt-6 text-balance motion-safe:animate-fade-up motion-safe:[animation-delay:120ms]">
-          <span class="block">{heroPlain}</span>
-          <span class="text-accent block drop-shadow-[0_0_30px_rgb(28_196_238/0.25)]">{heroAccent}</span>
+        <h1 class="text-display mt-4 text-balance sm:mt-5 motion-safe:animate-fade-up motion-safe:[animation-delay:120ms]">
+          {heroPlain}{heroPlain && ' '}<span class="text-accent">{heroAccent}</span>
         </h1>
-        <p class="text-lead mt-7 max-w-xl text-pretty text-mist-300 motion-safe:animate-fade-up motion-safe:[animation-delay:240ms]">{C.heroLead}</p>
-        <div class="mt-9 flex flex-col gap-3 motion-safe:animate-fade-up motion-safe:[animation-delay:360ms] sm:flex-row">
-          <Button href={`${path(locale, 'contact')}#quote-form`} variant="ember" size="lg">{t('cta.quote')}<ArrowRight class="size-4 rtl:rotate-180" aria-hidden="true" /></Button>
-          <Button href={wa} variant="outlineLight" size="lg" target="_blank" rel="noopener noreferrer"><WhatsAppIcon class="size-5 text-[#25d366]" />{t('cta.whatsapp')}</Button>
+        <p class="text-lead mt-4 max-w-xl text-pretty text-mist-200 sm:mt-5 motion-safe:animate-fade-up motion-safe:[animation-delay:240ms]">{C.heroLead}</p>
+        <div class="mt-6 flex flex-col gap-3 motion-safe:animate-fade-up motion-safe:[animation-delay:360ms] sm:mt-8 sm:flex-row">
+          <Button href={`${path(locale, 'contact')}#quote-form`} variant="ember">{t('cta.quote')}<ArrowRight class="size-4 rtl:rotate-180" aria-hidden="true" /></Button>
+          <Button href={wa} variant="outlineLight" class="bg-navy-950/30 backdrop-blur-sm" target="_blank" rel="noopener noreferrer"><WhatsAppIcon class="size-5 text-[#25d366]" />{t('cta.whatsapp')}</Button>
         </div>
-        <p class="mt-7 flex flex-wrap items-center gap-x-2 gap-y-1 pe-16 text-sm text-mist-400 motion-safe:animate-fade-up motion-safe:[animation-delay:480ms] sm:pe-0">
+        <p class="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 pe-16 text-sm text-mist-300 sm:mt-6 motion-safe:animate-fade-up motion-safe:[animation-delay:480ms] sm:pe-0">
           <span class="inline-flex items-center gap-2"><Phone class="size-4 shrink-0 text-ice-300" aria-hidden="true" />{C.heroNote}</span>
           {company.phones[0] && <a href={`tel:${company.phones[0]}`} class="whitespace-nowrap font-semibold text-white hover:text-ice-300" dir="ltr">{formatPhone(company.phones[0])}</a>}
         </p>
       </div>
+    </div>
+  </section>
 
-      <div class="mt-14 flex flex-col gap-6 border-t border-white/10 pt-6 lg:flex-row lg:items-end lg:justify-between">
-        {
-          zones.length > 0 && (
-            <div class="motion-safe:animate-fade-up motion-safe:[animation-delay:560ms]">
+  <!-- RECENT JOBS BAR (v4): real data from the admin, under the hero -->
+  {
+    (zones.length > 0 || latest) && (
+      <div data-recent class="border-b border-white/5 bg-navy-950 text-white">
+        <div class="container-page flex flex-col gap-4 py-5 md:flex-row md:items-center md:justify-between">
+          {zones.length > 0 && (
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
               <p class="text-xs font-bold tracking-[0.16em] text-mist-400 uppercase rtl:tracking-normal">{t('home.zones')}</p>
-              <ul class="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+              <ul class="flex flex-wrap gap-x-4 gap-y-1">
                 {zones.map((z) => (
-                  <li class="inline-flex items-center gap-1.5 font-display text-2xl tracking-wide text-white/90 uppercase rtl:font-arabic rtl:text-lg rtl:normal-case">
-                    <MapPin class="size-4 text-ice-300" aria-hidden="true" />{z}
+                  <li class="inline-flex items-center gap-1.5 text-sm font-semibold text-white/90">
+                    <MapPin class="size-3.5 text-ice-300" aria-hidden="true" />{z}
                   </li>
                 ))}
               </ul>
             </div>
-          )
-        }
-        {
-          latest?.cover && (
-            <a href={path(locale, 'projects', latest.slug)} class="group flex max-w-sm items-center gap-4 self-start rounded-2xl bg-navy-950/60 p-3 pe-5 ring-1 ring-white/15 backdrop-blur-md transition-[background-color,box-shadow] duration-300 hover:bg-navy-900/80 hover:ring-ice-300/40 lg:self-auto motion-safe:animate-fade-up motion-safe:[animation-delay:640ms]">
-              <img src={latest.cover.src} srcset={latest.cover.srcset} sizes="96px" width={latest.cover.width} height={latest.cover.height} alt="" loading="lazy" decoding="async" class="size-20 shrink-0 rounded-xl object-cover" />
-              <span class="min-w-0">
-                <span class="block text-xs font-bold tracking-[0.14em] text-ice-300 uppercase rtl:tracking-normal">{t('home.latest')}</span>
-                <span class="mt-1 block truncate font-semibold text-white">{latest.title}</span>
-                <span class="mt-0.5 inline-flex items-center gap-1 text-sm text-mist-300"><MapPin class="size-3.5" aria-hidden="true" />{latest.city}</span>
+          )}
+          {latest && (
+            <a href={path(locale, 'projects', latest.slug)} class="group flex w-full min-w-0 items-center gap-3 rounded-xl p-1.5 pe-3 ring-1 ring-white/10 transition-colors hover:bg-white/5 hover:ring-ice-300/40 md:w-auto md:max-w-md">
+              <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white/5 text-ice-300"><MapPin class="size-4" aria-hidden="true" /></span>
+              <span class="min-w-0 flex-1">
+                <span class="block text-[0.7rem] font-bold tracking-[0.14em] text-ice-300 uppercase rtl:tracking-normal">{t('home.latest')}</span>
+                <span class="block truncate text-sm font-semibold text-white">{latest.title}{latest.city ? ` · ${latest.city}` : ''}</span>
               </span>
-              <ArrowRight class="ms-auto size-4 shrink-0 text-white/60 transition-transform group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" aria-hidden="true" />
+              <ArrowRight class="ms-1 size-4 shrink-0 text-white/60 transition-transform group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" aria-hidden="true" />
             </a>
-          )
-        }
+          )}
+        </div>
       </div>
-    </div>
-  </section>
+    )
+  }
 
   <!-- SERVICES STRIP (scrolling list of the company's services) -->
   {
@@ -128,7 +133,7 @@ const zones = [...new Set(allProjects.map((p) => p.city).filter(Boolean))].slice
             <ul class="flex shrink-0 items-center" aria-hidden={copyIndex === 1 ? 'true' : undefined} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
               {services.map((s) => (
                 <li class="flex items-center">
-                  <a href={path(locale, 'services', s.slug[locale])} tabindex={copyIndex === 1 ? -1 : undefined} class="whitespace-nowrap px-6 font-display text-2xl tracking-[0.06em] text-white/85 uppercase transition-colors hover:text-ice-300 rtl:font-arabic rtl:text-lg rtl:font-semibold rtl:normal-case">{s.title[locale]}</a>
+                  <a href={path(locale, 'services', s.slug[locale])} tabindex={copyIndex === 1 ? -1 : undefined} class="whitespace-nowrap px-5 font-display text-xl tracking-[0.06em] text-white/85 uppercase transition-colors hover:text-ice-300 rtl:font-arabic rtl:text-base rtl:font-semibold rtl:normal-case">{s.title[locale]}</a>
                   <Snowflake class="size-4 shrink-0 text-ice-300/70" aria-hidden="true" />
                 </li>
               ))}
@@ -139,18 +144,17 @@ const zones = [...new Set(allProjects.map((p) => p.city).filter(Boolean))].slice
     )
   }
 
-  <!-- COMPANY PRESENTATION -->
-  <section class="py-24 lg:py-32">
-    <div class="container-page grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
-      <div class="relative" data-reveal="zoom">
-        <div aria-hidden="true" class="absolute -inset-3 -z-10 rotate-2 rounded-[1.75rem] bg-gradient-to-br from-brand-600/20 to-ice-400/20 rtl:-rotate-2"></div>
-        <div class="overflow-hidden rounded-card shadow-lift">
-          <StaticImage name="presentation" alt="" sizes="(min-width: 1280px) 600px, (min-width: 1024px) 50vw, 100vw" class="aspect-[4/3] size-full object-cover transition-transform duration-1000 ease-out-quint hover:scale-105" />
-        </div>
+  <!-- COMPANY PRESENTATION (v4): two columns, illustrative image 4:3 kept in proportion to the short text -->
+  <section data-section="entreprise" class="py-16 lg:py-24">
+    <div class="container-page grid items-center gap-10 md:grid-cols-[5fr_6fr] lg:grid-cols-[5fr_7fr] lg:gap-16">
+      <div class="overflow-hidden rounded-2xl bg-navy-900 shadow-card ring-1 ring-mist-200" data-reveal="zoom">
+        <Illustration image="entreprise" locale={locale} sizes="(min-width: 1280px) 480px, (min-width: 768px) 42vw, 92vw" class="aspect-[4/3] size-full object-cover">
+          <StaticImage name="presentation" alt="" sizes="(min-width: 1280px) 480px, (min-width: 768px) 42vw, 92vw" class="aspect-[4/3] size-full object-cover" />
+        </Illustration>
       </div>
       <div>
         <SectionHeading eyebrow={C.presentationEyebrow} title={C.presentationTitle} intro={C.presentationText} />
-        <a href={path(locale, 'about')} class="group mt-8 inline-flex items-center gap-2 font-semibold text-brand-600 hover:text-brand-700" data-reveal>
+        <a href={path(locale, 'about')} class="group mt-7 inline-flex items-center gap-2 font-semibold text-brand-600 hover:text-brand-700" data-reveal>
           {C.presentationCta}<ArrowRight class="size-4 transition-transform duration-300 group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" aria-hidden="true" />
         </a>
       </div>
@@ -158,15 +162,15 @@ const zones = [...new Set(allProjects.map((p) => p.city).filter(Boolean))].slice
   </section>
 
   <!-- SERVICES -->
-  <section class="bg-mist-50 py-24 lg:py-32">
+  <section data-section="services" class="bg-mist-50 py-16 lg:py-24">
     <div class="container-page">
       <SectionHeading eyebrow={C.servicesEyebrow} title={C.servicesTitle} intro={C.servicesIntro} />
-      <div class="mt-14"><ServicesEditorial locale={locale} /></div>
+      <div class="mt-10"><ServicesEditorial locale={locale} /></div>
     </div>
   </section>
 
   <!-- WHY US -->
-  <section class="py-24 lg:py-32">
+  <section class="py-16 lg:py-24">
     <div class="container-page grid gap-12 lg:grid-cols-[1fr_1.5fr] lg:gap-16">
       <SectionHeading eyebrow={C.whyEyebrow} title={C.whyTitle} />
       <ul class="grid gap-5 sm:grid-cols-2" data-reveal-group>
@@ -178,7 +182,7 @@ const zones = [...new Set(allProjects.map((p) => p.city).filter(Boolean))].slice
                 <span class="flex size-12 items-center justify-center rounded-2xl bg-navy-950 text-ice-300 shadow-[0_10px_24px_-12px_rgb(6_17_31/0.8)] transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110">
                   <Icon class="size-5" aria-hidden="true" />
                 </span>
-                <h3 class="text-h3 mt-5">{title}</h3>
+                <h3 class="text-card-title mt-5">{title}</h3>
                 <p class="mt-2 leading-relaxed text-mist-600">{body}</p>
               </li>
             );
@@ -191,13 +195,13 @@ const zones = [...new Set(allProjects.map((p) => p.city).filter(Boolean))].slice
   <!-- PROJECTS (D1) -->
   {
     projects.length > 0 && (
-      <section class="bg-mist-50 py-24 lg:py-32">
+      <section data-section="projects" class="bg-mist-50 py-16 lg:py-24">
         <div class="container-page">
           <div class="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
             <SectionHeading eyebrow={C.projectsEyebrow} title={C.projectsTitle} intro={C.projectsIntro} />
             <Button href={path(locale, 'projects')} variant="outline" class="self-start lg:self-auto" data-reveal>{t('cta.allProjects')}</Button>
           </div>
-          <div class="mt-14"><ProjectGrid locale={locale} projects={projects} layout="editorial" /></div>
+          <div class="mt-10"><ProjectGrid locale={locale} projects={projects} layout="editorial" /></div>
         </div>
       </section>
     )
@@ -208,7 +212,7 @@ const zones = [...new Set(allProjects.map((p) => p.city).filter(Boolean))].slice
   <!-- REVIEWS (D1) -->
   {
     reviews.length > 0 && (
-      <section class="py-24 lg:py-32">
+      <section class="py-16 lg:py-24">
         <div class="container-page">
           <div class="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
             <SectionHeading eyebrow={C.reviewsEyebrow} title={C.reviewsTitle} />
@@ -217,7 +221,7 @@ const zones = [...new Set(allProjects.map((p) => p.city).filter(Boolean))].slice
               <Button href={path(locale, 'reviews')} variant="outline">{t('nav.reviews')}</Button>
             </div>
           </div>
-          <div class="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-3 lg:gap-6" data-reveal-group>
+          <div class="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3 lg:gap-6" data-reveal-group>
             {reviews.map((r) => <ReviewCard locale={locale} name={r.name} city={r.city} rating={r.rating} body={r.body} date={r.createdAt} />)}
           </div>
         </div>
@@ -226,7 +230,7 @@ const zones = [...new Set(allProjects.map((p) => p.city).filter(Boolean))].slice
   }
 
   <!-- FAQ -->
-  <section class="bg-mist-50 py-24 lg:py-32">
+  <section class="bg-mist-50 py-16 lg:py-24">
     <div class="container-page grid gap-12 lg:grid-cols-[1fr_1.4fr]">
       <div>
         <SectionHeading eyebrow={C.faqEyebrow} title={C.faqTitle} />
@@ -237,7 +241,7 @@ const zones = [...new Set(allProjects.map((p) => p.city).filter(Boolean))].slice
   </section>
 
   <!-- CONTACT -->
-  <section class="bg-mist-50 pb-24 lg:pb-32" aria-labelledby="home-contact">
+  <section class="bg-mist-50 pb-16 lg:pb-24" aria-labelledby="home-contact">
     <div class="container-page">
       <div data-reveal="zoom" class="relative isolate overflow-hidden rounded-[1.75rem] bg-navy-950 px-7 py-14 text-white ring-1 ring-ice-300/15 shadow-[0_30px_60px_-30px_rgb(6_17_31/0.6)] sm:px-12 lg:px-16 lg:py-16">
         <div aria-hidden="true" class="bg-grid absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_at_top_right,black,transparent_70%)]"></div>

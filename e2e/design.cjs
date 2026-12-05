@@ -4,7 +4,7 @@
  * Home and a few inner pages, in the three languages, on a phone and a desktop:
  *  - the condensed display font is loaded (Latin) and Arabic titles keep the
  *    Arabic font, in normal case;
- *  - the hero shows the latest projects (photo collage) and the services strip;
+ *  - under the hero, a bar shows the latest real project and the services strip follows;
  *  - after scrolling to the bottom, every animated ("reveal") block is fully
  *    visible: no content can stay hidden;
  *  - with "reduce motion", nothing is hidden or moving at all;
@@ -63,7 +63,7 @@ const scrollThrough = (page) =>
         }
         if (p.split('/').length === 3) {
           // Home page
-          ok((await page.locator('main section').first().locator('a[href*="/"] img').count()) >= 1, `${where}: hero shows a real project`);
+          ok((await page.locator('[data-recent] a[href*="/"]').count()) >= 1, `${where}: the bar under the hero links to the latest real project`);
           ok((await page.locator('[role="region"] ul').first().locator('a').count()) >= 3, `${where}: services strip`);
         }
         await scrollThrough(page);

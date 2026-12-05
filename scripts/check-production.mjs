@@ -79,6 +79,15 @@ export function checkSecrets(names) {
 }
 
 /**
+ * v4: the illustrative images of the home page and services must all be in
+ * src/assets/illustrations/ before going live (otherwise the services would
+ * show placeholders). `missing` comes from scripts/build-images.mjs.
+ */
+export function checkIllustrations(missing) {
+  return missing.map((m) => `illustrative image missing: ${m} (see docs/VISUAL_REDESIGN.md).`);
+}
+
+/**
  * Public exposure of the R2 buckets, from the output of
  * `wrangler r2 bucket dev-url get <bucket>` and `wrangler r2 bucket domain list <bucket>`.
  * The private bucket must have no public address at all; the media bucket
@@ -99,6 +108,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = fileURLToPath(new URL('..', import.meta.url));
   const problems = checkConfig(parseJsonc(readFileSync(`${root}/wrangler.jsonc`, 'utf8')));
   if (process.argv.includes('--secrets')) {
+    const { MISSING_ILLUSTRATIONS } = await import('./build-images.mjs');
+    problems.push(...checkIllustrations(MISSING_ILLUSTRATIONS));
     try {
       const out = execFileSync('npx', ['wrangler', 'secret', 'list', '--format', 'json'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
       problems.push(...checkSecrets(JSON.parse(out.slice(out.indexOf('['))).map((s) => s.name)));

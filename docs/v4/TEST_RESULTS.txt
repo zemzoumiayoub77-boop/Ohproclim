@@ -1,0 +1,23 @@
+v4/visual-balance — 2026-12-05
+Unit:  Tests 237 passed (237)
+Types: astro check + tsc -p tests: 0 errors
+Browser (npm run test:e2e, Chromium):
+▸ seo             ✓ passed (2 s)    note: https://www.ohproclim.com/en/projects/hotel-marrakech-gaines-toiture/: long title 
+▸ sweep           ✓ passed (45 s)  2379 checks, 0 problems
+▸ csp             ✓ passed (11 s)  15 pages under CSP, 0 browser errors or warnings
+▸ design          ✓ passed (101 s)  design: 91 checks, 0 problem(s)
+▸ visual          ✓ passed (55 s)  visual: 729 checks, 0 problems
+▸ projects        ✓ passed (12 s)  • ok no browser console errors
+▸ media           ✓ passed (17 s)  • ok no console errors []
+▸ reviews         ✓ passed (16 s)  • ok no console errors
+▸ quotes          ✓ passed (14 s)  • ok no console errors []
+▸ admin           ✓ passed (13 s)  • ok no console errors []
+▸ push            ✓ passed (23 s)  • ok no console errors []
+▸ backup          ✓ passed (4 s)  • ok no console errors []
+▸ security-open   ✓ passed (0 s)  44 checks passed.
+▸ security-locked ✓ passed (6 s)  952 checks passed.
+▸ spam            ✓ passed (3 s)  15 spam checks passed
+▸ bundle          ✓ passed (0 s)  ✓ No secret or server code in the 41 browser files of dist/client nor in 15 server-rendere
+16/16 suites passed. Logs and screenshots: .e2e/
+
+Note: run with the 8 AI image slots EMPTY (fallbacks). The visual suite was also run once with 8 temporary test pictures in the slots (729 checks, 0 problems); they were deleted.

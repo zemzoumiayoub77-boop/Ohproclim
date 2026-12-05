@@ -6,6 +6,8 @@
  *   npm run test:e2e -- --no-build       reuse the current dist/
  *   npm run test:e2e -- sweep reviews    only these suites
  *   npm run test:e2e -- --keep           keep the temporary data folder
+ *   npm run test:e2e -- --serve          only start the test servers (look at the site
+ *                                        on http://localhost:8799), stop with Ctrl+C
  *
  * What it does:
  *  1. builds the site (unless --no-build);
@@ -40,6 +42,7 @@ const SUITES = [
   { name: 'sweep', run: ['node', 'e2e/sweep.cjs'] },
   { name: 'csp', run: ['node', 'e2e/csp.cjs'] },
   { name: 'design', run: ['node', 'e2e/design.cjs'] },
+  { name: 'visual', run: ['node', 'e2e/visual.cjs'] },
   { name: 'projects', run: ['node', 'e2e/projects.cjs'] },
   { name: 'media', run: ['node', 'e2e/media.cjs'] },
   { name: 'reviews', run: ['node', 'e2e/reviews.cjs'] },
@@ -53,7 +56,7 @@ const SUITES = [
   { name: 'bundle', run: ['node', 'scripts/check-client-bundle.mjs', '--pages', OPEN] },
 ].filter((s) => !only.length || only.includes(s.name));
 if (!SUITES.length) {
-  console.error(`Unknown suite. Available: seo sweep csp design projects media reviews quotes admin push backup security-open security-locked spam bundle`);
+  console.error(`Unknown suite. Available: seo sweep csp design visual projects media reviews quotes admin push backup security-open security-locked spam bundle`);
   process.exit(2);
 }
 
@@ -160,6 +163,11 @@ try {
       'server-locked.log',
     );
 
+  if (args.includes('--serve')) {
+    console.log(`\nTest site: ${OPEN}/fr/  (admin: ${OPEN}/admin). Ctrl+C to stop.`);
+    await new Promise((resolve) => process.once('SIGINT', resolve).once('SIGTERM', resolve));
+    SUITES.length = 0;
+  }
   for (const s of SUITES) {
     process.stdout.write(`\n▸ ${s.name.padEnd(16)}`);
     const t0 = Date.now();

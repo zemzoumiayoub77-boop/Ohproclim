@@ -1,0 +1,223 @@
+# v4 — Visual redesign: AI illustrative images, typography and balance
+
+Branch **`v4/visual-balance`** (from `v3/premium-pwa`, which is live since
+tag `deploy-2026-12-05-v3`). Nothing is deployed. Production, DNS, e-mail,
+Firebase, Cloudflare data and `main` were not touched.
+
+## 0. Status of the AI images — read first
+
+**The 8 AI images are not generated yet.** This environment has no image
+generator:
+- no image-generation tool or API key is configured;
+- the only free generator reachable without an account (Pollinations,
+  anonymous) gives a low-quality model with a **watermark**: unusable on a
+  premium site, so nothing from it was kept;
+- better generators need an account or a paid plan; their free limits and
+  licence terms could not be checked from here. Following your rule, no
+  paid service was used.
+
+Everything else is done: the layout, the slots, the alt texts in 3
+languages, the prompts, the import tool and the checks. **The deploy
+refuses to run while an image is missing** (`check-production`), so the site
+can never go live with placeholders. §5 explains how to add the images
+(about 15 minutes).
+
+## 1. Image inventory (before, on the live v3 home page)
+
+| Where | File | Size | Kind | Problem |
+|---|---|---|---|---|
+| Hero background | `src/assets/photos/rooftop-vrf-units.jpeg` | 1600×1200, 170 KB | Real company photo (rooftop VRF units) | Too low resolution for a full-width hero; rooftop, not a "premium" interior |
+| L'entreprise (home) | `src/assets/photos/kitchen-extraction-ducting.jpeg` | 1599×899, 103 KB | Real photo (kitchen extraction) | A kitchen ducting job does not represent the company as a whole |
+| Services 01, 02 | `photos/services/installation-…`, `maintenance-…` | 1200×1600 | Copies of photos of project *hotel-rabat-climatisation* | **Same photos as in Réalisations** |
+| Services 03 | `photos/services/reparation-…` | 1204×1600 | Copy, project *site-industriel-rabat-armoire* | Same as Réalisations |
+| Services 05 | `photos/services/climatisation-commerciale.webp` | 1200×1600 | Copy, project *commerce-kenitra-diffusion-air* | Same as Réalisations |
+| Services 06 | `photos/services/ventilation.webp` | 720×960 | Copy, project *restaurant-casablanca-…* | Same as Réalisations; low resolution |
+| Services 04 | — | — | Drawn SVG illustration | No picture |
+| Bar under the hero ("Dernière réalisation") | Cover of the latest project (database) | — | Real project photo | **Shown twice**: also first in the projects grid |
+| Projects grid | Project photos (database / R2) | — | Real | Kept |
+| About page | `photos/ducting-wood-ceiling.jpeg` | 1600×1200 | Real | Kept (not on the home page) |
+| CTA band | `photos/hotel-lounge-interior.jpeg` | 1600×1200 | Real, at 30 % opacity | Kept |
+| Social sharing image | rooftop photo | 1200×630 | Real | Kept |
+
+## 2. Replaced and new images
+
+| Slot | Replaces | New file (`src/assets/illustrations/`) | Ratio, minimum width | Status |
+|---|---|---|---|---|
+| Hero background | rooftop photo | `hero-climatisation-batiment-commercial.webp` | 16:9, ≥ 1600 px (2400 ideal) | ✗ to generate |
+| L'entreprise | kitchen photo | `entreprise-technicien-climatisation.webp` | 4:3, ≥ 1200 px | ✗ to generate |
+| 01 Installation | project photo | `service-installation-climatisation.webp` | 4:3, ≥ 1200 px | ✗ to generate |
+| 02 Maintenance | project photo | `service-maintenance-climatisation.webp` | 4:3 | ✗ to generate |
+| 03 Réparation | project photo | `service-reparation-climatisation.webp` | 4:3 | ✗ to generate |
+| 04 Résidentielle | SVG drawing | `service-climatisation-residentielle.webp` | 4:3 | ✗ to generate |
+| 05 Commerciale | project photo | `service-climatisation-commerciale.webp` | 4:3 | ✗ to generate |
+| 06 Ventilation | project photo | `service-ventilation.webp` | 4:3 | ✗ to generate |
+| Latest project (bar under the hero) | its photo (duplicate) | none: text link with an icon | — | Done |
+
+Until an image is added, its slot shows the previous picture (hero:
+rooftop photo; L'entreprise: kitchen photo) or, for services, the labelled
+drawn placeholder: **never a Réalisations photo**. The old service copies in
+`src/assets/photos/services/` are no longer used by the site. They are
+kept, not deleted, and the original project photos are untouched.
+
+**Honesty:**
+- Every AI image is described as an illustration in its alternative text, in
+  all three languages ("image d'illustration", "صورة توضيحية", "illustrative
+  image").
+- The services section ends with a note saying that service images are
+  illustrations and linking to the real jobs.
+- No AI image is used in Réalisations. The tests check that the services
+  never use project photos.
+
+## 3. Prompts
+
+The exact text is in `src/content/illustrations.json`. Each image uses its
+own prompt, then the shared style, then the negative prompt.
+
+**Shared style (add after each prompt):**
+> Professional corporate architectural photography for a premium HVAC company, full-frame camera, natural soft daylight with subtle warm architectural lighting, clean neutral colour grading with cool white, navy and light blue tones, realistic, sharp, high detail, technically accurate and correctly installed HVAC equipment, tidy professional environment, no text, no letters, no logos, no brand names, no watermark.
+
+**Negative (where the tool allows it):**
+> text, letters, numbers, logo, brand name, watermark, signature, futuristic, sci-fi, neon, cartoon, illustration, CGI look, distorted or impossible equipment, floating units, tangled cables, deformed hands, extra fingers, distorted faces, dirty, cluttered, low quality, blurry
+
+**A. Hero, 16:9 wide:**
+> Wide-angle interior photograph of a modern, elegant commercial building lobby or open-plan office with a high ceiling, featuring professionally installed ceiling cassette air conditioners and a clean linear air diffuser integrated into a white ceiling, visible neatly insulated refrigerant pipes along a technical ceiling section on the right side, large glass windows, polished concrete floor, sophisticated architectural lighting. The HVAC equipment is on the right half of the frame; the left 45 % of the image is calm, darker and uncluttered (negative space for website text). Wide 16:9 composition, no people.
+
+**B. L'entreprise, 4:3:**
+> A qualified HVAC technician in a clean navy blue work uniform and safety glasses, inspecting a modern ducted air-conditioning indoor unit installed above an open ceiling panel in a bright, clean commercial building, holding a digital manifold gauge connected to the unit service ports, organised tool case on a stepladder, natural daylight from large windows, calm and focused professional expression, three-quarter view, face partly turned towards the equipment. Premium corporate photograph, 4:3 landscape composition, subject centred so it can be cropped slightly.
+
+**C1. Installation:**
+> Two professional HVAC technicians in navy work uniforms installing a modern white wall-mounted split air conditioner indoor unit on a mounting plate in a bright, freshly painted room, one checking the level with a spirit level, the other holding the unit, neatly wrapped insulated copper refrigerant pipes and condensate drain running to the wall, protective sheet on the floor, tidy tools. Realistic and technically credible installation, 4:3 landscape composition.
+
+**C2. Maintenance:**
+> Close-up of an HVAC technician wearing nitrile gloves carefully removing and inspecting the washable air filter of a wall-mounted air conditioner with its front panel open, clean evaporator coil fins visible, soft brush and coil cleaner spray on a clean cloth, bright interior with soft daylight, preventive maintenance, meticulous and clean work. 4:3 landscape composition.
+
+**C3. Réparation:**
+> HVAC technician kneeling next to an outdoor air-conditioning condenser unit with its side service panel removed, diagnosing the system with a digital refrigerant manifold gauge set connected to the service valves and a clamp multimeter on the electrical terminals, organised tool bag, rooftop or building courtyard in daylight, focused professional repair and diagnostic work, realistic equipment. 4:3 landscape composition.
+
+**C4. Climatisation résidentielle:**
+> Elegant modern living room with a discreet, slim white wall-mounted air conditioner neatly integrated high on a light wall above a low wooden console, no visible pipes, comfortable neutral sofa, natural materials, large window with soft daylight and sheer curtains, calm and refined residential atmosphere, interior design magazine quality. 4:3 landscape composition, no people.
+
+**C5. Climatisation commerciale:**
+> Modern open-plan office or upscale hotel lounge with a white suspended ceiling fitted with several evenly spaced four-way ceiling cassette air conditioners of a VRF system, clean linear lighting, glass partitions, contemporary furniture, bright natural daylight, empty of people, premium commercial interior photograph. 4:3 landscape composition.
+
+**C6. Ventilation:**
+> Clean professional ventilation installation in a commercial building technical space: large galvanized steel rectangular and circular air ducts neatly suspended from the ceiling with threaded rods, an air handling unit with heat recovery, flexible connections, dampers, insulated sections, bright even lighting, orderly and technically accurate, no people. 4:3 landscape composition.
+
+**Checklist before accepting an image:**
+- no text, logo or watermark anywhere, including on the units;
+- pipes run to the unit;
+- the outdoor unit has a fan grille;
+- the cassettes sit flush in the ceiling;
+- hands and faces are natural;
+- the colour grading matches the other images.
+
+The hero must keep its calm area on the left. On the Arabic page the hero
+is mirrored automatically, so the text side stays calm.
+
+## 4. Design changes
+
+**Typography:** one scale for the whole site, fluid with `clamp()`
+(`src/styles/global.css`). Sizes at 360/390 px → 1440 px:
+
+| Element | Before | After |
+|---|---|---|
+| Hero title (`text-display`, condensed capitals) | 48 → 100 px | 34 → 61 px (64 max) |
+| Inner-page titles (`PageHero`) | 44 → 80 px | same scale as the hero |
+| Section titles (`text-h2`) | 38 → 64 px | 32 → 46 px |
+| Service card titles (new `text-card-title`, normal case, bold) | 30–48 px condensed capitals | 18 → 22 px |
+| Lead text (`text-lead`) | 17 → 20 px | 16 → 18 px |
+| Body text in cards | 15 px | 15 px |
+| Arabic hero / section titles | 36 → 64 / 28 → 44 px | 30 → 48 / 26 → 36 px |
+
+Condensed capitals are kept only for the hero and section titles.
+
+**Hero (home):**
+- full-width background image, with the focal point set per image;
+- start-side gradient for contrast, flat dark overlay on phones;
+- height 672 px at 1280–1440 px, 512–533 px on tablets, 547–607 px on phones (was up to 928 px);
+- title, one-sentence lead, **Demander un devis** (ember) and WhatsApp
+  buttons, phone line;
+- the cities and the latest project moved to a slim bar under the hero, as a
+  text link with no duplicate photo.
+
+**L'entreprise:**
+- two columns (5/7), with the image at 4:3 sized to the short text;
+- no rotated decorative frame and smaller rounded corners.
+
+**Services (home, /services, and "other services" on each service page):**
+- one card per service: image 16:9 (2:1 on phones), number, title,
+  3-line summary and "En savoir plus";
+- the whole card is a link, with a subtle lift and image zoom on hover;
+- 3 columns on computers, 2 on tablets, 1 on phones;
+- the image takes 42–51 % of the card (up to 53 % in Arabic, where the summaries are shorter);
+- the old editorial blocks (34 rem tall photos, 48 px titles) and the
+  older `ServicesGrid` / `ServiceCard` are removed.
+
+**Spacing:**
+- sections reduced from 96/128 px to 64/96 px vertical padding;
+- heading-to-content gap reduced from 56 to 40 px;
+- services marquee text reduced from 24 to 20 px.
+
+**Bug fixed:** horizontal overflow at 360–390 px caused by the latest-project
+card. It was also present on the live site.
+
+## 5. How to add the images
+
+1. Generate each image with the prompts in §3. Sizes: hero 16:9 at 2400 px
+   wide if possible (at least 1600); the others 4:3 at 1600 px wide (at least
+   1200). Free options for you: ChatGPT (GPT image), Google Gemini (Imagen),
+   Microsoft Designer / Bing Image Creator. Read each tool's terms for
+   commercial use.
+2. **Simplest:** send the 8 files in this conversation, named after their
+   slot. I will check each one (technical credibility, no text or logos),
+   import it, test and screenshot.
+
+   Or do it yourself:
+   ```
+   node scripts/import-illustration.mjs hero ~/Downloads/hero.png
+   node scripts/import-illustration.mjs service-ventilation ~/Downloads/ventilation.jpg
+   …
+   node scripts/import-illustration.mjs --list      # ✓ / ✗ for each slot
+   node scripts/build-images.mjs                    # page sizes (WebP 400–2400 px)
+   git add src/assets/illustrations src/assets/images.json
+   ```
+   The import tool crops from the centre to the right ratio, reduces the size
+   (never enlarges), removes metadata and saves a WebP. To move an image's
+   focal point, change `position` in `src/content/illustrations.json`.
+3. Run the tests (`npm run test:e2e -- visual design sweep`), then follow the
+   usual deploy (`docs/DEPLOYMENT.md` §B11). `check-production` lists any
+   missing image.
+
+**Performance:**
+- WebP at 4–5 widths with `srcset`/`sizes`, file names with a hash and
+  cached for a year;
+- the hero image loads first (`fetchpriority=high`, eager); every image below
+  the fold is lazy;
+- all images have width and height (no layout shift);
+- no external hotlinking: every file is served by the site;
+- no AVIF: the existing pipeline is WebP-only and every current browser shows
+  WebP.
+
+## 6. Tests (2026-12-05, this branch)
+
+| Check | Result |
+|---|---|
+| `astro check`, `tsc -p tests` | 0 errors |
+| Unit tests | 237 passed (24 files): 232 existing + 5 new (`tests/illustrations.test.ts`) |
+| **New `e2e/visual.cjs`**: home in FR/AR/EN at 1440, 1280, 768, 390 and 360 px | **729 checks, 0 problems**, run twice: with the fallbacks, and with 8 temporary test pictures in the slots (deleted afterwards) to test the image path, focal point and Arabic mirroring. It checks title sizes and line counts, hero height and buttons visible, WhatsApp button not covering them, company image ratio and weight, service images same ratio and 38–54 % of the card, no overflow, no broken image, width/height set, lazy below the fold, hero high priority. |
+| Full browser suite (`npm run test:e2e`, 16 suites) | see `docs/v4/TEST_RESULTS.txt` |
+
+Measured values per page and width: `docs/v4/visual-metrics.json`.
+
+Screenshots: `docs/v4/` (hero, L'entreprise, services, projects at 1440 px;
+hero, L'entreprise, services at 390 and 360 px; services at 768 px; Arabic hero
+and services). They show the **current fallbacks**: rooftop hero, kitchen
+photo, drawn service placeholders. They must be retaken once the images are in.
+
+## 7. Remaining
+
+1. **Generate the 8 images** (§5). Blocks going live, on purpose.
+2. Retake the screenshots and check the images by eye on the real pages.
+3. Re-measure Lighthouse on the preview, now with a larger hero image (the
+   hero now covers the full width).
+4. Owner approval, then deploy as usual.

@@ -1,0 +1,302 @@
+[
+ {
+  "page": "desktop-1440 /fr/",
+  "h1": 61.28,
+  "h1Lines": 2,
+  "h2": [
+   46
+  ],
+  "heroHeight": 672,
+  "companyImage": "460×345",
+  "companyText": 300,
+  "cardTitle": 21.76,
+  "serviceImageShare": [
+   48,
+   48,
+   48,
+   48,
+   48,
+   48
+  ]
+ },
+ {
+  "page": "desktop-1440 /ar/",
+  "h1": 48,
+  "h1Lines": 1,
+  "h2": [
+   36
+  ],
+  "heroHeight": 672,
+  "companyImage": "460×345",
+  "companyText": 224,
+  "cardTitle": 21.76,
+  "serviceImageShare": [
+   51,
+   51,
+   51,
+   51,
+   51,
+   51
+  ]
+ },
+ {
+  "page": "desktop-1440 /en/",
+  "h1": 61.28,
+  "h1Lines": 2,
+  "h2": [
+   46
+  ],
+  "heroHeight": 672,
+  "companyImage": "460×345",
+  "companyText": 300,
+  "cardTitle": 21.76,
+  "serviceImageShare": [
+   51,
+   51,
+   51,
+   51,
+   51,
+   51
+  ]
+ },
+ {
+  "page": "laptop-1280 /fr/",
+  "h1": 56.96,
+  "h1Lines": 2,
+  "h2": [
+   44.48
+  ],
+  "heroHeight": 672,
+  "companyImage": "460×345",
+  "companyText": 297,
+  "cardTitle": 21.12,
+  "serviceImageShare": [
+   48,
+   48,
+   48,
+   48,
+   48,
+   48
+  ]
+ },
+ {
+  "page": "laptop-1280 /ar/",
+  "h1": 46.4,
+  "h1Lines": 1,
+  "h2": [
+   34.88
+  ],
+  "heroHeight": 672,
+  "companyImage": "460×345",
+  "companyText": 222,
+  "cardTitle": 21.12,
+  "serviceImageShare": [
+   51,
+   51,
+   51,
+   51,
+   51,
+   51
+  ]
+ },
+ {
+  "page": "laptop-1280 /en/",
+  "h1": 56.96,
+  "h1Lines": 2,
+  "h2": [
+   44.48
+  ],
+  "heroHeight": 672,
+  "companyImage": "460×345",
+  "companyText": 297,
+  "cardTitle": 21.12,
+  "serviceImageShare": [
+   51,
+   51,
+   51,
+   51,
+   51,
+   51
+  ]
+ },
+ {
+  "page": "tablet-768 /fr/",
+  "h1": 43.136,
+  "h1Lines": 2,
+  "h2": [
+   36.288
+  ],
+  "heroHeight": 533,
+  "companyImage": "303×227",
+  "companyText": 332,
+  "cardTitle": 19.072,
+  "serviceImageShare": [
+   47,
+   47,
+   50,
+   50,
+   47,
+   47
+  ]
+ },
+ {
+  "page": "tablet-768 /ar/",
+  "h1": 36.16,
+  "h1Lines": 1,
+  "h2": [
+   29.248
+  ],
+  "heroHeight": 512,
+  "companyImage": "303×227",
+  "companyText": 240,
+  "cardTitle": 19.072,
+  "serviceImageShare": [
+   50,
+   50,
+   53,
+   53,
+   50,
+   50
+  ]
+ },
+ {
+  "page": "tablet-768 /en/",
+  "h1": 43.136,
+  "h1Lines": 1,
+  "h2": [
+   36.288
+  ],
+  "heroHeight": 512,
+  "companyImage": "303×227",
+  "companyText": 304,
+  "cardTitle": 19.072,
+  "serviceImageShare": [
+   47,
+   47,
+   50,
+   50,
+   47,
+   47
+  ]
+ },
+ {
+  "page": "mobile-390 /fr/",
+  "h1": 34,
+  "h1Lines": 2,
+  "h2": [
+   32
+  ],
+  "heroHeight": 581,
+  "companyImage": "350×263",
+  "companyText": 315,
+  "cardTitle": 18,
+  "serviceImageShare": [
+   45,
+   45,
+   48,
+   48,
+   45,
+   45
+  ]
+ },
+ {
+  "page": "mobile-390 /ar/",
+  "h1": 30,
+  "h1Lines": 2,
+  "h2": [
+   26
+  ],
+  "heroHeight": 548,
+  "companyImage": "350×263",
+  "companyText": 231,
+  "cardTitle": 18,
+  "serviceImageShare": [
+   48,
+   48,
+   51,
+   51,
+   48,
+   48
+  ]
+ },
+ {
+  "page": "mobile-390 /en/",
+  "h1": 34,
+  "h1Lines": 2,
+  "h2": [
+   32
+  ],
+  "heroHeight": 561,
+  "companyImage": "350×263",
+  "companyText": 289,
+  "cardTitle": 18,
+  "serviceImageShare": [
+   45,
+   48,
+   48,
+   48,
+   48,
+   45
+  ]
+ },
+ {
+  "page": "mobile-360 /fr/",
+  "h1": 34,
+  "h1Lines": 2,
+  "h2": [
+   32
+  ],
+  "heroHeight": 607,
+  "companyImage": "320×240",
+  "companyText": 341,
+  "cardTitle": 18,
+  "serviceImageShare": [
+   42,
+   42,
+   45,
+   45,
+   42,
+   42
+  ]
+ },
+ {
+  "page": "mobile-360 /ar/",
+  "h1": 30,
+  "h1Lines": 2,
+  "h2": [
+   26
+  ],
+  "heroHeight": 547,
+  "companyImage": "320×240",
+  "companyText": 231,
+  "cardTitle": 18,
+  "serviceImageShare": [
+   45,
+   45,
+   45,
+   45,
+   45,
+   45
+  ]
+ },
+ {
+  "page": "mobile-360 /en/",
+  "h1": 34,
+  "h1Lines": 2,
+  "h2": [
+   32
+  ],
+  "heroHeight": 597,
+  "companyImage": "320×240",
+  "companyText": 315,
+  "cardTitle": 18,
+  "serviceImageShare": [
+   42,
+   45,
+   45,
+   45,
+   45,
+   42
+  ]
+ }
+]

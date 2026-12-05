@@ -40,16 +40,26 @@ export const IMAGES = {
   cta: { src: 'src/assets/photos/hotel-lounge-interior.jpeg', widths: [640, 1024, 1440], quality: 55 },
   // 600 × 340 source: multiples of 30 px keep the exact 30:17 ratio. Shown about 68 px wide.
   logo: { src: 'src/assets/brand/logo-mark.png', widths: [90, 150, 210], quality: 90 },
-  // v3: one REAL photo of the company's own work per service (taken from its
-  // published projects, see docs/IMAGE_SOURCES.md). Residential air
-  // conditioning has no real photo yet: it uses a drawn illustration
-  // (src/components/ui/ServiceVisual.astro), never a stock photo.
-  'service-installation-climatisation': { src: 'src/assets/photos/services/installation-climatisation.webp', widths: [480, 720, 960, 1200], quality: 72 },
-  'service-maintenance-climatisation': { src: 'src/assets/photos/services/maintenance-climatisation.webp', widths: [480, 720, 960, 1200], quality: 72 },
-  'service-reparation-climatisation': { src: 'src/assets/photos/services/reparation-climatisation.webp', widths: [480, 720, 960, 1200], quality: 72 },
-  'service-climatisation-commerciale': { src: 'src/assets/photos/services/climatisation-commerciale.webp', widths: [480, 720, 960, 1200], quality: 72 },
-  'service-ventilation': { src: 'src/assets/photos/services/ventilation.webp', widths: [480, 720], quality: 74 },
+  // v4: the services no longer use photos of real jobs (those stay in
+  // Réalisations). Illustrative images are added below from
+  // src/content/illustrations.json, when their file exists.
 };
+
+/**
+ * v4 illustrative images (AI-generated, never presented as real jobs):
+ * `illus-<key>` for each entry of src/content/illustrations.json whose file
+ * is in src/assets/illustrations/. A missing file is skipped (the page falls
+ * back, see docs/VISUAL_REDESIGN.md); `npm run check:prod` refuses to deploy
+ * while one is missing.
+ */
+export const ILLUSTRATION_DIR = 'src/assets/illustrations/';
+export const ILLUSTRATION_WIDTHS = { hero: [768, 1152, 1600, 1920, 2400], default: [400, 600, 800, 1200] };
+const ILLUS = JSON.parse(await readFile(`${ROOT}src/content/illustrations.json`, 'utf8')).images;
+for (const [key, cfg] of Object.entries(ILLUS)) {
+  if (!existsSync(ROOT + ILLUSTRATION_DIR + cfg.file)) continue;
+  IMAGES[`illus-${key}`] = { src: ILLUSTRATION_DIR + cfg.file, widths: ILLUSTRATION_WIDTHS[key] ?? ILLUSTRATION_WIDTHS.default, quality: key === 'hero' ? 68 : 72, upTo: true };
+}
+export const MISSING_ILLUSTRATIONS = Object.entries(ILLUS).filter(([, c]) => !existsSync(ROOT + ILLUSTRATION_DIR + c.file)).map(([k, c]) => `${k}: ${ILLUSTRATION_DIR}${c.file}`);
 
 /** Default image shown when a page is shared (Facebook, WhatsApp, LinkedIn…). */
 export const OG = { src: 'src/assets/photos/rooftop-vrf-units.jpeg', logo: 'src/assets/brand/logo-mark.png', width: 1200, height: 630, quality: 80 };
@@ -66,8 +76,10 @@ async function plan() {
   for (const [name, cfg] of Object.entries(IMAGES)) {
     const input = await readFile(ROOT + cfg.src);
     const meta = await sharp(input).metadata();
+    // Illustrations: keep the widths the file can give (never upscaled).
     const widths = cfg.widths.filter((w) => w <= meta.width);
-    if (widths.length !== cfg.widths.length) throw new Error(`${cfg.src} is ${meta.width} px wide, smaller than ${Math.max(...cfg.widths)} px`);
+    if (cfg.upTo && widths.length === 0) throw new Error(`${cfg.src} is ${meta.width} px wide, smaller than ${cfg.widths[0]} px`);
+    if (!cfg.upTo && widths.length !== cfg.widths.length) throw new Error(`${cfg.src} is ${meta.width} px wide, smaller than ${Math.max(...cfg.widths)} px`);
     const srcset = widths.map((w) => {
       const file = `${name}-${w}-${hash(input, JSON.stringify({ w, q: cfg.quality, VERSION }))}.webp`;
       jobs.push({ file, run: () => sharp(input).resize({ width: w }).webp({ quality: cfg.quality, effort: 6 }).toBuffer() });

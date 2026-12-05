@@ -2,7 +2,7 @@
 import { CircleCheck, CircleAlert } from '@lucide/astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageHero from '@/components/sections/PageHero.astro';
-import ServicesGrid from '@/components/sections/ServicesGrid.astro';
+import ServicesEditorial from '@/components/sections/ServicesEditorial.astro';
 import SystemsGrid from '@/components/sections/SystemsGrid.astro';
 import CtaBand from '@/components/sections/CtaBand.astro';
 import ServiceVisual from '@/components/ui/ServiceVisual.astro';
@@ -39,7 +39,7 @@ const ld = serviceLd({ origin: (Astro.site ?? Astro.url).href, locale, name: tit
     </div>
   </PageHero>
 
-  <section class="py-24 lg:py-28">
+  <section class="py-16 lg:py-24">
     <div class="container-page grid gap-12 lg:grid-cols-[1.3fr_1fr] lg:gap-20">
       <div>
         <div class="aspect-[16/10] overflow-hidden rounded-card shadow-lift ring-1 ring-mist-200" data-reveal="zoom">
@@ -85,10 +85,10 @@ const ld = serviceLd({ origin: (Astro.site ?? Astro.url).href, locale, name: tit
     )
   }
 
-  <section class="py-24 lg:py-28">
+  <section class="py-16 lg:py-24">
     <div class="container-page">
       <h2 class="text-h2">{C.related}</h2>
-      <div class="mt-12"><ServicesGrid locale={locale} exclude={s.dbSlug} /></div>
+      <div class="mt-12"><ServicesEditorial locale={locale} exclude={s.dbSlug} note={false} /></div>
     </div>
   </section>
 

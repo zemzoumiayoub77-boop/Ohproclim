@@ -12,7 +12,7 @@ const C = getCopy(locale).home;
 const icons = [MessageCircle, ClipboardList, CalendarCheck, CircleCheck];
 ---
 
-<section class="relative isolate overflow-hidden bg-navy-950 py-24 lg:py-32">
+<section class="relative isolate overflow-hidden bg-navy-950 py-16 lg:py-24">
   <div aria-hidden="true" class="bg-grid absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_at_center,black_20%,transparent_70%)]"></div>
   <div aria-hidden="true" class="absolute -end-40 -top-40 -z-10 size-[36rem] rounded-full bg-ice-500/15 blur-3xl motion-safe:animate-float"></div>
   <div class="container-page relative">
@@ -27,7 +27,7 @@ const icons = [MessageCircle, ClipboardList, CalendarCheck, CircleCheck];
                 <span class="flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-600 to-ice-500 text-white shadow-glow transition-transform duration-300 group-hover:scale-110">
                   <Icon class="size-5" aria-hidden="true" />
                 </span>
-                <span class="font-display text-6xl leading-none text-white/10 transition-colors duration-300 group-hover:text-ice-300/30" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                <span class="font-display text-5xl leading-none text-white/10 transition-colors duration-300 group-hover:text-ice-300/30" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
               </div>
               <h3 class="text-h3 mt-6 text-white">{title}</h3>
               <p class="mt-2.5 text-[0.9375rem] leading-relaxed text-mist-300">{body}</p>

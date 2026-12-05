@@ -1,0 +1,31 @@
+---
+/**
+ * One illustrative image (src/lib/illustrations.ts), with its alt text in the
+ * page language and its focal point. Renders the default slot instead when
+ * the image file is not in the build yet.
+ */
+import StaticImage from '@/components/ui/StaticImage.astro';
+import { illustrationAlt, illustrationName, illustrationPosition } from '@/lib/illustrations';
+import type { Locale } from '@/i18n/config';
+
+export interface Props {
+  image: string;
+  locale: Locale;
+  sizes: string;
+  class?: string;
+  loading?: 'lazy' | 'eager';
+  fetchpriority?: 'high' | 'low' | 'auto';
+  /** Empty alt when the picture is only decorative (e.g. behind a text that says it all). */
+  decorative?: boolean;
+}
+const { image: key, locale, sizes, class: className = '', loading = 'lazy', fetchpriority, decorative = false } = Astro.props;
+const name = illustrationName(key);
+---
+
+{
+  name ? (
+    <StaticImage name={name} alt={decorative ? '' : illustrationAlt(key, locale)} sizes={sizes} loading={loading} fetchpriority={fetchpriority} class={className} style={`object-position:${illustrationPosition(key)}`} />
+  ) : (
+    <slot />
+  )
+}

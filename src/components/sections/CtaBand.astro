@@ -27,7 +27,7 @@ const { company } = await getSite(Astro.locals);
 const [plain, accent] = splitAccent(title);
 ---
 
-<section class:list={['pb-24 lg:pb-32', padTop && 'pt-24 lg:pt-32']}>
+<section class:list={['pb-16 lg:pb-24', padTop && 'pt-24 lg:pt-32']}>
   <div class="container-page">
     <div data-reveal="zoom" class="relative isolate overflow-hidden rounded-[1.75rem] bg-navy-950 ring-1 ring-ice-300/15 shadow-[0_30px_60px_-30px_rgb(6_17_31/0.6)] px-7 py-14 sm:px-12 lg:flex lg:items-center lg:justify-between lg:gap-12 lg:px-16 lg:py-16">
       <StaticImage name="cta" alt="" sizes="(min-width: 1280px) 1216px, 100vw" class="absolute inset-0 -z-10 size-full object-cover opacity-30" />

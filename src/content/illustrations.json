@@ -1,0 +1,103 @@
+{
+  "_comment": "Illustrative images (AI-generated) for the general presentation of the company and its services. NEVER photos of real jobs: real jobs stay in Réalisations (projects, from the database). Files live in src/assets/illustrations/; a missing file falls back (see docs/VISUAL_REDESIGN.md). Prompts are the exact text used to generate each image.",
+  "style": "Professional corporate architectural photography for a premium HVAC company, full-frame camera, natural soft daylight with subtle warm architectural lighting, clean neutral colour grading with cool white, navy and light blue tones, realistic, sharp, high detail, technically accurate and correctly installed HVAC equipment, tidy professional environment, no text, no letters, no logos, no brand names, no watermark.",
+  "negative": "text, letters, numbers, logo, brand name, watermark, signature, futuristic, sci-fi, neon, cartoon, illustration, CGI look, distorted or impossible equipment, floating units, tangled cables, deformed hands, extra fingers, distorted faces, dirty, cluttered, low quality, blurry",
+  "images": {
+    "hero": {
+      "file": "hero-climatisation-batiment-commercial.webp",
+      "minWidth": 1600,
+      "ratio": "16:9 (e.g. 2400 × 1350)",
+      "position": "70% 50%",
+      "prompt": "Wide-angle interior photograph of a modern, elegant commercial building lobby or open-plan office with a high ceiling, featuring professionally installed ceiling cassette air conditioners and a clean linear air diffuser integrated into a white ceiling, visible neatly insulated refrigerant pipes along a technical ceiling section on the right side, large glass windows, polished concrete floor, sophisticated architectural lighting. The HVAC equipment is on the right half of the frame; the left 45 % of the image is calm, darker and uncluttered (negative space for website text). Wide 16:9 composition, no people.",
+      "alt": {
+        "fr": "Hall d’un bâtiment commercial moderne équipé de climatiseurs cassettes au plafond (image d’illustration)",
+        "ar": "بهو مبنى تجاري حديث مجهز بمكيفات سقفية من نوع كاسيت (صورة توضيحية)",
+        "en": "Modern commercial building lobby fitted with ceiling cassette air conditioners (illustrative image)"
+      }
+    },
+    "entreprise": {
+      "file": "entreprise-technicien-climatisation.webp",
+      "minWidth": 1200,
+      "ratio": "4:3 (e.g. 1600 × 1200)",
+      "position": "50% 40%",
+      "prompt": "A qualified HVAC technician in a clean navy blue work uniform and safety glasses, inspecting a modern ducted air-conditioning indoor unit installed above an open ceiling panel in a bright, clean commercial building, holding a digital manifold gauge connected to the unit service ports, organised tool case on a stepladder, natural daylight from large windows, calm and focused professional expression, three-quarter view, face partly turned towards the equipment. Premium corporate photograph, 4:3 landscape composition, subject centred so it can be cropped slightly.",
+      "alt": {
+        "fr": "Technicien en climatisation contrôlant une unité intérieure dans un bâtiment professionnel (image d’illustration)",
+        "ar": "تقني تكييف يفحص وحدة داخلية في مبنى مهني (صورة توضيحية)",
+        "en": "HVAC technician checking an indoor unit in a commercial building (illustrative image)"
+      }
+    },
+    "service-installation-climatisation": {
+      "file": "service-installation-climatisation.webp",
+      "minWidth": 1200,
+      "ratio": "4:3 (e.g. 1600 × 1200)",
+      "position": "50% 45%",
+      "prompt": "Two professional HVAC technicians in navy work uniforms installing a modern white wall-mounted split air conditioner indoor unit on a mounting plate in a bright, freshly painted room, one checking the level with a spirit level, the other holding the unit, neatly wrapped insulated copper refrigerant pipes and condensate drain running to the wall, protective sheet on the floor, tidy tools. Realistic and technically credible installation, 4:3 landscape composition.",
+      "alt": {
+        "fr": "Deux techniciens posant un climatiseur mural split (image d’illustration)",
+        "ar": "تقنيان يركّبان مكيفًا جداريًا من نوع سبليت (صورة توضيحية)",
+        "en": "Two technicians mounting a wall split air conditioner (illustrative image)"
+      }
+    },
+    "service-maintenance-climatisation": {
+      "file": "service-maintenance-climatisation.webp",
+      "minWidth": 1200,
+      "ratio": "4:3",
+      "position": "50% 45%",
+      "prompt": "Close-up of an HVAC technician wearing nitrile gloves carefully removing and inspecting the washable air filter of a wall-mounted air conditioner with its front panel open, clean evaporator coil fins visible, soft brush and coil cleaner spray on a clean cloth, bright interior with soft daylight, preventive maintenance, meticulous and clean work. 4:3 landscape composition.",
+      "alt": {
+        "fr": "Technicien inspectant et nettoyant le filtre d’un climatiseur (image d’illustration)",
+        "ar": "تقني يفحص وينظف مرشح مكيف هواء (صورة توضيحية)",
+        "en": "Technician inspecting and cleaning an air-conditioner filter (illustrative image)"
+      }
+    },
+    "service-reparation-climatisation": {
+      "file": "service-reparation-climatisation.webp",
+      "minWidth": 1200,
+      "ratio": "4:3",
+      "position": "50% 50%",
+      "prompt": "HVAC technician kneeling next to an outdoor air-conditioning condenser unit with its side service panel removed, diagnosing the system with a digital refrigerant manifold gauge set connected to the service valves and a clamp multimeter on the electrical terminals, organised tool bag, rooftop or building courtyard in daylight, focused professional repair and diagnostic work, realistic equipment. 4:3 landscape composition.",
+      "alt": {
+        "fr": "Technicien diagnostiquant une unité extérieure avec un manomètre et un multimètre (image d’illustration)",
+        "ar": "تقني يشخّص وحدة خارجية بمقياس الضغط وجهاز القياس الكهربائي (صورة توضيحية)",
+        "en": "Technician diagnosing an outdoor unit with gauges and a multimeter (illustrative image)"
+      }
+    },
+    "service-climatisation-residentielle": {
+      "file": "service-climatisation-residentielle.webp",
+      "minWidth": 1200,
+      "ratio": "4:3",
+      "position": "50% 40%",
+      "prompt": "Elegant modern living room with a discreet, slim white wall-mounted air conditioner neatly integrated high on a light wall above a low wooden console, no visible pipes, comfortable neutral sofa, natural materials, large window with soft daylight and sheer curtains, calm and refined residential atmosphere, interior design magazine quality. 4:3 landscape composition, no people.",
+      "alt": {
+        "fr": "Salon moderne équipé d’un climatiseur mural discret (image d’illustration)",
+        "ar": "صالون عصري مجهز بمكيف جداري أنيق (صورة توضيحية)",
+        "en": "Modern living room with a discreet wall-mounted air conditioner (illustrative image)"
+      }
+    },
+    "service-climatisation-commerciale": {
+      "file": "service-climatisation-commerciale.webp",
+      "minWidth": 1200,
+      "ratio": "4:3",
+      "position": "50% 45%",
+      "prompt": "Modern open-plan office or upscale hotel lounge with a white suspended ceiling fitted with several evenly spaced four-way ceiling cassette air conditioners of a VRF system, clean linear lighting, glass partitions, contemporary furniture, bright natural daylight, empty of people, premium commercial interior photograph. 4:3 landscape composition.",
+      "alt": {
+        "fr": "Bureaux modernes équipés de cassettes de climatisation au plafond (image d’illustration)",
+        "ar": "مكاتب حديثة مجهزة بمكيفات كاسيت في السقف (صورة توضيحية)",
+        "en": "Modern offices fitted with ceiling cassette air conditioners (illustrative image)"
+      }
+    },
+    "service-ventilation": {
+      "file": "service-ventilation.webp",
+      "minWidth": 1200,
+      "ratio": "4:3",
+      "position": "50% 50%",
+      "prompt": "Clean professional ventilation installation in a commercial building technical space: large galvanized steel rectangular and circular air ducts neatly suspended from the ceiling with threaded rods, an air handling unit with heat recovery, flexible connections, dampers, insulated sections, bright even lighting, orderly and technically accurate, no people. 4:3 landscape composition.",
+      "alt": {
+        "fr": "Réseau de gaines de ventilation et centrale de traitement d’air (image d’illustration)",
+        "ar": "شبكة قنوات تهوية ووحدة معالجة الهواء (صورة توضيحية)",
+        "en": "Ventilation ductwork and air handling unit (illustrative image)"
+      }
+    }
+  }
+}
