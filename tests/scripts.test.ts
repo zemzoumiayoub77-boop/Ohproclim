@@ -14,6 +14,7 @@ const READY = {
   preview_urls: false,
   routes: [{ pattern: 'www.ohproclim.com', custom_domain: true }],
   d1_databases: [{ binding: 'DB', database_id: '3f2b6c1e-8a4d-4f0b-9c7e-1d2a3b4c5d6e' }],
+  ai: { binding: 'AI' },
   vars: {
     PUBLIC_SITE_URL: 'https://www.ohproclim.com',
     MEDIA_BASE_URL: 'https://media.ohproclim.com',

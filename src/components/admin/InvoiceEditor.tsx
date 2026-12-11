@@ -5,7 +5,7 @@
  * The number is given by the server when the invoice is first saved.
  */
 import { useMemo, useRef, useState } from 'react';
-import { Plus, Printer, Save, Trash2 } from 'lucide-react';
+import { Plus, Printer, Save, Sparkles, Trash2 } from 'lucide-react';
 import {
   centimesToInput,
   computeTotals,
@@ -23,6 +23,8 @@ import {
   type InvoiceStatus,
 } from '@/lib/invoices/invoice';
 import type { Invoice } from '@/lib/server/invoices';
+import type { AiInvoiceDraft } from '@/lib/ai/assistant';
+import { AI_DRAFT_NOTE, aiError, askAi } from './AiTools';
 import { api, ApiError } from './api';
 import { btn, ConfirmDialog, Notice, type NoticeState } from './ui';
 
@@ -124,6 +126,39 @@ export default function InvoiceEditor(props: { invoice: Invoice | null; draft: I
     setDirty(true);
     requestAnimationFrame(() => document.getElementById(`line-${l.key}-description`)?.focus());
   };
+
+  // AI assistant: a sentence → client fields (only the empty ones) + lines.
+  const [aiText, setAiText] = useState('');
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiMsg, setAiMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  async function fillWithAi() {
+    setAiBusy(true);
+    setAiMsg(null);
+    try {
+      const { draft } = await askAi<{ draft: AiInvoiceDraft }>({ task: 'invoice', text: aiText });
+      setV((x) => ({
+        ...x,
+        clientName: x.clientName.trim() ? x.clientName : draft.clientName,
+        clientPhone: x.clientPhone.trim() ? x.clientPhone : draft.clientPhone,
+        clientAddress: x.clientAddress.trim() ? x.clientAddress : draft.clientAddress,
+        subject: x.subject.trim() ? x.subject : draft.subject,
+      }));
+      const added = draft.lines.map((l) => ({ ...l, key: nextKey.current++ }));
+      // The empty starting lines are replaced; lines already typed are kept.
+      setLines((ls) => [...ls.filter((l) => l.description.trim() || l.unitPrice.trim()), ...added]);
+      setErrors({});
+      setDirty(true);
+      const noPrice = draft.lines.filter((l) => !l.unitPrice).length;
+      setAiMsg({
+        ok: true,
+        text: `${draft.lines.length} ligne(s) ajoutée(s). ${noPrice ? `${noPrice} ligne(s) sans prix : complétez-les. ` : ''}${AI_DRAFT_NOTE}`,
+      });
+    } catch (e) {
+      setAiMsg({ ok: false, text: aiError(e) });
+    } finally {
+      setAiBusy(false);
+    }
+  }
 
   // Live totals (lines that are not complete yet count as 0).
   const parsed = useMemo(
@@ -247,6 +282,37 @@ export default function InvoiceEditor(props: { invoice: Invoice | null; draft: I
           void save();
         }}
       >
+        <section className="rounded-3xl bg-violet-50/60 p-5 ring-1 ring-violet-200 sm:p-6" aria-labelledby="inv-ai" data-ai-invoice>
+          <h2 id="inv-ai" className="flex items-center gap-2 text-lg font-bold">
+            <Sparkles className="size-5 text-violet-700" aria-hidden="true" />
+            Assistant IA (facultatif)
+          </h2>
+          <label htmlFor="inv-ai-text" className="mt-2 block text-sm text-mist-700">
+            Décrivez la facture en quelques mots (français, darija ou arabe) : l’assistant remplit le client et les lignes. Les prix non écrits restent vides.
+          </label>
+          <textarea
+            id="inv-ai-text"
+            className={`${input} min-h-24 resize-y`}
+            rows={3}
+            maxLength={2000}
+            dir="auto"
+            value={aiText}
+            onChange={(e) => setAiText(e.target.value)}
+            placeholder="Ex. : Karim Alaoui, Tanger, 2 climatiseurs 12000 BTU à 4500 DH, pose 1200 DH"
+          />
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <button type="button" onClick={() => void fillWithAi()} disabled={aiBusy || !aiText.trim()} className={`${btn.base} ${btn.secondary}`}>
+              <Sparkles className="size-4" aria-hidden="true" />
+              {aiBusy ? 'Préparation…' : 'Préparer la facture'}
+            </button>
+          </div>
+          {aiMsg && (
+            <p role={aiMsg.ok ? 'status' : 'alert'} className={`mt-3 text-sm font-medium ${aiMsg.ok ? 'text-violet-900' : 'text-red-700'}`}>
+              {aiMsg.text}
+            </p>
+          )}
+        </section>
+
         <section className="rounded-3xl bg-white p-5 shadow-card ring-1 ring-mist-200/80 sm:p-6" aria-labelledby="inv-client">
           <h2 id="inv-client" className="text-lg font-bold">
             Client et facture

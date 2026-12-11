@@ -7,7 +7,7 @@ import { ArrowDown, ArrowUp, CircleQuestionMark, Eye, EyeOff, Pencil, Plus, Tras
 import type { AdminFaq } from '@/lib/server/admin-content';
 import { FAQ_LIMITS as L, type FaqInput } from '@/lib/admin/content-input';
 import { api, ApiError } from './api';
-import { emptyTri, errorLangs, LangTabs, TriField, type Lang } from './LangFields';
+import { emptyTri, errorLangs, LangTabs, TriField, triTranslate, type Lang } from './LangFields';
 import { btn, ConfirmDialog, Notice, type NoticeState } from './ui';
 
 const FIELDS = ['question', 'answer'] as const;
@@ -49,7 +49,7 @@ function FaqForm(props: { faq: AdminFaq | null; onSaved: (f: AdminFaq) => void; 
           {error}
         </p>
       )}
-      <LangTabs lang={lang} onChange={setLang} errors={errorLangs(errors, [...FIELDS])} missing={missing}>
+      <LangTabs lang={lang} onChange={setLang} errors={errorLangs(errors, [...FIELDS])} missing={missing} translate={triTranslate(v, FIELDS, setV)}>
         <TriField lang={lang} label="Question" value={v.question[lang]} frValue={v.question.fr} onChange={(x) => set('question', x)} max={L.question} required error={errors[`question.${lang}`]} />
         <TriField lang={lang} label="Réponse" value={v.answer[lang]} frValue={v.answer.fr} onChange={(x) => set('answer', x)} max={L.answer} rows={5} required error={errors[`answer.${lang}`]} hint="Les retours à la ligne sont conservés." />
       </LangTabs>

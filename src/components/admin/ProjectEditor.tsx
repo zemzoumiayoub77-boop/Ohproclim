@@ -8,6 +8,7 @@ import { ArrowDown, ArrowLeft, ArrowUp, Camera, ExternalLink, Eye, EyeOff, Loade
 import { LIMITS, MIN_YEAR, parseProjectInput, UPLOAD, type FieldErrors, type ProjectInput } from '@/lib/admin/project-input';
 import type { AdminImage, AdminProject, ServiceOption } from '@/lib/server/admin-projects';
 import { adminMediaUrl, cardKey } from '@/lib/media';
+import { AiImprove, AiTranslate } from './AiTools';
 import { api, ApiError, uploadForm } from './api';
 import { processImage, checkPickedFile } from '@/lib/client/image-process';
 import { btn, ConfirmDialog, monthName, Notice, StatusBadge, type NoticeState } from './ui';
@@ -351,11 +352,30 @@ export default function ProjectEditor({ project: initial, services, created = fa
                       {l.label}
                       {l.required ? ' · obligatoire' : ''}
                     </p>
+                    {l.lang !== 'fr' && (
+                      <AiTranslate
+                        lang={l.lang}
+                        fr={{ title: form.titleFr, summary: form.summaryFr, city: form.city }}
+                        current={{ title: form[t], summary: form[s], city: l.lang === 'ar' ? form.cityAr : form.cityEn }}
+                        apply={(out) =>
+                          setForm((f) => {
+                            const c = l.lang === 'ar' ? 'cityAr' : 'cityEn';
+                            return {
+                              ...f,
+                              ...(out['title'] && !f[t].trim() ? { [t]: out['title'] } : {}),
+                              ...(out['summary'] && !f[s].trim() ? { [s]: out['summary'] } : {}),
+                              ...(out['city'] && !f[c].trim() ? { [c]: out['city'] } : {}),
+                            };
+                          })
+                        }
+                      />
+                    )}
                     <Field id={t} label={`Titre (${l.label.split(' ')[0]})`} error={errors[t]} count={[form[t].length, LIMITS.title]}>
                       <input {...a11y(t)} className={inputCls} value={form[t]} onChange={set(t)} lang={l.lang} dir={l.dir} maxLength={LIMITS.title + 20} required={l.required} autoComplete="off" />
                     </Field>
                     <Field id={s} label={`Description courte (${l.label.split(' ')[0]})`} error={errors[s]} count={[form[s].length, LIMITS.summary]}>
                       <textarea {...a11y(s)} className={`${inputCls} min-h-28 resize-y`} value={form[s]} onChange={set(s)} lang={l.lang} dir={l.dir} rows={4} />
+                      {l.lang === 'fr' && <AiImprove value={form.summaryFr} onChange={(x) => setForm((f) => ({ ...f, summaryFr: x }))} />}
                     </Field>
                   </fieldset>
                 );

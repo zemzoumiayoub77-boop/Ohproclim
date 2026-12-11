@@ -47,6 +47,11 @@
   // Cloudflare R2.
   //  - MEDIA:   public bucket for website images (served at media.ohproclim.com)
   //  - PRIVATE: private bucket for quote-request attachments (never public)
+  // Workers AI (admin assistant: invoice from a sentence, translations, text
+  // clean-up). Free daily allocation only: the app stops itself well below it
+  // (src/lib/server/ai.ts, AI_DAILY_LIMIT) and never needs the paid plan.
+  "ai": { "binding": "AI" },
+
   "r2_buckets": [
     { "binding": "MEDIA", "bucket_name": "ohproclim-media" },
     { "binding": "PRIVATE", "bucket_name": "ohproclim-private" }
@@ -67,6 +72,8 @@
     // Turnstile site key (public). Default = Cloudflare's official
     // "always passes" TEST key until Phase 14; now the real key (widget
     // "ohproclim forms": www + v2.ohproclim.com). Local tests stub Turnstile.
-    "TURNSTILE_SITE_KEY": "0x4AAAAAAGe5mqp09R0zDGtG"
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGe5mqp09R0zDGtG",
+    // Model of the admin assistant (Workers AI catalogue; no paid-only model).
+    "AI_MODEL": "@cf/google/gemma-4-26b-a4b-it"
   }
 }

@@ -5,11 +5,13 @@ interface __BaseEnv_Env {
 	MEDIA: R2Bucket;
 	PRIVATE: R2Bucket;
 	DB: D1Database;
+	AI: Ai;
 	PUBLIC_SITE_URL: "https://www.ohproclim.com";
 	ACCESS_TEAM_DOMAIN: "";
 	ACCESS_AUD: "";
 	ADMIN_EMAIL: "";
 	TURNSTILE_SITE_KEY: "1x00000000000000000000AA";
+	AI_MODEL: "@cf/google/gemma-4-26b-a4b-it";
 	TURNSTILE_SECRET_KEY: string;
 	IP_HASH_SALT: string;
 	MEDIA_BASE_URL: string;
@@ -23,7 +25,7 @@ type StringifyValues<EnvType extends Record<string, unknown>> = {
 	[Binding in keyof EnvType]: EnvType[Binding] extends string ? EnvType[Binding] : string;
 };
 declare namespace NodeJS {
-	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "PUBLIC_SITE_URL" | "ACCESS_TEAM_DOMAIN" | "ACCESS_AUD" | "ADMIN_EMAIL" | "TURNSTILE_SITE_KEY" | "TURNSTILE_SECRET_KEY" | "IP_HASH_SALT" | "MEDIA_BASE_URL" | "DEV_ADMIN_EMAIL">> {}
+	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "PUBLIC_SITE_URL" | "ACCESS_TEAM_DOMAIN" | "ACCESS_AUD" | "ADMIN_EMAIL" | "TURNSTILE_SITE_KEY" | "AI_MODEL" | "TURNSTILE_SECRET_KEY" | "IP_HASH_SALT" | "MEDIA_BASE_URL" | "DEV_ADMIN_EMAIL">> {}
 }
 declare module "*.txt" {
 	const value: string;

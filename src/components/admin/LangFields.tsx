@@ -3,7 +3,8 @@
  * French is required; Arabic and English are optional (the site shows the
  * French text until they are filled). Arabic fields are right-to-left.
  */
-import { useId, type ReactNode } from 'react';
+import { useId, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { AiImprove, AiTranslate } from './AiTools';
 
 export type Lang = 'fr' | 'ar' | 'en';
 export type Tri = Record<Lang, string>;
@@ -20,6 +21,8 @@ export function LangTabs(props: {
   errors: Lang[];
   /** Languages not translated yet ("à traduire"). */
   missing: Lang[];
+  /** AI translation of the empty Arabic / English fields from French. */
+  translate?: { fr: Record<string, string>; current: (l: 'ar' | 'en') => Record<string, string>; apply: (l: 'ar' | 'en', fields: Record<string, string>) => void };
   children: ReactNode;
 }) {
   const id = useId();
@@ -50,6 +53,15 @@ export function LangTabs(props: {
         ))}
       </div>
       <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${props.lang}`} className="pt-5">
+        {props.translate && props.lang !== 'fr' && (
+          <AiTranslate
+            key={props.lang}
+            lang={props.lang}
+            fr={props.translate.fr}
+            current={props.translate.current(props.lang)}
+            apply={(f) => props.translate?.apply(props.lang as 'ar' | 'en', f)}
+          />
+        )}
         {props.children}
       </div>
     </div>
@@ -99,6 +111,8 @@ export function TriField(props: {
       ) : (
         <input {...common} onChange={(e) => props.onChange(e.target.value)} />
       )}
+      {/* Long French texts: the AI can rewrite them cleanly (with an undo). */}
+      {lang === 'fr' && props.rows ? <AiImprove value={props.value} onChange={props.onChange} /> : null}
       <p id={`${id}-hint`} className="mt-1 text-xs text-mist-500">
         {props.hint}
         {lang !== 'fr' && !props.value && ' Vide : le texte français est affiché.'}
@@ -118,3 +132,17 @@ export function errorLangs(errors: Record<string, string>, fields: string[]): La
 }
 
 export const emptyTri = (): Tri => ({ fr: '', ar: '', en: '' });
+
+/** `translate` prop of LangTabs for a form made of Tri fields. */
+export function triTranslate<K extends string, T extends Record<K, Tri>>(v: T, fields: readonly K[], setV: Dispatch<SetStateAction<T>>) {
+  return {
+    fr: Object.fromEntries(fields.map((f) => [f, v[f].fr])),
+    current: (l: 'ar' | 'en') => Object.fromEntries(fields.map((f) => [f, v[f][l]])),
+    apply: (l: 'ar' | 'en', out: Record<string, string>) =>
+      setV((x) => {
+        const next = { ...x };
+        for (const f of fields) if (out[f] && !x[f][l].trim()) next[f] = { ...x[f], [l]: out[f] } as T[K];
+        return next;
+      }),
+  };
+}

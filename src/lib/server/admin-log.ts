@@ -36,6 +36,7 @@ const RULES: [method: string, pattern: RegExp, label: string][] = [
   ['PUT', /^\/api\/admin\/invoices\/\d+$/, 'Facture modifiée'],
   ['PATCH', /^\/api\/admin\/invoices\/\d+$/, 'Facture marquée payée, à payer ou annulée'],
   ['DELETE', /^\/api\/admin\/invoices\/\d+$/, 'Facture supprimée'],
+  ['POST', /^\/api\/admin\/ai$/, 'Assistant IA utilisé (brouillon, rien enregistré)'],
   ['POST', /^\/api\/admin\/storage\/repair$/, 'Stockage des photos vérifié et réparé'],
   ['POST', /^\/api\/admin\/backups\/download$/, 'Sauvegarde téléchargée'],
   ['POST', /^\/api\/admin\/push\/devices$/, 'Notifications activées sur un appareil'],
