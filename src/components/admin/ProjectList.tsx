@@ -84,7 +84,7 @@ export default function ProjectList({ initial, initialNotice = null }: Props) {
           <p className="mt-1 text-sm text-mist-600">Un titre, une ville et quelques photos suffisent.</p>
         </div>
       ) : (
-        <ul className="mt-6 grid gap-4">
+        <ul className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-4">
           {projects.map((p) => (
             <li key={p.id} className="flex flex-col gap-4 rounded-3xl bg-white p-4 shadow-card ring-1 ring-mist-200/80 sm:flex-row sm:items-center sm:p-5">
               <a href={`/admin/projects/${p.id}`} className="block shrink-0" tabIndex={-1} aria-hidden="true">

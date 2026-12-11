@@ -181,7 +181,7 @@ export default function ServicesAdmin({ initial }: { initial: AdminService[] }) 
         <Notice notice={notice} onClose={() => setNotice(null)} />
       </div>
 
-      <ol className="mt-6 grid gap-3">
+      <ol className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-3">
         {services.map((s, i) => {
           const Icon = iconOf(s.icon);
           const busy = busyId === s.id;

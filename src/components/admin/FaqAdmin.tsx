@@ -129,7 +129,7 @@ export default function FaqAdmin({ initial }: { initial: AdminFaq[] }) {
         </div>
       )}
 
-      <ol className="mt-6 grid gap-3">
+      <ol className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-3">
         {faqs.map((f, i) => {
           const busy = busyId === f.id;
           const editing = editingId === f.id;

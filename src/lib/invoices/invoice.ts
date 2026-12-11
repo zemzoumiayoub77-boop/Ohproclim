@@ -6,6 +6,8 @@
  * Amounts are integers in centimes of dirham, so no rounding drifts.
  * Each line belongs to one of two parts: supplies/equipment ("fournitures")
  * or labour ("main_oeuvre"). Each part has its own subtotal on the invoice.
+ * Labour lines carry only a description and an amount (stored as quantity 1,
+ * no unit); supplies have quantity × unit price.
  */
 import { cleanLine, cleanText } from '@/lib/admin/project-input';
 
@@ -145,14 +147,16 @@ export function parseInvoiceInput(raw: unknown): InvoiceParse {
   rawLines.slice(0, L.lines).forEach((x, i) => {
     const o = x && typeof x === 'object' ? (x as Record<string, unknown>) : {};
     const description = cleanText(o['description']);
-    const unit = cleanLine(o['unit']);
-    const qtyRaw = o['quantity'];
+    const part = INVOICE_PARTS.includes(o['part'] as InvoicePart) ? (o['part'] as InvoicePart) : null;
+    // Labour (main-d'œuvre) has no quantity nor unit: one amount per line.
+    const labour = part === 'main_oeuvre';
+    const unit = labour ? '' : cleanLine(o['unit']);
+    const qtyRaw = labour ? 1 : o['quantity'];
     const priceRaw = o['unitPrice'];
     // A line without description nor price is ignored (the form starts with
     // one blank line per part, quantity 1).
     const blankPrice = priceRaw === '' || priceRaw === undefined || priceRaw === null;
     if (!description && blankPrice) return;
-    const part = INVOICE_PARTS.includes(o['part'] as InvoicePart) ? (o['part'] as InvoicePart) : null;
     const quantity = parseDecimal(qtyRaw, 3);
     // Prices are typed in dirhams ("1500,50"), stored in centimes.
     const unitPrice = toCentimes(priceRaw);
@@ -162,7 +166,7 @@ export function parseInvoiceInput(raw: unknown): InvoiceParse {
     else if (description.length > L.description) errors[`${k}.description`] = `${L.description} caractères maximum.`;
     if (unit.length > L.unit) errors[`${k}.unit`] = `${L.unit} caractères maximum.`;
     if (quantity === null || quantity <= 0 || quantity > L.quantityMax) errors[`${k}.quantity`] = 'Quantité non valide.';
-    if (unitPrice === null || unitPrice > L.unitPriceMax) errors[`${k}.unitPrice`] = 'Prix non valide.';
+    if (unitPrice === null || unitPrice > L.unitPriceMax) errors[`${k}.unitPrice`] = labour ? 'Montant non valide.' : 'Prix non valide.';
     if (part && description && quantity !== null && unitPrice !== null) lines.push({ part, description, quantity, unit, unitPrice });
   });
   if (!rawLines.length || (!lines.length && !Object.keys(errors).some((e) => e.startsWith('lines.')))) errors['lines'] = 'Ajoutez au moins une ligne.';

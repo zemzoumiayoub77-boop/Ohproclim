@@ -104,7 +104,7 @@ export default function ReviewsAdmin({ initial }: { initial: AdminReview[] }) {
           <p className="mt-4 font-semibold">{filter === 'hidden' ? 'Aucun avis masqué.' : 'Aucun avis pour le moment.'}</p>
         </div>
       ) : (
-        <ul className="mt-6 grid gap-4">
+        <ul className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-4">
           {shown.map((r) => (
             <li key={r.id} id={`avis-${r.id}`} className={`scroll-mt-32 rounded-3xl bg-white p-5 shadow-card ring-1 outline-none transition-shadow data-[highlight=true]:ring-2 data-[highlight=true]:ring-brand-500 sm:p-6 ${r.status === 'hidden' ? 'ring-amber-200' : 'ring-mist-200/80'}`}>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

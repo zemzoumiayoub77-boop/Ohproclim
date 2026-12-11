@@ -230,7 +230,7 @@ export default function QuotesAdmin({ initial }: { initial: AdminQuote[] }) {
           <p className="mt-4 font-semibold">{filter === 'all' ? 'Aucune demande de devis pour le moment.' : 'Aucune demande dans cette catégorie.'}</p>
         </div>
       ) : (
-        <ul className="mt-6 grid gap-4">
+        <ul className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-4">
           {shown.map((q) => (
             <QuoteCard
               key={q.id}

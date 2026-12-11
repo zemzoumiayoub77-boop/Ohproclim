@@ -51,8 +51,12 @@ export interface InvoiceDraft {
 
 // Line keys (also used in the field ids) are numbered from 0 in each editor, so
 // the page rendered on the server and the one in the browser use the same ids.
-const blank = (key: number, part: InvoicePart): LineForm => ({ key, part, description: '', quantity: '1', unit: part === 'main_oeuvre' ? 'jour' : 'u', unitPrice: '' });
-const toForm = (l: InvoiceLine, key: number): LineForm => ({ key, part: l.part, description: l.description, quantity: String(l.quantity).replace('.', ','), unit: l.unit, unitPrice: centimesToInput(l.unitPrice) });
+const blank = (key: number, part: InvoicePart): LineForm => ({ key, part, description: '', quantity: '1', unit: part === 'main_oeuvre' ? '' : 'u', unitPrice: '' });
+// Labour lines have no quantity: an older line (e.g. 1,5 jour × 800) becomes its amount (1 200).
+const toForm = (l: InvoiceLine, key: number): LineForm =>
+  l.part === 'main_oeuvre'
+    ? { key, part: l.part, description: l.description, quantity: '1', unit: '', unitPrice: centimesToInput(lineTotal(l)) }
+    : { key, part: l.part, description: l.description, quantity: String(l.quantity).replace('.', ','), unit: l.unit, unitPrice: centimesToInput(l.unitPrice) };
 
 const input = 'mt-1.5 block w-full rounded-xl border-0 bg-white px-3 py-2.5 text-[0.9375rem] ring-1 ring-mist-300 focus:ring-2 focus:ring-brand-600 focus:outline-none aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-red-600';
 
@@ -285,22 +289,26 @@ export default function InvoiceEditor(props: { invoice: Invoice | null; draft: I
                 </p>
               </div>
               {partLines.length === 0 && <p className="mt-3 text-sm text-mist-500">Aucune ligne.</p>}
-              <ul className="mt-3 grid gap-3">
+              <ul className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3">
                 {partLines.map((l, i) => (
-                  <li key={l.key} className="grid gap-3 rounded-2xl bg-mist-50 p-3 ring-1 ring-mist-200 sm:grid-cols-[minmax(0,1fr)_6rem_5.5rem_8.5rem_auto] sm:items-start">
-                    <Field id={`line-${l.key}-description`} label={`Désignation ${i + 1}`} error={lineError(l.key, 'description')}>
+                  <li key={l.key} className={`grid grid-cols-2 gap-3 rounded-2xl bg-mist-50 p-3 ring-1 ring-mist-200 sm:items-start ${part === 'main_oeuvre' ? 'sm:grid-cols-[minmax(0,1fr)_11rem_auto]' : 'sm:grid-cols-[minmax(0,1fr)_6rem_5.5rem_8.5rem_auto]'}`}>
+                    <Field id={`line-${l.key}-description`} label={`Désignation ${i + 1}`} error={lineError(l.key, 'description')} className="col-span-2 sm:col-span-1">
                       {(a) => <textarea {...a} rows={1} className={`${input} resize-y`} value={l.description} maxLength={L.description} onChange={(e) => setLine(l.key, { description: e.target.value })} dir="auto" placeholder={part === 'main_oeuvre' ? 'Ex. : Pose et mise en service' : 'Ex. : Climatiseur split 12 000 BTU'} />}
                     </Field>
-                    <Field id={`line-${l.key}-quantity`} label="Quantité" error={lineError(l.key, 'quantity')}>
-                      {(a) => <input {...a} className={`${input} text-end tabular-nums`} value={l.quantity} onChange={(e) => setLine(l.key, { quantity: e.target.value })} inputMode="decimal" dir="ltr" />}
-                    </Field>
-                    <Field id={`line-${l.key}-unit`} label="Unité" error={lineError(l.key, 'unit')}>
-                      {(a) => <input {...a} className={input} value={l.unit} maxLength={L.unit} onChange={(e) => setLine(l.key, { unit: e.target.value })} list="inv-units" />}
-                    </Field>
-                    <Field id={`line-${l.key}-price`} label="Prix unitaire HT (DH)" error={lineError(l.key, 'unitPrice')}>
+                    {part === 'fournitures' && (
+                      <>
+                        <Field id={`line-${l.key}-quantity`} label="Quantité" error={lineError(l.key, 'quantity')}>
+                          {(a) => <input {...a} className={`${input} text-end tabular-nums`} value={l.quantity} onChange={(e) => setLine(l.key, { quantity: e.target.value })} inputMode="decimal" dir="ltr" />}
+                        </Field>
+                        <Field id={`line-${l.key}-unit`} label="Unité" error={lineError(l.key, 'unit')}>
+                          {(a) => <input {...a} className={input} value={l.unit} maxLength={L.unit} onChange={(e) => setLine(l.key, { unit: e.target.value })} list="inv-units" />}
+                        </Field>
+                      </>
+                    )}
+                    <Field id={`line-${l.key}-price`} label={part === 'main_oeuvre' ? 'Montant HT (DH)' : 'Prix unitaire HT (DH)'} error={lineError(l.key, 'unitPrice')} className="col-span-2 sm:col-span-1">
                       {(a) => <input {...a} className={`${input} text-end tabular-nums`} value={l.unitPrice} onChange={(e) => setLine(l.key, { unitPrice: e.target.value })} inputMode="decimal" dir="ltr" placeholder="0,00" />}
                     </Field>
-                    <div className="flex items-end justify-between gap-3 sm:block sm:pt-7 sm:text-end">
+                    <div className="col-span-2 flex items-end justify-between gap-3 sm:col-span-1 sm:block sm:pt-7 sm:text-end">
                       <p className="text-sm font-semibold tabular-nums" aria-label={`Montant ligne ${i + 1}`}>
                         {formatMad(lineTotal({ quantity: l.q, unitPrice: l.p }))}
                       </p>

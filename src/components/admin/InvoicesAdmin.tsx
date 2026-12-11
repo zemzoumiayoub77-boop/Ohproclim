@@ -138,7 +138,7 @@ export default function InvoicesAdmin({ invoices, settings, deleted }: { invoice
             </label>
             <input id="inv-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher (numéro, client, objet)…" className={input} />
           </div>
-          <ul className="mt-4 grid gap-3">
+          <ul className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3">
             {list.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl bg-white p-4 shadow-card ring-1 ring-mist-200/80 sm:p-5">
                 <div className="min-w-0 flex-1">

@@ -42,7 +42,7 @@ const form = (over: Record<string, unknown> = {}) => ({
   lines: [
     { part: 'fournitures', description: 'Climatiseur split 12 000 BTU', quantity: '2', unit: 'u', unitPrice: '4 500,00' },
     { part: 'fournitures', description: 'Tube cuivre isolé', quantity: '7,5', unit: 'm', unitPrice: '85.5' },
-    { part: 'main_oeuvre', description: 'Pose et mise en service', quantity: '1,5', unit: 'jour', unitPrice: '800' },
+    { part: 'main_oeuvre', description: 'Pose et mise en service', quantity: '1,5', unit: 'jour', unitPrice: '1 200' },
     { part: 'main_oeuvre', description: '', quantity: '1', unit: 'jour', unitPrice: '' },
   ],
   ...over,
@@ -62,7 +62,8 @@ describe('invoice input', () => {
     expect(v.lines).toHaveLength(3); // the blank labour line is ignored
     expect(v.lines[0]).toEqual({ part: 'fournitures', description: 'Climatiseur split 12 000 BTU', quantity: 2, unit: 'u', unitPrice: 450000 });
     expect(v.lines[1]!.unitPrice).toBe(8550);
-    expect(v.lines[2]).toMatchObject({ part: 'main_oeuvre', quantity: 1.5, unitPrice: 80000 });
+    // Labour: amount only, any quantity or unit sent is ignored.
+    expect(v.lines[2]).toEqual({ part: 'main_oeuvre', description: 'Pose et mise en service', quantity: 1, unit: '', unitPrice: 120000 });
   });
 
   it('reports each wrong field', () => {
