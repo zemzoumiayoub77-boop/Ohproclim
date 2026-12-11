@@ -5,7 +5,7 @@
  * The number is given by the server when the invoice is first saved.
  */
 import { useMemo, useRef, useState } from 'react';
-import { Plus, Printer, Save, Sparkles, Trash2 } from 'lucide-react';
+import { Plus, Printer, Save, Trash2 } from 'lucide-react';
 import {
   centimesToInput,
   computeTotals,
@@ -18,13 +18,12 @@ import {
   parseDecimal,
   STATUS_LABEL,
   toCentimes,
+  type CatalogueItem,
   type InvoiceLine,
   type InvoicePart,
   type InvoiceStatus,
 } from '@/lib/invoices/invoice';
 import type { Invoice } from '@/lib/server/invoices';
-import type { AiInvoiceDraft } from '@/lib/ai/assistant';
-import { AI_DRAFT_NOTE, aiError, askAi } from './AiTools';
 import { api, ApiError } from './api';
 import { btn, ConfirmDialog, Notice, type NoticeState } from './ui';
 
@@ -35,6 +34,15 @@ interface LineForm {
   quantity: string;
   unit: string;
   unitPrice: string;
+}
+/** A client card (admin › Clients), to fill the client fields. */
+export interface SavedClient {
+  id: number;
+  name: string;
+  phone: string;
+  address: string;
+  email: string;
+  ice: string;
 }
 export interface InvoiceDraft {
   issueDate: string;
@@ -80,8 +88,9 @@ function Field(props: { id: string; label: string; error?: string | undefined; h
   );
 }
 
-export default function InvoiceEditor(props: { invoice: Invoice | null; draft: InvoiceDraft; created?: boolean; canDelete?: boolean }) {
+export default function InvoiceEditor(props: { invoice: Invoice | null; draft: InvoiceDraft; catalogue?: CatalogueItem[]; clients?: SavedClient[]; created?: boolean; canDelete?: boolean }) {
   const inv = props.invoice;
+  const catalogue = props.catalogue ?? [];
   const d = props.draft;
   const [v, setV] = useState({
     issueDate: d.issueDate,
@@ -126,39 +135,6 @@ export default function InvoiceEditor(props: { invoice: Invoice | null; draft: I
     setDirty(true);
     requestAnimationFrame(() => document.getElementById(`line-${l.key}-description`)?.focus());
   };
-
-  // AI assistant: a sentence → client fields (only the empty ones) + lines.
-  const [aiText, setAiText] = useState('');
-  const [aiBusy, setAiBusy] = useState(false);
-  const [aiMsg, setAiMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  async function fillWithAi() {
-    setAiBusy(true);
-    setAiMsg(null);
-    try {
-      const { draft } = await askAi<{ draft: AiInvoiceDraft }>({ task: 'invoice', text: aiText });
-      setV((x) => ({
-        ...x,
-        clientName: x.clientName.trim() ? x.clientName : draft.clientName,
-        clientPhone: x.clientPhone.trim() ? x.clientPhone : draft.clientPhone,
-        clientAddress: x.clientAddress.trim() ? x.clientAddress : draft.clientAddress,
-        subject: x.subject.trim() ? x.subject : draft.subject,
-      }));
-      const added = draft.lines.map((l) => ({ ...l, key: nextKey.current++ }));
-      // The empty starting lines are replaced; lines already typed are kept.
-      setLines((ls) => [...ls.filter((l) => l.description.trim() || l.unitPrice.trim()), ...added]);
-      setErrors({});
-      setDirty(true);
-      const noPrice = draft.lines.filter((l) => !l.unitPrice).length;
-      setAiMsg({
-        ok: true,
-        text: `${draft.lines.length} ligne(s) ajoutée(s). ${noPrice ? `${noPrice} ligne(s) sans prix : complétez-les. ` : ''}${AI_DRAFT_NOTE}`,
-      });
-    } catch (e) {
-      setAiMsg({ ok: false, text: aiError(e) });
-    } finally {
-      setAiBusy(false);
-    }
-  }
 
   // Live totals (lines that are not complete yet count as 0).
   const parsed = useMemo(
@@ -282,41 +258,36 @@ export default function InvoiceEditor(props: { invoice: Invoice | null; draft: I
           void save();
         }}
       >
-        <section className="rounded-3xl bg-violet-50/60 p-5 ring-1 ring-violet-200 sm:p-6" aria-labelledby="inv-ai" data-ai-invoice>
-          <h2 id="inv-ai" className="flex items-center gap-2 text-lg font-bold">
-            <Sparkles className="size-5 text-violet-700" aria-hidden="true" />
-            Assistant IA (facultatif)
-          </h2>
-          <label htmlFor="inv-ai-text" className="mt-2 block text-sm text-mist-700">
-            Décrivez la facture en quelques mots (français, darija ou arabe) : l’assistant remplit le client et les lignes. Les prix non écrits restent vides.
-          </label>
-          <textarea
-            id="inv-ai-text"
-            className={`${input} min-h-24 resize-y`}
-            rows={3}
-            maxLength={2000}
-            dir="auto"
-            value={aiText}
-            onChange={(e) => setAiText(e.target.value)}
-            placeholder="Ex. : Karim Alaoui, Tanger, 2 climatiseurs 12000 BTU à 4500 DH, pose 1200 DH"
-          />
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <button type="button" onClick={() => void fillWithAi()} disabled={aiBusy || !aiText.trim()} className={`${btn.base} ${btn.secondary}`}>
-              <Sparkles className="size-4" aria-hidden="true" />
-              {aiBusy ? 'Préparation…' : 'Préparer la facture'}
-            </button>
-          </div>
-          {aiMsg && (
-            <p role={aiMsg.ok ? 'status' : 'alert'} className={`mt-3 text-sm font-medium ${aiMsg.ok ? 'text-violet-900' : 'text-red-700'}`}>
-              {aiMsg.text}
-            </p>
-          )}
-        </section>
-
         <section className="rounded-3xl bg-white p-5 shadow-card ring-1 ring-mist-200/80 sm:p-6" aria-labelledby="inv-client">
           <h2 id="inv-client" className="text-lg font-bold">
             Client et facture
           </h2>
+          {!inv && (props.clients?.length ?? 0) > 0 && (
+            <div className="mt-4">
+              <label htmlFor="inv-client-pick" className="text-sm font-semibold text-navy-900">
+                Client déjà enregistré
+              </label>
+              <select
+                id="inv-client-pick"
+                className={`${input} sm:max-w-md`}
+                value=""
+                onChange={(e) => {
+                  const c = props.clients?.find((x) => x.id === Number(e.target.value));
+                  if (!c) return;
+                  setV((x) => ({ ...x, clientName: c.name, clientPhone: c.phone, clientAddress: c.address, clientEmail: c.email, clientIce: c.ice }));
+                  setDirty(true);
+                }}
+              >
+                <option value="">Choisir un client…</option>
+                {props.clients?.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                    {c.phone ? ` · ${c.phone}` : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <Field id="inv-name" label="Nom du client *" error={errors['clientName']}>
               {(a) => <input {...a} className={input} value={v.clientName} maxLength={L.clientName} onChange={(e) => set('clientName', e.target.value)} dir="auto" autoComplete="off" />}
@@ -361,6 +332,27 @@ export default function InvoiceEditor(props: { invoice: Invoice | null; draft: I
                     <Field id={`line-${l.key}-description`} label={`Désignation ${i + 1}`} error={lineError(l.key, 'description')} className="col-span-2 sm:col-span-1">
                       {(a) => <textarea {...a} rows={1} className={`${input} resize-y`} value={l.description} maxLength={L.description} onChange={(e) => setLine(l.key, { description: e.target.value })} dir="auto" placeholder={part === 'main_oeuvre' ? 'Ex. : Pose et mise en service' : 'Ex. : Climatiseur split 12 000 BTU'} />}
                     </Field>
+                    {part === 'fournitures' && catalogue.length > 0 && (
+                      <div className="col-span-2 sm:order-last sm:col-span-5 sm:-mt-1">
+                        <select
+                          aria-label={`Choisir un article pour la ligne ${i + 1}`}
+                          className="block w-full rounded-xl border-0 bg-white py-2 ps-3 pe-8 text-sm text-mist-700 ring-1 ring-mist-300 focus:ring-2 focus:ring-brand-600 sm:max-w-md"
+                          value=""
+                          onChange={(e) => {
+                            const item = catalogue[Number(e.target.value)];
+                            if (item) setLine(l.key, { description: item.description, ...(item.unit ? { unit: item.unit } : {}) });
+                          }}
+                        >
+                          <option value="">Choisir un article dans la liste…</option>
+                          {catalogue.map((c, n) => (
+                            <option key={n} value={n}>
+                              {c.description}
+                              {c.unit ? ` (${c.unit})` : ''}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
                     {part === 'fournitures' && (
                       <>
                         <Field id={`line-${l.key}-quantity`} label="Quantité" error={lineError(l.key, 'quantity')}>

@@ -50,7 +50,6 @@ const SUITES = [
   { name: 'admin', run: ['node', 'e2e/admin.cjs'] },
   { name: 'invoices', run: ['node', 'e2e/invoices.cjs'] },
   { name: 'responsive', run: ['node', 'e2e/responsive.cjs'] },
-  { name: 'ai', run: ['node', 'e2e/ai.cjs'] },
   { name: 'push', run: ['node', 'e2e/push.cjs'] },
   { name: 'backup', run: ['node', 'e2e/backup.cjs'] },
   { name: 'security-open', run: ['node', 'scripts/security-smoke.mjs', 'open', OPEN] },
@@ -84,10 +83,6 @@ function testConfig(port, vars = {}) {
   const cfg = JSON.parse(readFileSync(built, 'utf8'));
   delete cfg.routes;
   delete cfg.route;
-  // Workers AI has no local version (wrangler would ask for a Cloudflare
-  // login): the tests use the fake answers of src/lib/server/ai.ts.
-  delete cfg.ai;
-  vars = { AI_FAKE: '1', ...vars };
   // Values that `--var KEY:VALUE` cannot carry (JSON with colons).
   cfg.vars = { ...(cfg.vars ?? {}), ...vars };
   const file = join(root, 'dist', 'server', `wrangler.e2e-${port}.json`);

@@ -6,7 +6,7 @@
  */
 import { useMemo, useState } from 'react';
 import { Plus, Printer, Receipt, Save } from 'lucide-react';
-import { formatInvoiceDate, formatMad, INVOICE_LIMITS, STATUS_LABEL, type InvoiceSettings, type InvoiceStatus } from '@/lib/invoices/invoice';
+import { catalogueToText, CATALOGUE_TEXT_MAX, formatInvoiceDate, formatMad, INVOICE_LIMITS, STATUS_LABEL, type InvoiceSettings, type InvoiceStatus } from '@/lib/invoices/invoice';
 import type { InvoiceSummary } from '@/lib/server/invoices';
 import { api, ApiError } from './api';
 import { btn, Notice, type NoticeState } from './ui';
@@ -19,7 +19,7 @@ const BADGE: Record<InvoiceStatus, string> = {
 const input = 'mt-1.5 block w-full rounded-xl border-0 bg-white px-3 py-2.5 text-[0.9375rem] ring-1 ring-mist-300 focus:ring-2 focus:ring-brand-600 focus:outline-none aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-red-600';
 
 function Settings({ initial }: { initial: InvoiceSettings }) {
-  const [v, setV] = useState({ defaultTva: String(initial.defaultTva).replace('.', ','), paymentTerms: initial.paymentTerms, footer: initial.footer });
+  const [v, setV] = useState({ defaultTva: String(initial.defaultTva).replace('.', ','), paymentTerms: initial.paymentTerms, footer: initial.footer, catalogue: catalogueToText(initial.catalogue) });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState<NoticeState | null>(null);
   const [busy, setBusy] = useState(false);
@@ -91,6 +91,25 @@ function Settings({ initial }: { initial: InvoiceSettings }) {
           <p className="mt-1 text-xs text-mist-500">Imprimé en bas de chaque facture (identifiants fiscaux, coordonnées bancaires…). Les retours à la ligne sont conservés.</p>
           {errors['footer'] && <p className="mt-1 text-sm font-medium text-red-700">{errors['footer']}</p>}
         </div>
+        <div className="sm:col-span-2">
+          <label htmlFor="set-catalogue" className="text-sm font-semibold">
+            Articles (fournitures)
+          </label>
+          <p id="set-catalogue-hint" className="mt-0.5 text-xs text-mist-500">
+            Proposés dans « Choisir un article » sur chaque facture. Un article par ligne ; l’unité après une barre « | » (ex. : <span dir="ltr">Cuivre 5/8 3/8 | m</span>). Pas de prix ici : le prix se tape sur la facture.
+          </p>
+          <textarea
+            id="set-catalogue"
+            rows={10}
+            className={`${input} resize-y font-mono text-sm`}
+            maxLength={CATALOGUE_TEXT_MAX}
+            value={v.catalogue}
+            aria-describedby="set-catalogue-hint"
+            aria-invalid={Boolean(errors['catalogue'])}
+            onChange={(e) => setV({ ...v, catalogue: e.target.value })}
+          />
+          {errors['catalogue'] && <p className="mt-1 text-sm font-medium text-red-700">{errors['catalogue']}</p>}
+        </div>
         <div>
           <button type="submit" className={`${btn.base} ${btn.primary}`} disabled={busy}>
             <Save className="size-4" aria-hidden="true" />
@@ -102,12 +121,13 @@ function Settings({ initial }: { initial: InvoiceSettings }) {
   );
 }
 
-export default function InvoicesAdmin({ invoices, settings, deleted }: { invoices: InvoiceSummary[]; settings: InvoiceSettings; deleted?: string | null }) {
+export default function InvoicesAdmin({ invoices, settings, deleted, client }: { invoices: InvoiceSummary[]; settings: InvoiceSettings; deleted?: string | null; client?: { id: number; name: string } | null }) {
   const [q, setQ] = useState('');
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
-    return s ? invoices.filter((i) => `${i.number} ${i.clientName} ${i.subject}`.toLowerCase().includes(s)) : invoices;
-  }, [q, invoices]);
+    const mine = client ? invoices.filter((i) => i.clientId === client.id) : invoices;
+    return s ? mine.filter((i) => `${i.number} ${i.clientName} ${i.subject}`.toLowerCase().includes(s)) : mine;
+  }, [q, invoices, client]);
   const unpaid = invoices.filter((i) => i.status === 'unpaid');
 
   return (
@@ -132,6 +152,16 @@ export default function InvoicesAdmin({ invoices, settings, deleted }: { invoice
 
       {invoices.length > 0 ? (
         <>
+          {client && (
+            <p className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-brand-50 px-4 py-3 text-sm ring-1 ring-brand-200">
+              <span>
+                Factures du client <strong dir="auto">{client.name}</strong> ({list.length})
+              </span>
+              <a href="/admin/invoices" className="font-semibold text-brand-700 hover:underline">
+                Voir toutes les factures
+              </a>
+            </p>
+          )}
           <div className="mt-6 max-w-sm">
             <label htmlFor="inv-search" className="sr-only">
               Rechercher une facture
@@ -140,22 +170,22 @@ export default function InvoicesAdmin({ invoices, settings, deleted }: { invoice
           </div>
           <ul className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3">
             {list.map((i) => (
-              <li key={i.id} className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl bg-white p-4 shadow-card ring-1 ring-mist-200/80 sm:p-5">
-                <div className="min-w-0 flex-1">
+              <li key={i.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-3 rounded-2xl bg-white p-4 shadow-card ring-1 ring-mist-200/80 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:p-5">
+                <div className="min-w-0">
                   <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <a href={`/admin/invoices/${i.id}`} className="font-bold text-navy-900 hover:text-brand-700 hover:underline">
+                    <a href={`/admin/invoices/${i.id}`} className="font-bold whitespace-nowrap text-navy-900 hover:text-brand-700 hover:underline">
                       {i.number}
                     </a>
-                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${BADGE[i.status]}`}>{STATUS_LABEL[i.status]}</span>
-                    <span className="text-sm text-mist-500">{formatInvoiceDate(i.issueDate)}</span>
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ring-1 ${BADGE[i.status]}`}>{STATUS_LABEL[i.status]}</span>
                   </p>
+                  <p className="mt-1 text-sm text-mist-500">{formatInvoiceDate(i.issueDate)}</p>
                   <p dir="auto" className="mt-1 truncate text-start text-[0.9375rem] font-semibold">
                     {i.clientName}
                     {i.subject && <span className="font-normal text-mist-600"> · {i.subject}</span>}
                   </p>
                 </div>
-                <p className="text-lg font-bold tabular-nums">{formatMad(i.totalTtc)}</p>
-                <div className="flex gap-2">
+                <p className="text-base font-bold whitespace-nowrap tabular-nums sm:text-lg">{formatMad(i.totalTtc)}</p>
+                <div className="col-span-2 flex flex-wrap gap-2 sm:col-span-1">
                   <a href={`/admin/invoices/${i.id}`} className={`${btn.base} ${btn.secondary}`}>
                     Ouvrir
                   </a>

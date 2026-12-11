@@ -38,3 +38,35 @@ mentions your invoices must carry.
 ## Backups
 Invoices are in the weekly automatic backup and in the backup downloaded from
 the dashboard (table `invoices`), like the rest of the data.
+
+## Articles (liste des fournitures)
+
+Sur chaque ligne de fournitures, **« Choisir un article dans la liste… »**
+remplit la désignation et l’unité (ex. « Cuivre 5/8 3/8 », unité « m »). La
+désignation reste modifiable, et on peut toujours écrire un article qui
+n’est pas dans la liste.
+
+La liste se modifie dans **Factures › Réglages des factures › Articles** :
+un article par ligne, l’unité après une barre (`Gaine rectangulaire | m²`).
+Aucun prix n’y est enregistré : le prix se tape sur chaque facture. La liste
+de départ (climatiseurs split, gainables et cassettes par puissance, cuivre,
+gaines, accessoires, gaz) est une proposition à adapter.
+
+## Clients
+
+- Chaque facture enregistrée ajoute son client dans **Clients** (même
+  téléphone ou même nom = même client ; les champs vides de la fiche sont
+  complétés, ceux remplis à la main ne sont jamais écrasés).
+- Depuis une fiche : **Nouvelle facture** (client déjà rempli), **Voir ses
+  factures**, **Modifier**, **Supprimer**.
+- Dans une nouvelle facture : **Client déjà enregistré** remplit les champs.
+- Supprimer un client supprime seulement sa fiche : ses factures restent
+  inchangées (chaque facture garde sa copie des coordonnées du client).
+- Les clients des factures déjà faites sont ajoutés par la migration 0007.
+
+## Devis → facture
+
+Une facture créée depuis une demande de devis (**Créer une facture**) passe
+la demande en **Terminée** : elle quitte la liste « À traiter » (vue par
+défaut de Devis) et reste visible dans « Terminées » et « Toutes », avec un
+lien **Facture F-…** vers sa facture.

@@ -15,7 +15,7 @@ export const GET: APIRoute = () => handle('get invoice settings', async () => js
 
 export const PUT: APIRoute = ({ request }) =>
   handle('save invoice settings', async () => {
-    const parsed = parseInvoiceSettings(await readJson(request));
+    const parsed = parseInvoiceSettings(await readJson(request, 128 * 1024));
     if (!parsed.ok) throw new AdminError(400, 'Certains champs sont à corriger.', parsed.errors);
     return json({ settings: await saveInvoiceSettings(getDb(), parsed.value) });
   });

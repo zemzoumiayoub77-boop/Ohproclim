@@ -18,7 +18,7 @@ const engine = require('playwright')[BROWSER];
   p.on('console', (m) => (m.type() === 'error' || m.type() === 'warning') && errs.push(`${p.url()}: ${m.text().slice(0, 200)}`));
   p.on('pageerror', (e) => errs.push(`${p.url()}: ${e}`));
   let bad = 0;
-  const pages = ['/admin', '/admin/company', '/admin/services', '/admin/faq', '/admin/projects', '/admin/projects/new', '/admin/reviews', '/admin/quotes', '/admin/invoices', '/admin/invoices/new', '/fr/', '/fr/contact', '/ar/contact', '/en/reviews', '/ar/reviews', '/fr/realisations/', '/fr/faq/'];
+  const pages = ['/admin', '/admin/company', '/admin/services', '/admin/faq', '/admin/projects', '/admin/projects/new', '/admin/reviews', '/admin/quotes', '/admin/invoices', '/admin/invoices/new', '/admin/clients', '/fr/', '/fr/contact', '/ar/contact', '/en/reviews', '/ar/reviews', '/fr/realisations/', '/fr/faq/'];
   for (const u of pages) {
     const r = await p.goto(B + u, { waitUntil: 'networkidle' });
     const csp = r.headers()['content-security-policy'] ?? '';

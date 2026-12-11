@@ -8,9 +8,14 @@ import {
   parseInvoiceInput,
   parseInvoiceSettings,
   toCentimes,
+  catalogueToText,
+  CATALOGUE_TEXT_MAX,
+  DEFAULT_CATALOGUE,
   type InvoiceInput,
 } from '@/lib/invoices/invoice';
+import { parseClientInput, phoneKey } from '@/lib/invoices/client';
 import { describeAdminAction } from '@/lib/server/admin-log';
+import { deleteClient, getClient, listClients, updateClient } from '@/lib/server/clients';
 import { AdminError, type Db } from '@/lib/server/admin-projects';
 import { BACKUP_TABLES } from '@/lib/server/backup';
 import {
@@ -95,8 +100,22 @@ describe('invoice input', () => {
   });
 
   it('settings: VAT 0–100, footer kept with its line breaks', () => {
-    expect(parseInvoiceSettings({ defaultTva: '0', footer: 'IF 123\nRIB 000', paymentTerms: '' })).toEqual({ ok: true, value: { defaultTva: 0, footer: 'IF 123\nRIB 000', paymentTerms: '' } });
+    expect(parseInvoiceSettings({ defaultTva: '0', footer: 'IF 123\nRIB 000', paymentTerms: '', catalogue: '' })).toEqual({ ok: true, value: { defaultTva: 0, footer: 'IF 123\nRIB 000', paymentTerms: '', catalogue: [] } });
     expect(parseInvoiceSettings({ defaultTva: '-1' }).ok).toBe(false);
+  });
+
+  it('supplies list: "désignation | unité" lines, the starting list when never saved', () => {
+    const p = parseInvoiceSettings({ defaultTva: '20', catalogue: 'Cuivre 5/8 3/8 | m\n\n  Gaine rectangulaire | m²  \nThermostat' });
+    expect(p.ok && p.value.catalogue).toEqual([
+      { description: 'Cuivre 5/8 3/8', unit: 'm' },
+      { description: 'Gaine rectangulaire', unit: 'm²' },
+      { description: 'Thermostat', unit: '' },
+    ]);
+    expect(catalogueToText(DEFAULT_CATALOGUE).length).toBeLessThan(CATALOGUE_TEXT_MAX);
+    expect(DEFAULT_CATALOGUE.map((c) => c.description)).toEqual(
+      expect.arrayContaining(['Climatiseur gainable puissance 36000btu', 'Climatiseur split murale puissance 12000btu', 'Cuivre 5/8 3/8', 'Gaine rectangulaire']),
+    );
+    expect(parseInvoiceSettings({ defaultTva: '20', catalogue: 'x'.repeat(400) }).ok).toBe(false);
   });
 });
 
@@ -186,10 +205,16 @@ describe('invoices in the database', () => {
   });
 
   it('settings are stored with the company settings', async () => {
-    expect(await getInvoiceSettings(db)).toEqual({ defaultTva: 20, footer: '', paymentTerms: '' });
-    const p = parseInvoiceSettings({ defaultTva: '14', footer: 'RIB : 000', paymentTerms: 'À 30 jours' });
+    expect(await getInvoiceSettings(db)).toEqual({ defaultTva: 20, footer: '', paymentTerms: '', catalogue: DEFAULT_CATALOGUE });
+    const p = parseInvoiceSettings({ defaultTva: '14', footer: 'RIB : 000', paymentTerms: 'À 30 jours', catalogue: 'Cuivre 5/8 3/8 | m' });
     if (!p.ok) throw new Error();
-    expect(await saveInvoiceSettings(db, p.value)).toEqual({ defaultTva: 14, footer: 'RIB : 000', paymentTerms: 'À 30 jours' });
+    const saved = { defaultTva: 14, footer: 'RIB : 000', paymentTerms: 'À 30 jours', catalogue: [{ description: 'Cuivre 5/8 3/8', unit: 'm' }] };
+    expect(await saveInvoiceSettings(db, p.value)).toEqual(saved);
+    expect(await getInvoiceSettings(db)).toEqual(saved);
+    // A long list is stored under its own key (company settings hold 10,000 characters each).
+    const long = parseInvoiceSettings({ defaultTva: '20', catalogue: Array.from({ length: 150 }, (_, i) => `Article numéro ${i} assez long pour remplir | u`).join('\n') });
+    if (!long.ok) throw new Error(JSON.stringify(long.errors));
+    expect((await saveInvoiceSettings(db, long.value)).catalogue).toHaveLength(150);
   });
 
   it('starts an invoice from a quote request', async () => {
@@ -198,7 +223,42 @@ describe('invoices in the database', () => {
     expect(await quoteForInvoice(db, 6)).toBeNull();
   });
 
+  it('adds the client of each invoice once (same phone or name) and can delete the card only', async () => {
+    const a = await createInvoice(db, valid());
+    const b = await createInvoice(db, valid({ clientName: 'HÔTEL ATLAS ', clientPhone: '' }));
+    const c = await createInvoice(db, valid({ clientName: 'Karim', clientPhone: '06 61 00 00 00', clientEmail: '', clientIce: '' }));
+    expect(a.clientId).not.toBeNull();
+    expect(b.clientId).toBe(a.clientId);
+    let clients = await listClients(db);
+    expect(clients.map((x) => [x.name, x.invoiceCount])).toEqual([['Hôtel Atlas', 2], ['Karim', 1]]);
+    expect(clients[0]!.invoicedTtc).toBe(2 * 1300950);
+    // Same phone written differently → same client; an empty field is completed, a typed one kept.
+    await updateClient(db, c.clientId!, { name: 'Karim Alaoui', phone: '06 61 00 00 00', address: '', email: '', ice: '', notes: 'Villa' });
+    const d = await createInvoice(db, valid({ clientName: 'K. Alaoui', clientPhone: '+212 661 000000', clientAddress: 'Tanger', clientEmail: '', clientIce: '' }));
+    expect(d.clientId).toBe(c.clientId);
+    const karim = await getClient(db, c.clientId!);
+    expect([karim!.name, karim!.address, karim!.notes, karim!.invoiceCount]).toEqual(['Karim Alaoui', 'Tanger', 'Villa', 2]);
+    // Deleting the card keeps the invoices.
+    await deleteClient(db, c.clientId!);
+    expect((await getInvoice(db, d.id))!.clientName).toBe('K. Alaoui');
+    expect((await getInvoice(db, d.id))!.clientId).toBeNull();
+    clients = await listClients(db);
+    expect(clients).toHaveLength(1);
+    await expect(deleteClient(db, 999)).rejects.toMatchObject({ status: 404 });
+    expect(parseClientInput({ name: ' ', email: 'x', ice: '12' })).toEqual({ ok: false, errors: { name: 'Indiquez le nom du client.', email: 'Adresse e-mail non valide.', ice: 'L’ICE compte 15 chiffres.' } });
+    expect(phoneKey('+212 6 61-00 00 00')).toBe(phoneKey('0661000000'));
+  });
+
+  it('an invoice made from a quote request closes the request', async () => {
+    await db.prepare("INSERT INTO quote_requests (id, full_name, phone, city, service_label, description) VALUES (7, 'Samira B.', '+212612345678', 'Rabat', 'Installation', 'Deux splits')").run();
+    await createInvoice(db, valid({ quoteId: 7 }));
+    expect((await db.prepare('SELECT status FROM quote_requests WHERE id = 7').first<{ status: string }>())!.status).toBe('done');
+  });
+
   it('is in the backups, the restore list and the admin log', () => {
+    expect(BACKUP_TABLES).toContain('clients');
+    expect(RESTORE_TABLES).toContain('clients');
+    expect(describeAdminAction('DELETE', '/api/admin/clients/4')).toMatch(/^Client supprimé/);
     expect(BACKUP_TABLES).toContain('invoices');
     expect(RESTORE_TABLES).toContain('invoices');
     expect(describeAdminAction('POST', '/api/admin/invoices')).toBe('Facture créée');

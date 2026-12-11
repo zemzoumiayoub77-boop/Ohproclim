@@ -3,14 +3,15 @@
  * writes back on WhatsApp, tracks a simple status and keeps a private note.
  * Customer text is rendered by React as plain text (escaped), never as HTML.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Check, FileText, ImageIcon, Phone, Receipt, Trash2 } from 'lucide-react';
 import type { AdminQuote, QuoteStatus } from '@/lib/server/quotes';
 import { formatPhone } from '@/lib/company';
 import { api } from './api';
 import { btn, ConfirmDialog, formatDate, Notice, useHashHighlight, type NoticeState } from './ui';
 
-type Filter = 'all' | QuoteStatus;
+/** 'open': requests still to handle (new or contacted), the default view. */
+type Filter = 'open' | 'all' | QuoteStatus;
 
 const STATUS: Record<QuoteStatus, { label: string; plural: string; badge: string }> = {
   new: { label: 'Nouvelle', plural: 'Nouvelles', badge: 'bg-brand-50 text-brand-800 ring-brand-200' },
@@ -96,10 +97,17 @@ function QuoteCard(props: {
         <a href={customerWhatsapp(q)} target="_blank" rel="noopener noreferrer" className={`${btn.base} bg-whatsapp-700 text-white hover:bg-whatsapp-600`}>
           Répondre sur WhatsApp
         </a>
-        <a href={`/admin/invoices/new?devis=${q.id}`} className={`${btn.base} ${btn.secondary}`}>
-          <Receipt className="size-4" aria-hidden="true" />
-          Créer une facture
-        </a>
+        {q.invoice ? (
+          <a href={`/admin/invoices/${q.invoice.id}`} className={`${btn.base} ${btn.secondary}`}>
+            <Receipt className="size-4" aria-hidden="true" />
+            Facture {q.invoice.number}
+          </a>
+        ) : (
+          <a href={`/admin/invoices/new?devis=${q.id}`} className={`${btn.base} ${btn.secondary}`}>
+            <Receipt className="size-4" aria-hidden="true" />
+            Créer une facture
+          </a>
+        )}
       </div>
 
       <div className="mt-5 border-t border-mist-100 pt-5">
@@ -152,18 +160,25 @@ function QuoteCard(props: {
 
 export default function QuotesAdmin({ initial }: { initial: AdminQuote[] }) {
   const [quotes, setQuotes] = useState(initial);
-  const [filter, setFilter] = useState<Filter>('all');
+  const [filter, setFilter] = useState<Filter>('open');
+  // A link to a request that is no longer "à traiter" (…#devis-12) shows every request.
+  useEffect(() => {
+    const id = Number(/^#devis-(\d+)$/.exec(window.location.hash)?.[1] ?? 0);
+    const q = initial.find((x) => x.id === id);
+    if (q && q.status !== 'new' && q.status !== 'contacted') setFilter('all');
+  }, [initial]);
   const [notice, setNotice] = useState<NoticeState | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [toDelete, setToDelete] = useState<AdminQuote | null>(null);
   useHashHighlight();
 
   const counts = useMemo(() => {
-    const c: Record<Filter, number> = { all: quotes.length, new: 0, contacted: 0, done: 0, archived: 0 };
+    const c: Record<Filter, number> = { open: 0, all: quotes.length, new: 0, contacted: 0, done: 0, archived: 0 };
     for (const q of quotes) c[q.status]++;
+    c.open = c.new + c.contacted;
     return c;
   }, [quotes]);
-  const shown = filter === 'all' ? quotes : quotes.filter((q) => q.status === filter);
+  const shown = filter === 'all' ? quotes : filter === 'open' ? quotes.filter((q) => q.status === 'new' || q.status === 'contacted') : quotes.filter((q) => q.status === filter);
 
   async function patch(q: AdminQuote, body: { status?: QuoteStatus; adminNote?: string }, ok: string): Promise<boolean> {
     setBusyId(q.id);
@@ -197,7 +212,7 @@ export default function QuotesAdmin({ initial }: { initial: AdminQuote[] }) {
     }
   }
 
-  const tabs: { key: Filter; label: string }[] = [{ key: 'all', label: `Toutes (${counts.all})` }, ...ORDER.map((k) => ({ key: k, label: `${STATUS[k].plural} (${counts[k]})` }))];
+  const tabs: { key: Filter; label: string }[] = [{ key: 'open', label: `À traiter (${counts.open})` }, { key: 'all', label: `Toutes (${counts.all})` }, ...ORDER.map((k) => ({ key: k, label: `${STATUS[k].plural} (${counts[k]})` }))];
 
   return (
     <div>
@@ -227,7 +242,7 @@ export default function QuotesAdmin({ initial }: { initial: AdminQuote[] }) {
       {shown.length === 0 ? (
         <div className="mt-6 rounded-3xl border-2 border-dashed border-mist-300 bg-white px-6 py-14 text-center text-mist-600">
           <FileText className="mx-auto size-10 text-mist-400" aria-hidden="true" />
-          <p className="mt-4 font-semibold">{filter === 'all' ? 'Aucune demande de devis pour le moment.' : 'Aucune demande dans cette catégorie.'}</p>
+          <p className="mt-4 font-semibold">{quotes.length === 0 ? 'Aucune demande de devis pour le moment.' : filter === 'open' ? 'Aucune demande à traiter. Les demandes terminées (facture faite) sont dans « Terminées ».' : 'Aucune demande dans cette catégorie.'}</p>
         </div>
       ) : (
         <ul className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-4">

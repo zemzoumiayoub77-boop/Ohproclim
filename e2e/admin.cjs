@@ -22,7 +22,7 @@ const status = async (u) => (await fetch(B + u)).status;
   // ---------- Dashboard
   await page.goto(B + '/admin');
   const nav = page.getByRole('navigation', { name: 'Administration' });
-  assert((await nav.getByRole('link').count()) === 10, 'ten sections in the admin menu (with notifications, invoices and the app)');
+  assert((await nav.getByRole('link').count()) === 11, 'eleven sections in the admin menu (with notifications, invoices, clients and the app)');
   assert((await nav.getByRole('link', { name: 'Tableau de bord' }).getAttribute('aria-current')) === 'page', 'dashboard is the current section');
   assert(await page.getByText('Informations de l’entreprise à compléter : adresse, horaires, ICE, RC.', { exact: false }).isVisible(), 'dashboard lists missing official information');
   assert((await page.getByRole('link', { name: /Se déconnecter/ }).getAttribute('href')) === '/cdn-cgi/access/logout', 'logout goes to Cloudflare Access logout');

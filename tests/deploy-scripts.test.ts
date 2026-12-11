@@ -43,19 +43,12 @@ describe('production checks for push', () => {
     workers_dev: false,
     preview_urls: false,
     routes: [{ pattern: 'www.ohproclim.com/*' }],
-    ai: { binding: 'AI' },
   };
   it('refuses a VAPID private key or the test push origin in the config', () => {
     expect(checkConfig(base)).toEqual([]);
     expect(checkConfig({ ...base, vars: { ...base.vars, VAPID_PRIVATE_KEY: '{}' } }).join()).toMatch(/VAPID_PRIVATE_KEY/);
     expect(checkConfig({ ...base, vars: { ...base.vars, PUSH_TEST_ORIGIN: 'http://localhost:9' } }).join()).toMatch(/PUSH_TEST_ORIGIN/);
     expect(checkSecrets(['TURNSTILE_SECRET_KEY', 'IP_HASH_SALT', 'ADMIN_EMAIL', 'PUSH_TEST_ORIGIN']).join()).toMatch(/PUSH_TEST_ORIGIN/);
-  });
-  it('requires the AI binding and refuses the fake AI in production', () => {
-    expect(checkConfig({ ...base, vars: { ...base.vars, AI_FAKE: '1' } }).join()).toMatch(/AI_FAKE/);
-    const { ai: _ai, ...noAi } = base;
-    expect(checkConfig(noAi).join()).toMatch(/Workers AI binding/);
-    expect(checkSecrets(['TURNSTILE_SECRET_KEY', 'IP_HASH_SALT', 'ADMIN_EMAIL', 'AI_FAKE']).join()).toMatch(/AI_FAKE/);
     expect(checkSecrets(['TURNSTILE_SECRET_KEY', 'IP_HASH_SALT', 'ADMIN_EMAIL'])).toEqual([]);
   });
 });

@@ -65,9 +65,12 @@ const NBSP = ' ';
   await sup.getByLabel('Désignation 1').fill('Climatiseur split 12 000 BTU');
   await sup.getByLabel('Quantité').first().fill('2');
   await sup.getByRole('button', { name: 'Ajouter une fourniture' }).click();
-  await sup.getByLabel('Désignation 2').fill('Tube cuivre isolé');
+  // Supplies list: the article fills the description and the unit.
+  await sup.getByLabel('Choisir un article pour la ligne 2').selectOption({ label: 'Cuivre 5/8 3/8 (m)' });
+  assert((await sup.getByLabel('Désignation 2').inputValue()) === 'Cuivre 5/8 3/8', 'article chosen in the supplies list');
+  assert((await sup.getByLabel('Unité').nth(1).inputValue()) === 'm', 'its unit (m) filled');
+  assert((await sup.getByLabel('Choisir un article pour la ligne 1').locator('option', { hasText: 'Climatiseur gainable puissance 36000btu' }).count()) === 1, 'starting list has the gainable 36000 BTU');
   await sup.getByLabel('Quantité').nth(1).fill('7,5');
-  await sup.getByLabel('Unité').nth(1).fill('m');
   await sup.getByLabel('Prix unitaire HT (DH)').nth(1).fill('85,50');
   await lab.getByLabel('Désignation 1').fill('Pose et mise en service');
   assert((await lab.getByLabel('Quantité').count()) === 0 && (await lab.getByLabel('Unité').count()) === 0, 'labour lines: no quantity nor unit');
@@ -127,6 +130,45 @@ const NBSP = ' ';
   const r = await page.evaluate(async (u) => (await fetch(u, { method: 'DELETE' })).status, firstUrl.replace('/admin/', '/api/admin/'));
   assert(r === 409, `API also refuses to delete an older invoice (${r})`);
 
+  // ---------- The quote request is done, with a link to its invoice
+  await page.goto(B + '/admin/quotes');
+  await hydrated(page);
+  assert((await page.locator('#devis-9001').count()) === 0, 'request with an invoice no longer « à traiter »');
+  await page.getByRole('button', { name: /^Terminées \(1\)/ }).click();
+  assert(await page.locator('#devis-9001').getByRole('link', { name: `Facture F-${year}-001` }).isVisible(), 'done request links to its invoice');
+
+  // ---------- Clients: added by the invoices, new invoice from a card, edit, delete
+  await page.goto(B + '/admin/clients');
+  await hydrated(page);
+  const cards = page.locator('[data-client]');
+  assert((await cards.count()) === 2, 'two clients added by the invoices');
+  const atlas = cards.filter({ hasText: 'Hôtel Atlas' });
+  assert((await atlas.innerText()).includes('1 facture') && (await atlas.innerText()).includes('+212612345678'), 'client card: phone and invoice count');
+  await page.screenshot({ path: SHOTS + '05-clients.png', fullPage: true });
+  await page.getByRole('button', { name: 'Ajouter un client' }).click();
+  await page.getByRole('button', { name: 'Ajouter le client' }).click();
+  await page.getByText('Indiquez le nom du client.').waitFor();
+  await page.getByLabel('Nom du client *').fill('Société Test');
+  await page.getByLabel('Téléphone').fill('0522 00 00 00');
+  await page.getByLabel('Adresse / ville').fill('Casablanca');
+  await page.getByRole('button', { name: 'Ajouter le client' }).click();
+  await page.getByText('Client « Société Test » ajouté.').waitFor();
+  await cards.filter({ hasText: 'Société Test' }).getByRole('link', { name: 'Nouvelle facture' }).click();
+  await page.waitForURL(/\/admin\/invoices\/new\?client=\d+$/);
+  await hydrated(page);
+  assert((await page.getByLabel('Nom du client *').inputValue()) === 'Société Test' && (await page.getByLabel('Téléphone').inputValue()) === '0522 00 00 00', 'invoice started from a client card');
+  await page.getByLabel('Client déjà enregistré').selectOption({ label: 'Hôtel Atlas · +212612345678' });
+  assert((await page.getByLabel('Nom du client *').inputValue()) === 'Hôtel Atlas', 'saved client chosen in the invoice');
+  await page.goto(B + '/admin/clients');
+  await hydrated(page);
+  await page.getByRole('button', { name: 'Supprimer Société Test' }).click();
+  await page.getByRole('button', { name: 'Supprimer le client' }).click();
+  await page.getByText('Client « Société Test » supprimé.').waitFor();
+  await atlas.getByRole('link', { name: 'Voir ses factures' }).click();
+  await page.waitForURL(/\/admin\/invoices\?client=\d+$/);
+  await hydrated(page);
+  assert((await page.locator('ul > li a', { hasText: /^F-\d{4}-\d{3}$/ }).count()) === 1, 'invoices of one client');
+
   await page.goto(B + '/admin/invoices');
   await hydrated(page);
   assert((await page.locator('ul > li a', { hasText: /^F-\d{4}-\d{3}$/ }).count()) === 2, 'two invoices listed');
@@ -136,7 +178,7 @@ const NBSP = ' ';
   // ---------- Phone
   const m = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const mp = await m.newPage();
-  for (const u of ['/admin/invoices', '/admin/invoices/new', firstUrl.replace(B, '')]) {
+  for (const u of ['/admin/invoices', '/admin/invoices/new', '/admin/clients', firstUrl.replace(B, '')]) {
     await mp.goto(B + u);
     await hydrated(mp);
     const over = await mp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

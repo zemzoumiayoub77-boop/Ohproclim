@@ -7,7 +7,7 @@ import { ArrowDown, ArrowUp, Building, ExternalLink, Eye, EyeOff, House, Pencil,
 import type { AdminService } from '@/lib/server/admin-content';
 import { SERVICE_LIMITS as L, type ServiceInput } from '@/lib/admin/content-input';
 import { api, ApiError } from './api';
-import { emptyTri, errorLangs, LangTabs, TriField, triTranslate, type Lang } from './LangFields';
+import { emptyTri, errorLangs, LangTabs, TriField, type Lang } from './LangFields';
 import { btn, ConfirmDialog, Notice, StatusBadge, type NoticeState } from './ui';
 
 const ICONS = [
@@ -80,7 +80,7 @@ function Editor(props: { service: AdminService | null; onSaved: (s: AdminService
       </fieldset>
 
       <div className="mt-6">
-        <LangTabs lang={lang} onChange={setLang} errors={errorLangs(errors, [...FIELDS])} missing={missing} translate={triTranslate(v, FIELDS, setV)}>
+        <LangTabs lang={lang} onChange={setLang} errors={errorLangs(errors, [...FIELDS])} missing={missing}>
           <TriField lang={lang} label="Nom du service" value={v.title[lang]} frValue={v.title.fr} onChange={(x) => set('title', x)} max={L.title} required error={errors[`title.${lang}`]} hint="Par exemple : Installation de climatisation." />
           <TriField lang={lang} label="Résumé" value={v.summary[lang]} frValue={v.summary.fr} onChange={(x) => set('summary', x)} max={L.summary} rows={2} required error={errors[`summary.${lang}`]} hint="Une ou deux phrases, affichées sur la carte du service." />
           <TriField lang={lang} label="Présentation" value={v.body[lang]} frValue={v.body.fr} onChange={(x) => set('body', x)} max={L.body} rows={7} required error={errors[`body.${lang}`]} hint="Le texte de la page du service. Laissez une ligne vide entre deux paragraphes." />

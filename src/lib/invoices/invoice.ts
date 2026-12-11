@@ -77,7 +77,7 @@ export interface InvoiceTotals {
 export type InvoiceErrors = Record<string, string>;
 export type InvoiceParse = { ok: true; value: InvoiceInput } | { ok: false; errors: InvoiceErrors };
 
-const EMAIL = /^[^\s@<>()",;:]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i;
+export const EMAIL = /^[^\s@<>()",;:]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i;
 
 /** "1 234,5" / "1234.50" / 1234.5 → number, or null. */
 export function parseDecimal(v: unknown, decimals: number): number | null {
@@ -183,6 +183,55 @@ export function parseInvoiceInput(raw: unknown): InvoiceParse {
 
 // ------------------------------------------------------------------ settings
 
+/** An article of the supplies list ("Choisir un article" in the invoice editor). No price. */
+export interface CatalogueItem {
+  description: string;
+  unit: string;
+}
+
+export const CATALOGUE_MAX = 300;
+/** Stored as text in company_settings (values are limited to 10,000 characters). */
+export const CATALOGUE_TEXT_MAX = 9000;
+
+/**
+ * Starting list of supplies, editable in Factures › Réglages. Names and units
+ * only (prices are always typed on the invoice).
+ */
+export const DEFAULT_CATALOGUE: CatalogueItem[] = [
+  ...[9000, 12000, 18000, 24000].map((b) => ({ description: `Climatiseur split murale puissance ${b}btu`, unit: 'u' })),
+  ...[24000, 36000, 48000, 60000].map((b) => ({ description: `Climatiseur gainable puissance ${b}btu`, unit: 'u' })),
+  ...[24000, 36000, 48000].map((b) => ({ description: `Climatiseur cassette puissance ${b}btu`, unit: 'u' })),
+  ...['1/4 3/8', '1/4 1/2', '5/8 3/8', '3/4 3/8'].map((d) => ({ description: `Cuivre ${d}`, unit: 'm' })),
+  { description: 'Gaine rectangulaire', unit: 'm²' },
+  { description: 'Gaine flexible isolée', unit: 'm' },
+  { description: 'Gaine spiralée', unit: 'm' },
+  { description: 'Plénum', unit: 'u' },
+  { description: 'Bouche de soufflage', unit: 'u' },
+  { description: 'Grille de reprise', unit: 'u' },
+  { description: 'Isolant (manchon)', unit: 'm' },
+  { description: 'Tube d’évacuation des condensats', unit: 'm' },
+  { description: 'Câble électrique', unit: 'm' },
+  { description: 'Goulotte', unit: 'm' },
+  { description: 'Support mural', unit: 'u' },
+  { description: 'Thermostat', unit: 'u' },
+  { description: 'Gaz réfrigérant R32', unit: 'kg' },
+  { description: 'Gaz réfrigérant R410A', unit: 'kg' },
+];
+
+/** "Cuivre 5/8 3/8 | m" lines ⇄ items. */
+export function catalogueToText(items: readonly CatalogueItem[]): string {
+  return items.map((i) => (i.unit ? `${i.description} | ${i.unit}` : i.description)).join('\n');
+}
+export function catalogueFromText(text: string): CatalogueItem[] {
+  return text
+    .split('\n')
+    .map((line) => {
+      const at = line.lastIndexOf('|');
+      return at >= 0 ? { description: cleanLine(line.slice(0, at)), unit: cleanLine(line.slice(at + 1)) } : { description: cleanLine(line), unit: '' };
+    })
+    .filter((i) => i.description);
+}
+
 export interface InvoiceSettings {
   /** Default VAT rate for a new invoice (percent). */
   defaultTva: number;
@@ -190,9 +239,12 @@ export interface InvoiceSettings {
   footer: string;
   /** Default payment terms for a new invoice. */
   paymentTerms: string;
+  /** Supplies list of the invoice editor. */
+  catalogue: CatalogueItem[];
 }
-export const DEFAULT_INVOICE_SETTINGS: InvoiceSettings = { defaultTva: 20, footer: '', paymentTerms: '' };
+export const DEFAULT_INVOICE_SETTINGS: InvoiceSettings = { defaultTva: 20, footer: '', paymentTerms: '', catalogue: DEFAULT_CATALOGUE };
 
+/** `catalogue` may be the text of the settings form or a list; absent = the starting list. */
 export function parseInvoiceSettings(raw: unknown): { ok: true; value: InvoiceSettings } | { ok: false; errors: InvoiceErrors } {
   const r = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
   const errors: InvoiceErrors = {};
@@ -202,13 +254,32 @@ export function parseInvoiceSettings(raw: unknown): { ok: true; value: InvoiceSe
   if (footer.length > INVOICE_LIMITS.footer) errors['footer'] = `${INVOICE_LIMITS.footer} caractères maximum.`;
   const paymentTerms = cleanLine(r['paymentTerms']);
   if (paymentTerms.length > INVOICE_LIMITS.paymentTerms) errors['paymentTerms'] = `${INVOICE_LIMITS.paymentTerms} caractères maximum.`;
+  const c = r['catalogue'];
+  let catalogue: CatalogueItem[] = DEFAULT_CATALOGUE;
+  if (typeof c === 'string') catalogue = catalogueFromText(c);
+  else if (Array.isArray(c))
+    catalogue = c
+      .filter((i): i is Record<string, unknown> => Boolean(i) && typeof i === 'object')
+      .map((i) => ({ description: cleanLine(i['description']), unit: cleanLine(i['unit']) }))
+      .filter((i) => i.description);
+  if (catalogue.length > CATALOGUE_MAX) errors['catalogue'] = `${CATALOGUE_MAX} articles maximum.`;
+  else if (catalogueToText(catalogue).length > CATALOGUE_TEXT_MAX) errors['catalogue'] = `Liste trop longue (${CATALOGUE_TEXT_MAX} caractères maximum).`;
+  else {
+    const long = catalogue.findIndex((i) => i.description.length > INVOICE_LIMITS.description || i.unit.length > INVOICE_LIMITS.unit);
+    if (long >= 0) errors['catalogue'] = `Ligne ${long + 1} : désignation de ${INVOICE_LIMITS.description} caractères et unité de ${INVOICE_LIMITS.unit} caractères au maximum.`;
+  }
   if (Object.keys(errors).length) return { ok: false, errors };
-  return { ok: true, value: { defaultTva: tva!, footer, paymentTerms } };
+  return { ok: true, value: { defaultTva: tva!, footer, paymentTerms, catalogue } };
 }
 
-export function settingsFromStored(v: unknown): InvoiceSettings {
-  const p = parseInvoiceSettings(v);
-  return p.ok ? p.value : { ...DEFAULT_INVOICE_SETTINGS };
+/** Settings as stored: `v` (key "invoice"), `catalogueText` (key "invoice_catalogue", null = never saved). */
+export function settingsFromStored(v: unknown, catalogueText: string | null = null): InvoiceSettings {
+  const base = v && typeof v === 'object' ? { ...(v as Record<string, unknown>) } : {};
+  delete base['catalogue'];
+  const p = parseInvoiceSettings(catalogueText === null ? base : { ...base, catalogue: catalogueText });
+  if (p.ok) return p.value;
+  const fallback = parseInvoiceSettings(base);
+  return fallback.ok ? fallback.value : { ...DEFAULT_INVOICE_SETTINGS };
 }
 
 // ---------------------------------------------------------------- formatting

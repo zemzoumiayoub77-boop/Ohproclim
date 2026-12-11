@@ -2,6 +2,7 @@
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import InvoicesAdmin from '@/components/admin/InvoicesAdmin';
 import { getDb } from '@/lib/server/env';
+import { getClient } from '@/lib/server/clients';
 import { getInvoiceSettings, listInvoices } from '@/lib/server/invoices';
 
 export const prerender = false;
@@ -9,8 +10,10 @@ export const prerender = false;
 const db = getDb();
 const [invoices, settings] = await Promise.all([listInvoices(db), getInvoiceSettings(db)]);
 const deleted = Astro.url.searchParams.get('deleted');
+const clientParam = Astro.url.searchParams.get('client') ?? '';
+const client = /^\d{1,10}$/.test(clientParam) ? await getClient(db, Number(clientParam)) : null;
 ---
 
 <AdminLayout title="Factures" section="invoices">
-  <InvoicesAdmin client:load invoices={invoices} settings={settings} deleted={deleted && /^F-\d{4}-\d{3,}$/.test(deleted) ? deleted : null} />
+  <InvoicesAdmin client:load invoices={invoices} settings={settings} deleted={deleted && /^F-\d{4}-\d{3,}$/.test(deleted) ? deleted : null} client={client ? { id: client.id, name: client.name } : null} />
 </AdminLayout>

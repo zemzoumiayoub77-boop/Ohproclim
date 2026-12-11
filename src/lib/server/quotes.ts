@@ -89,6 +89,8 @@ export interface AdminQuote {
   status: QuoteStatus;
   adminNote: string;
   createdAt: string;
+  /** Invoice made from this request, if any. */
+  invoice: { id: number; number: string } | null;
 }
 
 interface QuoteRow {
@@ -103,6 +105,8 @@ interface QuoteRow {
   status: QuoteStatus;
   admin_note: string;
   created_at: string;
+  invoice_id: number | null;
+  invoice_number: string | null;
 }
 
 const toQuote = (r: QuoteRow): AdminQuote => ({
@@ -117,17 +121,21 @@ const toQuote = (r: QuoteRow): AdminQuote => ({
   status: r.status,
   adminNote: r.admin_note,
   createdAt: r.created_at,
+  invoice: r.invoice_id ? { id: r.invoice_id, number: r.invoice_number ?? '' } : null,
 });
 
-const SELECT = 'SELECT id, full_name, phone, city, service_label, description, attachment_key, lang, status, admin_note, created_at FROM quote_requests';
+const SELECT = `SELECT q.id, q.full_name, q.phone, q.city, q.service_label, q.description, q.attachment_key, q.lang, q.status, q.admin_note, q.created_at,
+       (SELECT i.id FROM invoices i WHERE i.quote_id = q.id ORDER BY i.id DESC LIMIT 1) AS invoice_id,
+       (SELECT i.number FROM invoices i WHERE i.quote_id = q.id ORDER BY i.id DESC LIMIT 1) AS invoice_number
+  FROM quote_requests q`;
 
 export async function listQuotes(db: Db, limit = 500): Promise<AdminQuote[]> {
-  const { results } = await db.prepare(`${SELECT} ORDER BY created_at DESC, id DESC LIMIT ?1`).bind(limit).all<QuoteRow>();
+  const { results } = await db.prepare(`${SELECT} ORDER BY q.created_at DESC, q.id DESC LIMIT ?1`).bind(limit).all<QuoteRow>();
   return results.map(toQuote);
 }
 
 async function quoteRow(db: Db, id: number): Promise<QuoteRow> {
-  const row = await db.prepare(`${SELECT} WHERE id = ?1`).bind(id).first<QuoteRow>();
+  const row = await db.prepare(`${SELECT} WHERE q.id = ?1`).bind(id).first<QuoteRow>();
   if (!row) throw new AdminError(404, 'Cette demande n’existe pas ou a été supprimée.');
   return row;
 }

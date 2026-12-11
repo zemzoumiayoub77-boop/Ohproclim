@@ -2,7 +2,7 @@
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import InvoiceEditor from '@/components/admin/InvoiceEditor';
 import { getDb } from '@/lib/server/env';
-import { getInvoice, isLastOfYear, type Invoice } from '@/lib/server/invoices';
+import { getInvoice, getInvoiceSettings, isLastOfYear, type Invoice } from '@/lib/server/invoices';
 
 export const prerender = false;
 
@@ -11,12 +11,13 @@ const db = getDb();
 const invoice: Invoice | null = /^\d{1,10}$/.test(id) ? await getInvoice(db, Number(id)) : null;
 if (!invoice) Astro.response.status = 404;
 const canDelete = invoice ? await isLastOfYear(db, invoice) : false;
+const settings = await getInvoiceSettings(db);
 ---
 
 <AdminLayout title={invoice ? `Facture ${invoice.number}` : 'Facture introuvable'} section="invoices">
   {
     invoice ? (
-      <InvoiceEditor client:load invoice={invoice} draft={invoice} created={Astro.url.searchParams.get('created') === '1'} canDelete={canDelete} />
+      <InvoiceEditor client:load invoice={invoice} draft={invoice} catalogue={settings.catalogue} created={Astro.url.searchParams.get('created') === '1'} canDelete={canDelete} />
     ) : (
       <div class="rounded-3xl bg-white p-8 text-center shadow-card ring-1 ring-mist-200/80">
         <h1 class="text-xl font-bold">Facture introuvable</h1>

@@ -35,6 +35,8 @@ export const BACKUP_TABLES = [
   'notification_settings',
   // migration 0006
   'invoices',
+  // migration 0007
+  'clients',
 ] as const;
 export type BackupTable = (typeof BACKUP_TABLES)[number];
 
@@ -68,6 +70,7 @@ const SELECT_ALL: Record<BackupTable, string> = {
   push_subscriptions: 'SELECT * FROM push_subscriptions ORDER BY id',
   notification_settings: 'SELECT * FROM notification_settings ORDER BY rowid',
   invoices: 'SELECT * FROM invoices ORDER BY id',
+  clients: 'SELECT * FROM clients ORDER BY id',
 };
 
 export async function buildSnapshot(db: Db, now = new Date()): Promise<Snapshot> {

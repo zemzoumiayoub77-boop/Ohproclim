@@ -57,8 +57,6 @@ export function checkConfig(cfg) {
   // must never be allowed in production.
   if ('VAPID_PRIVATE_KEY' in v) problems.push('vars.VAPID_PRIVATE_KEY: a PRIVATE key must never be in wrangler.jsonc (public repository). Remove it, delete that key, and let scripts/ensure-vapid.mjs create a new secret.');
   if ('PUSH_TEST_ORIGIN' in v) problems.push('vars.PUSH_TEST_ORIGIN: test-only setting (local fake push service), must never be in production.');
-  if ('AI_FAKE' in v) problems.push('vars.AI_FAKE: test-only setting (fake AI answers), must never be in production.');
-  if (!cfg.ai || cfg.ai.binding !== 'AI') problems.push('ai: the Workers AI binding "AI" is missing (admin assistant).');
   if (v.PUBLIC_SITE_URL !== 'https://www.ohproclim.com') problems.push('vars.PUBLIC_SITE_URL must be https://www.ohproclim.com.');
   if (!/^https:\/\//.test(v.MEDIA_BASE_URL ?? '')) problems.push('vars.MEDIA_BASE_URL must be an https:// address.');
   if (cfg.workers_dev !== false) problems.push('workers_dev must be false (no public *.workers.dev address).');
@@ -74,7 +72,6 @@ export function checkSecrets(names) {
   for (const s of ['TURNSTILE_SECRET_KEY', 'IP_HASH_SALT', 'ADMIN_EMAIL'])
     if (!names.includes(s)) problems.push(`secret ${s} is not set (npx wrangler secret put ${s}).`);
   if (names.includes('DEV_ADMIN_EMAIL')) problems.push('secret DEV_ADMIN_EMAIL must be deleted (npx wrangler secret delete DEV_ADMIN_EMAIL).');
-  if (names.includes('AI_FAKE')) problems.push('secret AI_FAKE must be deleted (test-only setting).');
   if (names.includes('PUSH_TEST_ORIGIN')) problems.push('secret PUSH_TEST_ORIGIN must be deleted (test-only setting).');
   // VAPID_PRIVATE_KEY is not required here: `npm run deploy` creates it
   // (scripts/ensure-vapid.mjs) when it is missing.
