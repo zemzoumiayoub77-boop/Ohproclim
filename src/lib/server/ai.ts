@@ -4,20 +4,20 @@
  * Cost: Workers AI gives 10,000 "Neurons" per day for free (reset 00:00 UTC);
  * beyond that, requests FAIL on the Workers Free plan (nothing is billed
  * without the paid plan). To stay well inside the free allocation the app
- * also counts its own requests: AI_DAILY_LIMIT per UTC day (about 50 neurons
- * per request with the default model, i.e. ~7,500 of the 10,000).
+ * also counts its own requests: AI_DAILY_LIMIT per UTC day (at most about 65
+ * neurons per request with the default model, i.e. under ~8,000 of the 10,000).
  *
  * Tests: with the variable AI_FAKE = "1" (set only by scripts/e2e.mjs, refused
  * by scripts/check-production.mjs) answers come from a local fake, so the
  * forms can be tested without a Cloudflare account.
  */
 import type { ChatMessage } from '@/lib/ai/assistant';
-import { answerText } from '@/lib/ai/assistant';
+import { answerShape, answerText } from '@/lib/ai/assistant';
 import { AdminError } from '@/lib/server/admin-projects';
 import { getDb, getEnv } from '@/lib/server/env';
 import { consume } from '@/lib/server/rate-limit';
 
-export const AI_DAILY_LIMIT = 150;
+export const AI_DAILY_LIMIT = 120;
 export const AI_DEFAULT_MODEL = '@cf/google/gemma-4-26b-a4b-it';
 
 export interface RunOptions {
@@ -40,7 +40,10 @@ export async function runAi(messages: ChatMessage[], opts: RunOptions): Promise<
       max_tokens: opts.maxTokens,
       temperature: 0.1,
     } as never);
-    return answerText(out);
+    const text = answerText(out);
+    // Visible in Cloudflare › Workers › ohproclim › Logs (shape only, no text).
+    if (!text.trim()) console.error('[ai] empty answer', answerShape(out));
+    return text;
   } catch (err) {
     const msg = String((err as Error)?.message ?? err);
     console.error('[ai] Workers AI failed', msg);

@@ -71,16 +71,51 @@ export interface AiInvoiceDraft {
   lines: AiInvoiceLine[];
 }
 
-/** First JSON object of a model answer (models sometimes add ``` fences or words). */
-export function extractJson(raw: string): unknown {
-  const start = raw.indexOf('{');
-  const end = raw.lastIndexOf('}');
-  if (start < 0 || end <= start) return null;
-  try {
-    return JSON.parse(raw.slice(start, end + 1));
-  } catch {
-    return null;
+/** Model text without its "thinking" part (<think>…</think>, Gemma's channel markers). */
+function stripThinking(raw: string): string {
+  return raw
+    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .replace(/<\|channel\|?>[\s\S]*?<channel\|>/gi, '')
+    .replace(/^[\s\S]*<\/think>/i, '');
+}
+
+/** Every complete {...} object of a text, in order (braces inside strings ignored). */
+function jsonObjects(text: string): unknown[] {
+  const out: unknown[] = [];
+  for (let start = text.indexOf('{'); start >= 0 && out.length < 20; start = text.indexOf('{', start + 1)) {
+    let depth = 0;
+    let inStr = false;
+    for (let i = start; i < text.length; i++) {
+      const c = text[i];
+      if (inStr) {
+        if (c === '\\') i++;
+        else if (c === '"') inStr = false;
+      } else if (c === '"') inStr = true;
+      else if (c === '{') depth++;
+      else if (c === '}' && --depth === 0) {
+        try {
+          out.push(JSON.parse(text.slice(start, i + 1)));
+          start = i;
+        } catch {
+          // not JSON: try from the next brace
+        }
+        break;
+      }
+    }
   }
+  return out;
+}
+
+/**
+ * The JSON object of a model answer. Models sometimes add words, ``` fences,
+ * their reasoning or a copy of the example: the last object that has one of
+ * the `wanted` keys is kept (else the last object).
+ */
+export function extractJson(raw: string, wanted: string[] = []): unknown {
+  const objs = jsonObjects(stripThinking(raw)).filter((o) => o && typeof o === 'object' && !Array.isArray(o));
+  if (!objs.length) return null;
+  const withKey = objs.filter((o) => wanted.some((k) => k in (o as object)));
+  return (withKey.length ? withKey : objs)[(withKey.length ? withKey : objs).length - 1] ?? null;
 }
 
 const str = (v: unknown, max: number, multi = false) => {
@@ -104,7 +139,7 @@ function qty(v: unknown): string {
  * did not write is dropped (a price that is not in the text is never kept).
  */
 export function readInvoiceDraft(raw: string, sourceText: string): AiInvoiceDraft | null {
-  const o = extractJson(raw);
+  const o = extractJson(raw, ['lines', 'clientName']);
   if (!o || typeof o !== 'object') return null;
   const r = o as Record<string, unknown>;
   const L = INVOICE_LIMITS;
@@ -187,7 +222,7 @@ const ARABIC = /[؀-ۿ]/;
 
 /** Translations for the requested keys only, checked for the right script. */
 export function readTranslation(raw: string, fields: Record<string, string>, lang: 'ar' | 'en'): Record<string, string> | null {
-  const o = extractJson(raw);
+  const o = extractJson(raw, Object.keys(fields));
   if (!o || typeof o !== 'object') return null;
   const out: Record<string, string> = {};
   for (const k of Object.keys(fields)) {
@@ -217,18 +252,47 @@ export function improvePrompt(text: string): ChatMessage[] {
 }
 
 export function readImproved(raw: string): string | null {
-  const t = cleanText(raw.replace(/^```[a-z]*\n?|```$/g, '').replace(/^["«]\s*|\s*["»]$/g, '')).slice(0, AI_LIMITS.fieldChars);
+  const t = cleanText(stripThinking(raw).trim().replace(/^```[a-z]*\n?|```$/g, '').replace(/^["«]\s*|\s*["»]$/g, '')).slice(0, AI_LIMITS.fieldChars);
   return t || null;
 }
 
-/** Text of a Workers AI answer (classic `response` or OpenAI-style `choices`). */
+const partsText = (c: unknown): string =>
+  typeof c === 'string'
+    ? c
+    : Array.isArray(c)
+      ? c.map((p) => (typeof p === 'string' ? p : p && typeof p === 'object' ? String((p as { text?: unknown }).text ?? '') : '')).join('')
+      : '';
+
+/**
+ * Text of a Workers AI answer: classic `{ response }`, OpenAI-style
+ * `{ choices: [{ message: { content } }] }` (content as text or parts), or
+ * Responses-style `{ output: [{ content: [{ text }] }] }`. If the visible
+ * content is empty (a reasoning model that used all its tokens thinking),
+ * the reasoning text is returned so the JSON in it can still be found.
+ */
 export function answerText(out: unknown): string {
-  if (!out || typeof out !== 'object') return typeof out === 'string' ? out : '';
+  if (typeof out === 'string') return out;
+  if (!out || typeof out !== 'object') return '';
   const o = out as Record<string, unknown>;
-  if (typeof o['response'] === 'string') return o['response'];
+  if (o['result'] && typeof o['result'] === 'object') return answerText(o['result']);
+  if (typeof o['response'] === 'string' && o['response'].trim()) return o['response'];
   if (o['response'] && typeof o['response'] === 'object') return JSON.stringify(o['response']);
-  const c = (o['choices'] as { message?: { content?: unknown } }[] | undefined)?.[0]?.message?.content;
-  if (typeof c === 'string') return c;
+  const msg = (o['choices'] as { message?: Record<string, unknown>; text?: unknown }[] | undefined)?.[0];
+  if (msg) {
+    const content = partsText(msg.message?.['content']) || (typeof msg.text === 'string' ? msg.text : '');
+    if (content.trim()) return content;
+    const reasoning = partsText(msg.message?.['reasoning_content']) || partsText(msg.message?.['reasoning']);
+    if (reasoning.trim()) return reasoning;
+  }
   if (typeof o['output_text'] === 'string') return o['output_text'];
+  if (Array.isArray(o['output'])) return o['output'].map((x) => partsText((x as { content?: unknown })?.content)).join('');
   return '';
+}
+
+/** Short description of an answer's shape, for the server logs (no content). */
+export function answerShape(out: unknown): string {
+  if (!out || typeof out !== 'object') return typeof out;
+  const o = out as Record<string, unknown>;
+  const choice = (o['choices'] as { message?: object; finish_reason?: unknown }[] | undefined)?.[0];
+  return JSON.stringify({ keys: Object.keys(o), message: choice?.message ? Object.keys(choice.message) : undefined, finish: choice?.finish_reason ?? o['finish_reason'], usage: o['usage'] });
 }

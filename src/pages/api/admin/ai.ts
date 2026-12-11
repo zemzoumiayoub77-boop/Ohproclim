@@ -41,8 +41,12 @@ export const POST: APIRoute = ({ request }) =>
     switch (r['task']) {
       case 'invoice': {
         const text = inputText(r);
-        const draft = readInvoiceDraft(await runAi(invoicePrompt(text), { task: 'invoice', maxTokens: 900 }), text);
-        if (!draft || (!draft.lines.length && !draft.clientName && !draft.subject)) throw new AdminError(422, UNUSABLE);
+        const answer = await runAi(invoicePrompt(text), { task: 'invoice', maxTokens: 2000 });
+        const draft = readInvoiceDraft(answer, text);
+        if (!draft || (!draft.lines.length && !draft.clientName && !draft.subject)) {
+          console.error('[ai] unusable invoice answer', answer.length, JSON.stringify(answer.slice(0, 160)));
+          throw new AdminError(422, UNUSABLE);
+        }
         return json({ draft });
       }
       case 'translate': {

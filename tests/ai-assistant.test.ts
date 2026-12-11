@@ -82,7 +82,30 @@ describe('AI assistant: translation and clean-up', () => {
     expect(readImproved('   ')).toBeNull();
   });
 
+  it('finds the JSON after reasoning, an echoed example or fences', () => {
+    const user = 'Ayoub Zemzoumi, Meknas, Climatiseur gainable puissance 36000btu 4000 DH, Cuivre 5/8 3/8 5m 2000 DH, Pose 1200 DH';
+    const raw =
+      '<think>Format {"clientName":"","lines":[]} … le client est {Ayoub}</think>\n```json\n' +
+      JSON.stringify({
+        clientName: 'Ayoub Zemzoumi',
+        clientAddress: 'Meknès',
+        lines: [
+          { part: 'fournitures', description: 'Climatiseur gainable 36000 BTU', quantity: 1, unit: 'u', unitPrice: 4000 },
+          { part: 'fournitures', description: 'Cuivre 5/8 - 3/8', quantity: 5, unit: 'm', unitPrice: 400 },
+          { part: 'main_oeuvre', description: 'Pose', quantity: 1, unit: '', unitPrice: 1200 },
+        ],
+      }) +
+      '\n```';
+    const d = readInvoiceDraft(raw, user)!;
+    expect(d.clientName).toBe('Ayoub Zemzoumi');
+    expect(d.lines.map((l) => l.unitPrice)).toEqual(['4000,00', '400,00', '1200,00']);
+  });
+
   it('reads the answer of the different model formats', () => {
+    expect(answerText({ choices: [{ message: { content: [{ type: 'text', text: '{"a":' }, { type: 'text', text: '1}' }] } }] })).toBe('{"a":1}');
+    expect(answerText({ choices: [{ message: { content: null, reasoning_content: 'r' } }] })).toBe('r');
+    expect(answerText({ result: { response: 'c' } })).toBe('c');
+    expect(answerText({ output: [{ content: [{ text: 'd' }] }] })).toBe('d');
     expect(answerText({ response: 'a' })).toBe('a');
     expect(answerText({ response: { x: 1 } })).toBe('{"x":1}');
     expect(answerText({ choices: [{ message: { content: 'b' } }] })).toBe('b');

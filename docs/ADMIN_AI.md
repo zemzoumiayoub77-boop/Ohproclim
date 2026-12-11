@@ -38,9 +38,9 @@ Code : `src/lib/ai/assistant.ts` (consignes et vérifications),
   9 décembre 2026 ; les prix peuvent changer).
 - Modèle par défaut : `@cf/google/gemma-4-26b-a4b-it` (environ 9 100 neurons
   par million de mots-jetons en entrée, 27 300 en sortie), soit environ
-  **50 neurons au maximum par demande**.
-- Le site se limite lui-même à **150 demandes par jour**
-  (`AI_DAILY_LIMIT`, compteur dans D1) : environ 7 500 neurons au maximum,
+  **65 neurons au maximum par demande** (2 000 jetons de réponse au plus).
+- Le site se limite lui-même à **120 demandes par jour**
+  (`AI_DAILY_LIMIT`, compteur dans D1) : moins de 8 000 neurons au maximum,
   sous la limite gratuite. Au-delà, un message clair : « disponible demain ».
 - Ce n’est **pas illimité**. Pour un usage normal (quelques factures et
   traductions par jour) la limite n’est pas atteinte.
@@ -65,3 +65,10 @@ Code : `src/lib/ai/assistant.ts` (consignes et vérifications),
   simulées** (`AI_FAKE=1`, interdit en production par `check:prod`) : ils
   vérifient les formulaires et les garde-fous, **pas la qualité du vrai
   modèle**. Celle-ci se teste sur le site en ligne après déploiement.
+
+## En cas de « réponse non utilisable »
+
+Le serveur écrit dans Cloudflare › Workers › ohproclim › **Logs** une ligne
+`[ai] empty answer` (forme de la réponse, sans texte) ou
+`[ai] unusable invoice answer` (début de la réponse). Elle permet de voir si
+le modèle a répondu dans un format inattendu.
