@@ -89,7 +89,7 @@ export function setupDocActions() {
   const markSent = async (): Promise<string> => {
     if (!sentUrl) return '';
     try {
-      const r = await fetch(sentUrl, { method: 'POST' });
+      const r = await fetch(sentUrl, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
       const out = (await r.json()) as { requestDone?: boolean };
       return r.ok && out.requestDone ? ' La demande du client est passée en « Terminée ».' : '';
     } catch {

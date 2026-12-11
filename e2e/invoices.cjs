@@ -141,7 +141,7 @@ const NBSP = ' ';
   await page.goto(B + '/admin/clients');
   await hydrated(page);
   const cards = page.locator('[data-client]');
-  assert((await cards.count()) === 2, 'two clients added by the invoices');
+  assert((await cards.filter({ hasText: 'Hôtel Atlas' }).count()) === 1 && (await cards.filter({ hasText: 'Client Test' }).count()) === 1, 'both invoice clients added, once each');
   const atlas = cards.filter({ hasText: 'Hôtel Atlas' });
   assert((await atlas.innerText()).includes('1 facture') && (await atlas.innerText()).includes('+212612345678'), 'client card: phone and invoice count');
   await page.screenshot({ path: SHOTS + '05-clients.png', fullPage: true });
