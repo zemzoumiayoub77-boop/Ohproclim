@@ -27,6 +27,7 @@ function filledDb() {
     INSERT INTO admin_notifications (type, title, body, target_url, related_record_id, dedupe_key, read_at, push_status, push_sent) VALUES ('quote', 'Nouvelle demande de devis', 'Vous avez reçu « une » demande.', '/admin/quotes#devis-1', 1, 'quote:1', NULL, 'sent', 1);
     INSERT INTO push_subscriptions (endpoint, p256dh, auth, device_label) VALUES ('https://fcm.googleapis.com/fcm/send/x', '${'B'.repeat(87)}', 'AAAAAAAAAAAAAAAAAAAAAA', 'Téléphone d''Amine');
     INSERT INTO invoices (year, seq, number, issue_date, client_name, lines, tva_rate, total_ht, total_tva, total_ttc) VALUES (2026, 1, 'F-2026-001', '2026-12-05', 'Hôtel Atlas', '[{"part":"main_oeuvre","description":"Pose","quantity":1,"unit":"jour","unitPrice":80000}]', 20, 80000, 16000, 96000);
+    INSERT INTO estimates (year, seq, number, issue_date, valid_until, client_name, lines, tva_rate, total_ht, total_tva, total_ttc) VALUES (2026, 1, 'D-2026-001', '2026-12-04', '2027-01-03', 'Hôtel Atlas', '[{"part":"main_oeuvre","description":"Pose","quantity":1,"unit":"jour","unitPrice":80000}]', 20, 80000, 16000, 96000);
     INSERT INTO clients (name, phone) VALUES ('Hôtel Atlas', '+212612345678');
   `);
   return { d1, raw };

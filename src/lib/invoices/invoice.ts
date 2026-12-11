@@ -17,7 +17,8 @@ export const PART_LABEL: Record<InvoicePart, string> = {
   fournitures: 'Fournitures et matériel',
   main_oeuvre: 'Main-d’œuvre',
 };
-export type InvoiceStatus = 'unpaid' | 'paid' | 'cancelled';
+export type { InvoiceStatus } from '@/lib/invoices/kinds';
+import type { InvoiceStatus } from '@/lib/invoices/kinds';
 export const INVOICE_STATUSES: readonly InvoiceStatus[] = ['unpaid', 'paid', 'cancelled'];
 export const STATUS_LABEL: Record<InvoiceStatus, string> = { unpaid: 'À payer', paid: 'Payée', cancelled: 'Annulée' };
 
@@ -65,6 +66,10 @@ export interface InvoiceInput {
   paymentTerms: string;
   notes: string;
   quoteId: number | null;
+  /** Devis only: last day of validity ('' = not printed). */
+  validUntil: string;
+  /** Invoice only: the devis it was made from. */
+  estimateId: number | null;
 }
 
 export interface InvoiceTotals {
@@ -171,13 +176,17 @@ export function parseInvoiceInput(raw: unknown): InvoiceParse {
   });
   if (!rawLines.length || (!lines.length && !Object.keys(errors).some((e) => e.startsWith('lines.')))) errors['lines'] = 'Ajoutez au moins une ligne.';
 
-  const q = r['quoteId'];
-  const quoteId = typeof q === 'number' && Number.isInteger(q) && q > 0 ? q : null;
+  const id = (x: unknown) => (typeof x === 'number' && Number.isInteger(x) && x > 0 ? x : null);
+  const quoteId = id(r['quoteId']);
+  const estimateId = id(r['estimateId']);
+  const validUntil = cleanLine(r['validUntil']);
+  if (validUntil && !isValidDate(validUntil)) errors['validUntil'] = 'Date non valide.';
+  else if (validUntil && isValidDate(issueDate) && validUntil < issueDate) errors['validUntil'] = 'La date de validité doit suivre la date du devis.';
 
   if (Object.keys(errors).length) return { ok: false, errors };
   return {
     ok: true,
-    value: { issueDate, clientName, clientAddress, clientPhone, clientEmail, clientIce, subject, lines, tvaRate: tva!, paymentTerms, notes, quoteId },
+    value: { issueDate, clientName, clientAddress, clientPhone, clientEmail, clientIce, subject, lines, tvaRate: tva!, paymentTerms, notes, quoteId, validUntil, estimateId },
   };
 }
 

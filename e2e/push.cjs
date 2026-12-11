@@ -360,7 +360,7 @@ const FAKE_PUSH_MANAGER = (origin) => `(() => {
   await pp.screenshot({ path: SHOTS + '08-iphone-tableau-de-bord.png' });
   await pp.getByRole('navigation', { name: 'Raccourcis' }).getByRole('button', { name: 'Menu' }).click();
   await pp.getByRole('navigation', { name: 'Administration' }).waitFor();
-  assert((await pp.getByRole('navigation', { name: 'Administration' }).getByRole('link').count()) === 11, 'phone: the drawer menu has every section');
+  assert((await pp.getByRole('navigation', { name: 'Administration' }).getByRole('link').count()) === 12, 'phone: the drawer menu has every section');
   await pp.screenshot({ path: SHOTS + '09-iphone-menu.png' });
   await pp.keyboard.press('Escape');
   assert(!(await pp.getByRole('navigation', { name: 'Administration' }).isVisible()), 'Escape closes the menu');

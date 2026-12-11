@@ -5,24 +5,22 @@
  * The number is given by the server when the invoice is first saved.
  */
 import { useMemo, useRef, useState } from 'react';
-import { Plus, Printer, Save, Trash2 } from 'lucide-react';
+import { Plus, Printer, Receipt, Save, Trash2 } from 'lucide-react';
 import {
   centimesToInput,
   computeTotals,
   formatMad,
   INVOICE_LIMITS as L,
   INVOICE_PARTS,
-  INVOICE_STATUSES,
   lineTotal,
   PART_LABEL,
   parseDecimal,
-  STATUS_LABEL,
   toCentimes,
   type CatalogueItem,
   type InvoiceLine,
   type InvoicePart,
-  type InvoiceStatus,
 } from '@/lib/invoices/invoice';
+import { DOC, type DocKind, type DocStatus } from '@/lib/invoices/kinds';
 import type { Invoice } from '@/lib/server/invoices';
 import { api, ApiError } from './api';
 import { btn, ConfirmDialog, Notice, type NoticeState } from './ui';
@@ -57,6 +55,8 @@ export interface InvoiceDraft {
   notes: string;
   quoteId: number | null;
   lines: InvoiceLine[];
+  validUntil?: string;
+  estimateId?: number | null;
 }
 
 // Line keys (also used in the field ids) are numbered from 0 in each editor, so
@@ -88,7 +88,20 @@ function Field(props: { id: string; label: string; error?: string | undefined; h
   );
 }
 
-export default function InvoiceEditor(props: { invoice: Invoice | null; draft: InvoiceDraft; catalogue?: CatalogueItem[]; clients?: SavedClient[]; created?: boolean; canDelete?: boolean }) {
+export default function InvoiceEditor(props: {
+  /** 'estimate' for a devis (default: invoice). */
+  kind?: DocKind;
+  invoice: Invoice | null;
+  draft: InvoiceDraft;
+  catalogue?: CatalogueItem[];
+  clients?: SavedClient[];
+  created?: boolean;
+  canDelete?: boolean;
+  /** Devis: the invoice already made from it. */
+  linkedInvoice?: { id: number; number: string } | null;
+}) {
+  const kind = props.kind ?? 'invoice';
+  const W = DOC[kind];
   const inv = props.invoice;
   const catalogue = props.catalogue ?? [];
   const d = props.draft;
@@ -103,12 +116,13 @@ export default function InvoiceEditor(props: { invoice: Invoice | null; draft: I
     tvaRate: String(d.tvaRate).replace('.', ','),
     paymentTerms: d.paymentTerms,
     notes: d.notes,
+    validUntil: d.validUntil ?? '',
   });
   const [lines, setLines] = useState<LineForm[]>(() => (d.lines.length ? d.lines.map(toForm) : [blank(0, 'fournitures'), blank(1, 'main_oeuvre')]));
   const nextKey = useRef(Math.max(d.lines.length, 2));
-  const [status, setStatus] = useState<InvoiceStatus>(inv?.status ?? 'unpaid');
+  const [status, setStatus] = useState<DocStatus>(inv?.status ?? W.defaultStatus);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [notice, setNotice] = useState<NoticeState | null>(props.created ? { kind: 'success', text: `Facture ${inv?.number ?? ''} créée. Vous pouvez l’imprimer.` } : null);
+  const [notice, setNotice] = useState<NoticeState | null>(props.created ? { kind: 'success', text: `${W.label} ${inv?.number ?? ''} ${W.created}. Vous pouvez l’imprimer ou l’envoyer sur WhatsApp.` } : null);
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(!inv);
   const [askDelete, setAskDelete] = useState(false);
@@ -165,22 +179,24 @@ export default function InvoiceEditor(props: { invoice: Invoice | null; draft: I
       ...v,
       tvaRate: v.tvaRate,
       quoteId: d.quoteId,
+      estimateId: d.estimateId ?? null,
       lines: lines.map((l) => ({ part: l.part, description: l.description, quantity: l.quantity, unit: l.unit, unitPrice: l.unitPrice })),
     };
     try {
       if (!inv) {
-        const out = await api<{ invoice: Invoice }>('POST', '/api/admin/invoices', body);
-        window.location.assign(thenPrint ? `/admin/invoices/${out.invoice.id}/print` : `/admin/invoices/${out.invoice.id}?created=1`);
+        const out = await api<{ invoice?: Invoice; estimate?: Invoice }>('POST', W.api, body);
+        const id = (out.invoice ?? out.estimate)!.id;
+        window.location.assign(thenPrint ? `${W.base}/${id}/print` : `${W.base}/${id}?created=1`);
         return;
       }
-      await api<{ invoice: Invoice }>('PUT', `/api/admin/invoices/${inv.id}`, body);
+      await api('PUT', `${W.api}/${inv.id}`, body);
       setErrors({});
       setDirty(false);
       if (thenPrint) {
-        window.location.assign(`/admin/invoices/${inv.id}/print`);
+        window.location.assign(`${W.base}/${inv.id}/print`);
         return;
       }
-      setNotice({ kind: 'success', text: `Facture ${inv.number} enregistrée.` });
+      setNotice({ kind: 'success', text: `${W.label} ${inv.number} ${W.saved}.` });
     } catch (e) {
       const err = e as ApiError;
       setErrors(err.fields ?? {});
@@ -191,13 +207,13 @@ export default function InvoiceEditor(props: { invoice: Invoice | null; draft: I
     }
   }
 
-  async function changeStatus(s: InvoiceStatus) {
+  async function changeStatus(s: DocStatus) {
     if (!inv) return;
     setBusy(true);
     try {
-      await api('PATCH', `/api/admin/invoices/${inv.id}`, { status: s });
+      await api('PATCH', `${W.api}/${inv.id}`, { status: s });
       setStatus(s);
-      setNotice({ kind: 'success', text: `Facture ${inv.number} : ${STATUS_LABEL[s].toLowerCase()}.` });
+      setNotice({ kind: 'success', text: `${W.label} ${inv.number} : ${(W.statusLabel[s] ?? s).toLowerCase()}.` });
     } catch (e) {
       setNotice({ kind: 'error', text: (e as ApiError).message });
     } finally {
@@ -209,8 +225,8 @@ export default function InvoiceEditor(props: { invoice: Invoice | null; draft: I
     if (!inv) return;
     setBusy(true);
     try {
-      await api('DELETE', `/api/admin/invoices/${inv.id}`);
-      window.location.assign('/admin/invoices?deleted=' + encodeURIComponent(inv.number));
+      await api('DELETE', `${W.api}/${inv.id}`);
+      window.location.assign(`${W.base}?deleted=` + encodeURIComponent(inv.number));
     } catch (e) {
       setAskDelete(false);
       setNotice({ kind: 'error', text: (e as ApiError).message });
@@ -221,24 +237,24 @@ export default function InvoiceEditor(props: { invoice: Invoice | null; draft: I
   return (
     <div>
       <div className="flex flex-wrap items-center gap-3">
-        <a href="/admin/invoices" className="text-sm font-semibold text-brand-700 hover:text-brand-800">
-          ← Toutes les factures
+        <a href={W.base} className="text-sm font-semibold text-brand-700 hover:text-brand-800">
+          {kind === 'estimate' ? '← Tous les devis' : '← Toutes les factures'}
         </a>
       </div>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold sm:text-3xl">{inv ? `Facture ${inv.number}` : 'Nouvelle facture'}</h1>
-          <p className="mt-1 text-sm text-mist-600">{inv ? 'Le numéro ne change pas.' : 'Le numéro (F-année-001, 002…) est donné à l’enregistrement.'}</p>
+          <h1 className="text-2xl font-bold sm:text-3xl">{inv ? `${W.label} ${inv.number}` : W.newLabel}</h1>
+          <p className="mt-1 text-sm text-mist-600">{inv ? 'Le numéro ne change pas.' : `Le numéro (${W.prefix}-année-001, 002…) est donné à l’enregistrement.`}</p>
         </div>
         {inv && (
           <div className="flex items-center gap-2">
             <label htmlFor="inv-status" className="text-sm font-semibold">
               Statut
             </label>
-            <select id="inv-status" value={status} disabled={busy} onChange={(e) => changeStatus(e.target.value as InvoiceStatus)} className="rounded-xl border-0 py-2 ps-3 pe-8 text-sm font-semibold ring-1 ring-mist-300 focus:ring-2 focus:ring-brand-600">
-              {INVOICE_STATUSES.map((s) => (
+            <select id="inv-status" value={status} disabled={busy} onChange={(e) => changeStatus(e.target.value as DocStatus)} className="rounded-xl border-0 py-2 ps-3 pe-8 text-sm font-semibold ring-1 ring-mist-300 focus:ring-2 focus:ring-brand-600">
+              {W.statuses.map((s) => (
                 <option key={s} value={s}>
-                  {STATUS_LABEL[s]}
+                  {W.statusLabel[s]}
                 </option>
               ))}
             </select>
@@ -260,7 +276,7 @@ export default function InvoiceEditor(props: { invoice: Invoice | null; draft: I
       >
         <section className="rounded-3xl bg-white p-5 shadow-card ring-1 ring-mist-200/80 sm:p-6" aria-labelledby="inv-client">
           <h2 id="inv-client" className="text-lg font-bold">
-            Client et facture
+            {kind === 'estimate' ? 'Client et devis' : 'Client et facture'}
           </h2>
           {!inv && (props.clients?.length ?? 0) > 0 && (
             <div className="mt-4">
@@ -292,9 +308,14 @@ export default function InvoiceEditor(props: { invoice: Invoice | null; draft: I
             <Field id="inv-name" label="Nom du client *" error={errors['clientName']}>
               {(a) => <input {...a} className={input} value={v.clientName} maxLength={L.clientName} onChange={(e) => set('clientName', e.target.value)} dir="auto" autoComplete="off" />}
             </Field>
-            <Field id="inv-date" label="Date de la facture *" error={errors['issueDate']}>
+            <Field id="inv-date" label={kind === 'estimate' ? 'Date du devis *' : 'Date de la facture *'} error={errors['issueDate']}>
               {(a) => <input {...a} type="date" className={input} value={v.issueDate} onChange={(e) => set('issueDate', e.target.value)} />}
             </Field>
+            {kind === 'estimate' && (
+              <Field id="inv-valid" label="Valable jusqu’au" error={errors['validUntil']} hint="Imprimé sur le devis. Vide : pas de date de validité.">
+                {(a) => <input {...a} type="date" className={input} value={v.validUntil} min={v.issueDate} onChange={(e) => set('validUntil', e.target.value)} />}
+              </Field>
+            )}
             <Field id="inv-phone" label="Téléphone" error={errors['clientPhone']}>
               {(a) => <input {...a} className={input} value={v.clientPhone} maxLength={L.clientPhone} onChange={(e) => set('clientPhone', e.target.value)} dir="ltr" inputMode="tel" autoComplete="off" />}
             </Field>
@@ -401,13 +422,13 @@ export default function InvoiceEditor(props: { invoice: Invoice | null; draft: I
             <h2 id="inv-totals" className="text-lg font-bold">
               Totaux et conditions
             </h2>
-            <Field id="inv-tva" label="TVA (%)" error={errors['tvaRate']} hint="Mettre 0 si la facture est sans TVA." className="max-w-40">
+            <Field id="inv-tva" label="TVA (%)" error={errors['tvaRate']} hint="Mettre 0 si le document est sans TVA." className="max-w-40">
               {(a) => <input {...a} className={`${input} text-end tabular-nums`} value={v.tvaRate} onChange={(e) => set('tvaRate', e.target.value)} inputMode="decimal" dir="ltr" />}
             </Field>
             <Field id="inv-terms" label="Conditions de paiement" error={errors['paymentTerms']} hint="Ex. : Paiement à réception, par virement ou en espèces.">
               {(a) => <input {...a} className={input} value={v.paymentTerms} maxLength={L.paymentTerms} onChange={(e) => set('paymentTerms', e.target.value)} />}
             </Field>
-            <Field id="inv-notes" label="Remarques (imprimées sur la facture)" error={errors['notes']}>
+            <Field id="inv-notes" label={kind === 'estimate' ? 'Remarques (imprimées sur le devis)' : 'Remarques (imprimées sur la facture)'} error={errors['notes']}>
               {(a) => <textarea {...a} rows={3} className={input} value={v.notes} maxLength={L.notes} onChange={(e) => set('notes', e.target.value)} dir="auto" />}
             </Field>
           </div>
@@ -440,18 +461,31 @@ export default function InvoiceEditor(props: { invoice: Invoice | null; draft: I
         <div className="sticky bottom-20 z-10 flex flex-wrap gap-2 rounded-2xl bg-white/95 p-3 shadow-lift ring-1 ring-mist-200 backdrop-blur lg:bottom-4">
           <button type="submit" className={`${btn.base} ${btn.primary}`} disabled={busy}>
             <Save className="size-4" aria-hidden="true" />
-            {busy ? 'Enregistrement…' : inv ? 'Enregistrer' : 'Créer la facture'}
+            {busy ? 'Enregistrement…' : inv ? 'Enregistrer' : W.create}
           </button>
           {inv && !dirty ? (
-            <a href={`/admin/invoices/${inv.id}/print`} className={`${btn.base} ${btn.secondary}`}>
+            <a href={`${W.base}/${inv.id}/print`} className={`${btn.base} ${btn.secondary}`}>
               <Printer className="size-4" aria-hidden="true" />
-              Imprimer / PDF
+              Imprimer · PDF · WhatsApp
             </a>
           ) : (
             <button type="button" className={`${btn.base} ${btn.secondary}`} disabled={busy} onClick={() => void save(true)}>
               <Printer className="size-4" aria-hidden="true" />
               {inv ? 'Enregistrer et imprimer' : 'Créer et imprimer'}
             </button>
+          )}
+          {kind === 'estimate' && inv && !dirty && (
+            props.linkedInvoice ? (
+              <a href={`/admin/invoices/${props.linkedInvoice.id}`} className={`${btn.base} ${btn.secondary}`}>
+                <Receipt className="size-4" aria-hidden="true" />
+                Facture {props.linkedInvoice.number}
+              </a>
+            ) : (
+              <a href={`/admin/invoices/new?devis-doc=${inv.id}`} className={`${btn.base} ${btn.success}`}>
+                <Receipt className="size-4" aria-hidden="true" />
+                Transformer en facture
+              </a>
+            )
           )}
           {inv && props.canDelete && (
             <button type="button" className={`${btn.base} ${btn.dangerGhost} ms-auto`} disabled={busy} onClick={() => setAskDelete(true)}>
@@ -462,8 +496,10 @@ export default function InvoiceEditor(props: { invoice: Invoice | null; draft: I
         </div>
       </form>
 
-      <ConfirmDialog open={askDelete} title={`Supprimer la facture ${inv?.number ?? ''} ?`} confirmLabel="Supprimer définitivement" busy={busy} onConfirm={() => void remove()} onCancel={() => setAskDelete(false)}>
-        C’est la dernière facture de l’année : son numéro sera réutilisé par la prochaine facture. Pour une facture déjà remise au client, choisissez plutôt le statut « Annulée ».
+      <ConfirmDialog open={askDelete} title={`Supprimer ${W.the} ${inv?.number ?? ''} ?`} confirmLabel="Supprimer définitivement" busy={busy} onConfirm={() => void remove()} onCancel={() => setAskDelete(false)}>
+        {kind === 'estimate'
+          ? 'Le devis est supprimé définitivement. La facture faite à partir de ce devis, s’il y en a une, est gardée.'
+          : 'C’est la dernière facture de l’année : son numéro sera réutilisé par la prochaine facture. Pour une facture déjà remise au client, choisissez plutôt le statut « Annulée ».'}
       </ConfirmDialog>
     </div>
   );

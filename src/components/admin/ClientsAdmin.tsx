@@ -4,7 +4,7 @@
  * delete cards here. Deleting a card never touches the invoices.
  */
 import { useMemo, useState } from 'react';
-import { Pencil, Phone, Plus, Receipt, Save, Trash2, Users } from 'lucide-react';
+import { ClipboardList, Pencil, Phone, Plus, Receipt, Save, Trash2, Users } from 'lucide-react';
 import { CLIENT_NOTES_MAX, type ClientInput } from '@/lib/invoices/client';
 import { formatMad, INVOICE_LIMITS as L } from '@/lib/invoices/invoice';
 import type { Client } from '@/lib/server/clients';
@@ -183,6 +183,10 @@ export default function ClientsAdmin({ clients: initial }: { clients: Client[] }
                     {c.notes && <p dir="auto" className="text-start whitespace-pre-line text-mist-500">{c.notes}</p>}
                   </div>
                   <div className="mt-3 flex flex-wrap gap-2">
+                    <a href={`/admin/estimates/new?client=${c.id}`} className={`${btn.base} ${btn.secondary}`}>
+                      <ClipboardList className="size-4" aria-hidden="true" />
+                      Nouveau devis
+                    </a>
                     <a href={`/admin/invoices/new?client=${c.id}`} className={`${btn.base} ${btn.secondary}`}>
                       <Receipt className="size-4" aria-hidden="true" />
                       Nouvelle facture

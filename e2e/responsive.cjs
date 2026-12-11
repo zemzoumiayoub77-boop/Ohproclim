@@ -54,7 +54,7 @@ const hydrated = (pg) => pg.waitForFunction(() => ![...document.querySelectorAll
   const projectHref = await setup.locator('a[href^="/admin/projects/"]:not([href$="/new"])').first().getAttribute('href').catch(() => null);
   await setup.context().close();
 
-  const admin = ['/admin', '/admin/notifications', '/admin/quotes', '/admin/invoices', '/admin/invoices/new', '/admin/clients', `/admin/invoices/${inv.id}`, `/admin/invoices/${inv.id}/print`, '/admin/reviews', '/admin/projects', '/admin/projects/new', ...(projectHref ? [projectHref] : []), '/admin/services', '/admin/faq', '/admin/company', '/admin/app'];
+  const admin = ['/admin', '/admin/notifications', '/admin/quotes', '/admin/invoices', '/admin/invoices/new', '/admin/estimates', '/admin/estimates/new', '/admin/clients', `/admin/invoices/${inv.id}`, `/admin/invoices/${inv.id}/print`, '/admin/reviews', '/admin/projects', '/admin/projects/new', ...(projectHref ? [projectHref] : []), '/admin/services', '/admin/faq', '/admin/company', '/admin/app'];
   const site = ['/fr/', '/ar/', '/fr/services/', '/fr/realisations/', '/fr/contact/', '/ar/contact/', '/fr/avis/', '/fr/a-propos/', '/fr/faq/'];
 
   for (const width of WIDTHS) {

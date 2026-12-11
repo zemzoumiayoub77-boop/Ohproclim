@@ -1,17 +1,22 @@
 /**
- * Invoices (factures) of /admin: storage in D1 (migration 0006).
+ * Devis (estimates, migration 0008) and factures (invoices, migration 0006)
+ * of /admin: storage in D1. Both have the same content; the table, number
+ * prefix and statuses differ (src/lib/invoices/kinds.ts).
  *
- * Numbers: F-<year of the invoice date>-<001, 002…>, given by the server in
- * the same SQL statement that inserts the row (no two invoices can get the
- * same number, no gap). The number never changes afterwards, so the invoice
- * date can only move within the same year. Only the last invoice of a year
- * can be deleted; any other one is marked "Annulée" to keep the series whole.
+ * Numbers: F-<year of the date>-<001, 002…> (D-… for a devis), given by the
+ * server in the same SQL statement that inserts the row (no two documents
+ * can get the same number, no gap). The number never changes afterwards, so
+ * the date can only move within the same year. Only the last invoice of a
+ * year can be deleted (any other one is marked "Annulée"); a devis can be
+ * deleted at any time.
  */
-import { catalogueToText, computeTotals, INVOICE_STATUSES, invoiceNumber, settingsFromStored, type InvoiceInput, type InvoiceLine, type InvoiceSettings, type InvoiceStatus } from '@/lib/invoices/invoice';
+import { computeTotals, catalogueToText, settingsFromStored, type InvoiceInput, type InvoiceLine, type InvoiceSettings } from '@/lib/invoices/invoice';
+import { addDays, DOC, docNumber, type DocKind, type DocStatus, type InvoiceStatus } from '@/lib/invoices/kinds';
 import { AdminError, type Db } from '@/lib/server/admin-projects';
 import { clientForInvoice } from '@/lib/server/clients';
 
 export interface Invoice extends InvoiceInput {
+  kind: DocKind;
   id: number;
   number: string;
   year: number;
@@ -19,9 +24,11 @@ export interface Invoice extends InvoiceInput {
   totalHt: number;
   totalTva: number;
   totalTtc: number;
-  status: InvoiceStatus;
+  status: DocStatus;
   /** Card in admin › Clients (null: deleted or never linked). */
   clientId: number | null;
+  /** Devis only: the invoice made from it. */
+  invoiceId: number | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -34,6 +41,7 @@ interface Row {
   seq: number;
   number: string;
   issue_date: string;
+  valid_until?: string;
   client_name: string;
   client_address: string;
   client_phone: string;
@@ -47,14 +55,16 @@ interface Row {
   total_ttc: number;
   payment_terms: string;
   notes: string;
-  status: InvoiceStatus;
+  status: DocStatus;
   quote_id: number | null;
   client_id: number | null;
+  estimate_id?: number | null;
+  invoice_id?: number | null;
   created_at: string;
   updated_at: string;
 }
 
-function fromRow(r: Row): Invoice {
+function fromRow(kind: DocKind, r: Row): Invoice {
   let lines: InvoiceLine[] = [];
   try {
     lines = JSON.parse(r.lines) as InvoiceLine[];
@@ -62,11 +72,13 @@ function fromRow(r: Row): Invoice {
     lines = [];
   }
   return {
+    kind,
     id: r.id,
     number: r.number,
     year: r.year,
     seq: r.seq,
     issueDate: r.issue_date,
+    validUntil: r.valid_until ?? '',
     clientName: r.client_name,
     clientAddress: r.client_address,
     clientPhone: r.client_phone,
@@ -83,101 +95,137 @@ function fromRow(r: Row): Invoice {
     status: r.status,
     quoteId: r.quote_id,
     clientId: r.client_id ?? null,
+    estimateId: r.estimate_id ?? null,
+    invoiceId: r.invoice_id ?? null,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   };
 }
 
-export async function listInvoices(db: Db, limit = 500): Promise<InvoiceSummary[]> {
-  const { results } = await db
-    .prepare('SELECT id, number, issue_date, client_name, subject, total_ttc, status, client_id FROM invoices ORDER BY year DESC, seq DESC LIMIT ?1')
-    .bind(limit)
-    .all<Pick<Row, 'id' | 'number' | 'issue_date' | 'client_name' | 'subject' | 'total_ttc' | 'status' | 'client_id'>>();
+// Fixed SQL text for each table (the table names are constants, never input).
+const COMMON = 'issue_date, client_name, client_address, client_phone, client_email, client_ice, subject, lines, tva_rate, total_ht, total_tva, total_ttc, payment_terms, notes, quote_id';
+function statements(table: 'invoices' | 'estimates', prefix: 'F' | 'D', extra: 'estimate_id' | 'valid_until') {
+  return {
+    list: `SELECT id, number, issue_date, client_name, subject, total_ttc, status, client_id FROM ${table} ORDER BY year DESC, seq DESC LIMIT ?1`,
+    get: `SELECT * FROM ${table} WHERE id = ?1`,
+    insert: `INSERT INTO ${table} (year, seq, number, ${COMMON}, ${extra})
+       SELECT CAST(?1 AS INTEGER), n, printf('${prefix}-%d-%03d', CAST(?1 AS INTEGER), n), ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17
+         FROM (SELECT CAST(COALESCE(MAX(seq), 0) + 1 AS INTEGER) AS n FROM ${table} WHERE year = CAST(?1 AS INTEGER))
+       RETURNING *`,
+    update: `UPDATE ${table} SET issue_date = ?2, client_name = ?3, client_address = ?4, client_phone = ?5, client_email = ?6, client_ice = ?7, subject = ?8, lines = ?9,
+              tva_rate = ?10, total_ht = ?11, total_tva = ?12, total_ttc = ?13, payment_terms = ?14, notes = ?15${extra === 'valid_until' ? ', valid_until = ?16' : ''},
+              updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now')
+        WHERE id = ?1`,
+    status: `UPDATE ${table} SET status = ?2, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ?1`,
+    client: `UPDATE ${table} SET client_id = ?2 WHERE id = ?1`,
+    maxSeq: `SELECT MAX(seq) AS m FROM ${table} WHERE year = ?1`,
+    delete: `DELETE FROM ${table} WHERE id = ?1`,
+  };
+}
+const DOC_SQL = { invoice: statements('invoices', 'F', 'estimate_id'), estimate: statements('estimates', 'D', 'valid_until') };
+
+export async function listDocs(db: Db, kind: DocKind, limit = 500): Promise<InvoiceSummary[]> {
+  const { results } = await db.prepare(DOC_SQL[kind].list).bind(limit).all<Pick<Row, 'id' | 'number' | 'issue_date' | 'client_name' | 'subject' | 'total_ttc' | 'status' | 'client_id'>>();
   return results.map((r) => ({ id: r.id, number: r.number, issueDate: r.issue_date, clientName: r.client_name, subject: r.subject, totalTtc: r.total_ttc, status: r.status, clientId: r.client_id ?? null }));
 }
 
-export async function getInvoice(db: Db, id: number): Promise<Invoice | null> {
-  const r = await db.prepare('SELECT * FROM invoices WHERE id = ?1').bind(id).first<Row>();
-  return r ? fromRow(r) : null;
+export async function getDoc(db: Db, kind: DocKind, id: number): Promise<Invoice | null> {
+  const r = await db.prepare(DOC_SQL[kind].get).bind(id).first<Row>();
+  return r ? fromRow(kind, r) : null;
 }
 
-async function mustGet(db: Db, id: number): Promise<Invoice> {
-  const inv = await getInvoice(db, id);
-  if (!inv) throw new AdminError(404, 'Facture introuvable.');
-  return inv;
+async function mustGet(db: Db, kind: DocKind, id: number): Promise<Invoice> {
+  const doc = await getDoc(db, kind, id);
+  if (!doc) throw new AdminError(404, `${DOC[kind].label} introuvable.`);
+  return doc;
 }
 
 const yearOf = (date: string) => Number(date.slice(0, 4));
 
 /** `v` must come from parseInvoiceInput. */
-export async function createInvoice(db: Db, v: InvoiceInput): Promise<Invoice> {
+export async function createDoc(db: Db, kind: DocKind, v: InvoiceInput): Promise<Invoice> {
   const t = computeTotals(v.lines, v.tvaRate);
   const year = yearOf(v.issueDate);
+  let quoteId = v.quoteId;
+  const estimate = kind === 'invoice' && v.estimateId !== null ? await getDoc(db, 'estimate', v.estimateId) : null;
+  if (estimate && quoteId === null) quoteId = estimate.quoteId;
   // Next number of that year, computed and inserted in one statement (atomic in SQLite/D1).
   const row = await db
-    .prepare(
-      `INSERT INTO invoices (year, seq, number, issue_date, client_name, client_address, client_phone, client_email, client_ice, subject, lines, tva_rate, total_ht, total_tva, total_ttc, payment_terms, notes, quote_id)
-       SELECT CAST(?1 AS INTEGER), n, printf('F-%d-%03d', CAST(?1 AS INTEGER), n), ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16
-         FROM (SELECT CAST(COALESCE(MAX(seq), 0) + 1 AS INTEGER) AS n FROM invoices WHERE year = CAST(?1 AS INTEGER))
-       RETURNING *`,
-    )
-    .bind(year, v.issueDate, v.clientName, v.clientAddress, v.clientPhone, v.clientEmail, v.clientIce, v.subject, JSON.stringify(v.lines), v.tvaRate, t.ht, t.tva, t.ttc, v.paymentTerms, v.notes, v.quoteId)
+    .prepare(DOC_SQL[kind].insert)
+    .bind(year, v.issueDate, v.clientName, v.clientAddress, v.clientPhone, v.clientEmail, v.clientIce, v.subject, JSON.stringify(v.lines), v.tvaRate, t.ht, t.tva, t.ttc, v.paymentTerms, v.notes, quoteId, kind === 'invoice' ? (estimate?.id ?? null) : v.validUntil)
     .first<Row>();
-  if (!row) throw new AdminError(500, 'La facture n’a pas pu être enregistrée.');
-  // The SQL builds the same text as invoiceNumber(); checked by a test.
-  if (row.number !== invoiceNumber(row.year, row.seq)) console.warn('[invoices] unexpected number format', row.number);
-  await linkClient(db, row.id, v);
-  // The quote request it came from is done: it leaves the list of requests in progress.
-  if (v.quoteId !== null)
-    await db.prepare("UPDATE quote_requests SET status = 'done', updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ?1 AND status IN ('new','contacted')").bind(v.quoteId).run();
-  return mustGet(db, row.id);
+  if (!row) throw new AdminError(500, 'Le document n’a pas pu être enregistré.');
+  // The SQL builds the same text as docNumber(); checked by a test.
+  if (row.number !== docNumber(kind, row.year, row.seq)) console.warn('[documents] unexpected number format', row.number);
+  await linkClient(db, kind, row.id, v);
+  if (kind === 'invoice') {
+    // The devis it comes from is accepted and points to it.
+    if (estimate) await db.prepare("UPDATE estimates SET status = 'accepted', invoice_id = ?2, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ?1").bind(estimate.id, row.id).run();
+    // The website request it answers is done: it leaves the requests « à traiter ».
+    if (quoteId !== null) await db.prepare("UPDATE quote_requests SET status = 'done' WHERE id = ?1 AND status IN ('new','contacted')").bind(quoteId).run();
+  } else if (quoteId !== null) {
+    // A devis was made for the request: the client has been answered.
+    await db.prepare("UPDATE quote_requests SET status = 'contacted' WHERE id = ?1 AND status = 'new'").bind(quoteId).run();
+  }
+  return mustGet(db, kind, row.id);
 }
 
-/** Creates or completes the client card of the invoice and links them. */
-async function linkClient(db: Db, invoiceId: number, v: InvoiceInput): Promise<void> {
+/** Creates or completes the client card of the document and links them. */
+async function linkClient(db: Db, kind: DocKind, id: number, v: InvoiceInput): Promise<void> {
   const clientId = await clientForInvoice(db, v);
-  await db.prepare('UPDATE invoices SET client_id = ?2 WHERE id = ?1').bind(invoiceId, clientId).run();
+  await db.prepare(DOC_SQL[kind].client).bind(id, clientId).run();
 }
 
-export async function updateInvoice(db: Db, id: number, v: InvoiceInput): Promise<Invoice> {
-  const cur = await mustGet(db, id);
+export async function updateDoc(db: Db, kind: DocKind, id: number, v: InvoiceInput): Promise<Invoice> {
+  const cur = await mustGet(db, kind, id);
   if (yearOf(v.issueDate) !== cur.year)
-    throw new AdminError(400, `La facture ${cur.number} appartient à l’année ${cur.year} : choisissez une date en ${cur.year}, ou créez une nouvelle facture.`, {
+    throw new AdminError(400, `${DOC[kind].label} ${cur.number} appartient à l’année ${cur.year} : choisissez une date en ${cur.year}, ou créez un nouveau document.`, {
       issueDate: `Date en ${cur.year} uniquement (numéro ${cur.number}).`,
     });
   const t = computeTotals(v.lines, v.tvaRate);
-  await db
-    .prepare(
-      `UPDATE invoices SET issue_date = ?2, client_name = ?3, client_address = ?4, client_phone = ?5, client_email = ?6, client_ice = ?7, subject = ?8, lines = ?9,
-              tva_rate = ?10, total_ht = ?11, total_tva = ?12, total_ttc = ?13, payment_terms = ?14, notes = ?15,
-              updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now')
-        WHERE id = ?1`,
-    )
-    .bind(id, v.issueDate, v.clientName, v.clientAddress, v.clientPhone, v.clientEmail, v.clientIce, v.subject, JSON.stringify(v.lines), v.tvaRate, t.ht, t.tva, t.ttc, v.paymentTerms, v.notes)
-    .run();
-  await linkClient(db, id, v);
-  return mustGet(db, id);
+  const args: unknown[] = [id, v.issueDate, v.clientName, v.clientAddress, v.clientPhone, v.clientEmail, v.clientIce, v.subject, JSON.stringify(v.lines), v.tvaRate, t.ht, t.tva, t.ttc, v.paymentTerms, v.notes];
+  if (kind === 'estimate') args.push(v.validUntil);
+  await db.prepare(DOC_SQL[kind].update).bind(...args).run();
+  await linkClient(db, kind, id, v);
+  return mustGet(db, kind, id);
 }
 
-export async function setInvoiceStatus(db: Db, id: number, status: unknown): Promise<Invoice> {
-  if (!INVOICE_STATUSES.includes(status as InvoiceStatus)) throw new AdminError(400, 'Statut inconnu.');
-  await mustGet(db, id);
-  await db.prepare("UPDATE invoices SET status = ?2, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ?1").bind(id, status).run();
-  return mustGet(db, id);
+export async function setDocStatus(db: Db, kind: DocKind, id: number, status: unknown): Promise<Invoice> {
+  if (!DOC[kind].statuses.includes(status as DocStatus)) throw new AdminError(400, 'Statut inconnu.');
+  await mustGet(db, kind, id);
+  await db.prepare(DOC_SQL[kind].status).bind(id, status).run();
+  return mustGet(db, kind, id);
 }
 
-/** True when no later invoice exists in the same year (it can then be deleted). */
-export async function isLastOfYear(db: Db, inv: Pick<Invoice, 'year' | 'seq'>): Promise<boolean> {
-  const r = await db.prepare('SELECT MAX(seq) AS m FROM invoices WHERE year = ?1').bind(inv.year).first<{ m: number }>();
-  return (r?.m ?? 0) === inv.seq;
+/** True when no later document of the same kind exists in the same year. */
+export async function isLastOfYear(db: Db, doc: Pick<Invoice, 'year' | 'seq'> & { kind?: DocKind }): Promise<boolean> {
+  const kind: DocKind = doc.kind ?? 'invoice';
+  const r = await db.prepare(DOC_SQL[kind].maxSeq).bind(doc.year).first<{ m: number }>();
+  return (r?.m ?? 0) === doc.seq;
 }
 
-export async function deleteInvoice(db: Db, id: number): Promise<void> {
-  const inv = await mustGet(db, id);
-  if (!(await isLastOfYear(db, inv)))
-    throw new AdminError(409, `Seule la dernière facture de ${inv.year} peut être supprimée (pour ne pas laisser de trou dans la numérotation). Marquez plutôt ${inv.number} comme « Annulée ».`);
-  await db.prepare('DELETE FROM invoices WHERE id = ?1').bind(id).run();
+/** Whether the document can be deleted (any devis; only the last invoice of its year). */
+export async function canDeleteDoc(db: Db, doc: Invoice): Promise<boolean> {
+  return doc.kind === 'estimate' || (await isLastOfYear(db, doc));
 }
+
+export async function deleteDoc(db: Db, kind: DocKind, id: number): Promise<void> {
+  const doc = await mustGet(db, kind, id);
+  if (!(await canDeleteDoc(db, doc)))
+    throw new AdminError(409, `Seule la dernière facture de ${doc.year} peut être supprimée (pour ne pas laisser de trou dans la numérotation). Marquez plutôt ${doc.number} comme « Annulée ».`);
+  if (kind === 'estimate') await db.prepare('UPDATE invoices SET estimate_id = NULL WHERE estimate_id = ?1').bind(id).run();
+  else await db.prepare("UPDATE estimates SET invoice_id = NULL WHERE invoice_id = ?1").bind(id).run();
+  await db.prepare(DOC_SQL[kind].delete).bind(id).run();
+}
+
+// Invoice shortcuts (the first API, kept for the routes and tests).
+export const listInvoices = (db: Db, limit?: number) => listDocs(db, 'invoice', limit);
+export const getInvoice = (db: Db, id: number) => getDoc(db, 'invoice', id);
+export const createInvoice = (db: Db, v: InvoiceInput) => createDoc(db, 'invoice', v);
+export const updateInvoice = (db: Db, id: number, v: InvoiceInput) => updateDoc(db, 'invoice', id, v);
+export const setInvoiceStatus = (db: Db, id: number, status: unknown) => setDocStatus(db, 'invoice', id, status);
+export const deleteInvoice = (db: Db, id: number) => deleteDoc(db, 'invoice', id);
+export type { InvoiceStatus };
 
 // ------------------------------------------------------------------ settings
 
@@ -220,4 +268,58 @@ export async function quoteForInvoice(db: Db, id: number): Promise<{ id: number;
 export async function clientDraft(db: Db, id: number): Promise<{ clientName: string; clientPhone: string; clientAddress: string; clientEmail: string; clientIce: string } | null> {
   const r = await db.prepare('SELECT name, phone, address, email, ice FROM clients WHERE id = ?1').bind(id).first<{ name: string; phone: string; address: string; email: string; ice: string }>();
   return r ? { clientName: r.name, clientPhone: r.phone, clientAddress: r.address, clientEmail: r.email, clientIce: r.ice } : null;
+}
+
+/**
+ * Starting content of a new devis or invoice page, from the address:
+ *   ?devis=<id>       a request sent from the website (client, city, service)
+ *   ?client=<id>      a client card
+ *   ?devis-doc=<id>   (invoice only) a devis: everything is copied from it
+ */
+export async function newDocStart(db: Db, kind: DocKind, params: URLSearchParams) {
+  const num = (k: string) => {
+    const v = params.get(k) ?? '';
+    return /^\d{1,10}$/.test(v) ? Number(v) : null;
+  };
+  const settings = await getInvoiceSettings(db);
+  // Today in Morocco (the date the director sees on the document).
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca' }).format(new Date());
+  const fromEstimate = kind === 'invoice' && num('devis-doc') !== null ? await getDoc(db, 'estimate', num('devis-doc')!) : null;
+  const quote = !fromEstimate && num('devis') !== null ? await quoteForInvoice(db, num('devis')!) : null;
+  const client = !fromEstimate && !quote && num('client') !== null ? await clientDraft(db, num('client')!) : null;
+  const { results: clients } = await db.prepare('SELECT id, name, phone, address, email, ice FROM clients ORDER BY name COLLATE NOCASE, id LIMIT 2000').all<{ id: number; name: string; phone: string; address: string; email: string; ice: string }>();
+  const draft = fromEstimate
+    ? {
+        issueDate: today,
+        clientName: fromEstimate.clientName,
+        clientAddress: fromEstimate.clientAddress,
+        clientPhone: fromEstimate.clientPhone,
+        clientEmail: fromEstimate.clientEmail,
+        clientIce: fromEstimate.clientIce,
+        subject: fromEstimate.subject,
+        tvaRate: fromEstimate.tvaRate,
+        paymentTerms: fromEstimate.paymentTerms || settings.paymentTerms,
+        notes: fromEstimate.notes,
+        quoteId: fromEstimate.quoteId,
+        lines: fromEstimate.lines,
+        validUntil: '',
+        estimateId: fromEstimate.id,
+      }
+    : {
+        issueDate: today,
+        clientName: quote?.clientName ?? client?.clientName ?? '',
+        clientAddress: quote?.clientAddress ?? client?.clientAddress ?? '',
+        clientPhone: quote?.clientPhone ?? client?.clientPhone ?? '',
+        clientEmail: client?.clientEmail ?? '',
+        clientIce: client?.clientIce ?? '',
+        subject: quote?.subject ?? '',
+        tvaRate: settings.defaultTva,
+        paymentTerms: settings.paymentTerms,
+        notes: '',
+        quoteId: quote?.id ?? null,
+        lines: [] as InvoiceLine[],
+        validUntil: kind === 'estimate' ? addDays(today, 30) : '',
+        estimateId: null,
+      };
+  return { draft, settings, clients, fromEstimate: fromEstimate ? { id: fromEstimate.id, number: fromEstimate.number, invoiceId: fromEstimate.invoiceId } : null };
 }

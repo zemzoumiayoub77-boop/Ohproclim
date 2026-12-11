@@ -4,7 +4,7 @@
  * Customer text is rendered by React as plain text (escaped), never as HTML.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Check, FileText, ImageIcon, Phone, Receipt, Trash2 } from 'lucide-react';
+import { Check, ClipboardList, FileText, ImageIcon, Phone, Receipt, Trash2 } from 'lucide-react';
 import type { AdminQuote, QuoteStatus } from '@/lib/server/quotes';
 import { formatPhone } from '@/lib/company';
 import { api } from './api';
@@ -97,6 +97,19 @@ function QuoteCard(props: {
         <a href={customerWhatsapp(q)} target="_blank" rel="noopener noreferrer" className={`${btn.base} bg-whatsapp-700 text-white hover:bg-whatsapp-600`}>
           Répondre sur WhatsApp
         </a>
+        {q.estimate ? (
+          <a href={`/admin/estimates/${q.estimate.id}`} className={`${btn.base} ${btn.secondary}`}>
+            <ClipboardList className="size-4" aria-hidden="true" />
+            Devis {q.estimate.number}
+          </a>
+        ) : (
+          !q.invoice && (
+            <a href={`/admin/estimates/new?devis=${q.id}`} className={`${btn.base} ${btn.secondary}`}>
+              <ClipboardList className="size-4" aria-hidden="true" />
+              Créer un devis
+            </a>
+          )
+        )}
         {q.invoice ? (
           <a href={`/admin/invoices/${q.invoice.id}`} className={`${btn.base} ${btn.secondary}`}>
             <Receipt className="size-4" aria-hidden="true" />

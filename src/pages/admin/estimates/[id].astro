@@ -1,0 +1,38 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import InvoiceEditor from '@/components/admin/InvoiceEditor';
+import { getDb } from '@/lib/server/env';
+import { getDoc, getInvoiceSettings, type Invoice } from '@/lib/server/invoices';
+
+export const prerender = false;
+
+const id = Astro.params.id ?? '';
+const db = getDb();
+const estimate: Invoice | null = /^\d{1,10}$/.test(id) ? await getDoc(db, 'estimate', Number(id)) : null;
+if (!estimate) Astro.response.status = 404;
+const settings = await getInvoiceSettings(db);
+const invoice = estimate?.invoiceId ? await getDoc(db, 'invoice', estimate.invoiceId) : null;
+---
+
+<AdminLayout title={estimate ? `Devis ${estimate.number}` : 'Devis introuvable'} section="estimates">
+  {
+    estimate ? (
+      <InvoiceEditor
+        client:load
+        kind="estimate"
+        invoice={estimate}
+        draft={estimate}
+        catalogue={settings.catalogue}
+        created={Astro.url.searchParams.get('created') === '1'}
+        canDelete
+        linkedInvoice={invoice ? { id: invoice.id, number: invoice.number } : null}
+      />
+    ) : (
+      <div class="rounded-3xl bg-white p-8 text-center shadow-card ring-1 ring-mist-200/80">
+        <h1 class="text-xl font-bold">Devis introuvable</h1>
+        <p class="mt-2 text-mist-600">Ce devis n’existe pas ou a été supprimé.</p>
+        <a href="/admin/estimates" class="mt-5 inline-block font-semibold text-brand-700 hover:text-brand-800">Retour aux devis</a>
+      </div>
+    )
+  }
+</AdminLayout>

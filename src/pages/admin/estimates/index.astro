@@ -1,0 +1,19 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import InvoicesAdmin from '@/components/admin/InvoicesAdmin';
+import { getClient } from '@/lib/server/clients';
+import { getDb } from '@/lib/server/env';
+import { listDocs } from '@/lib/server/invoices';
+
+export const prerender = false;
+
+const db = getDb();
+const estimates = await listDocs(db, 'estimate');
+const deleted = Astro.url.searchParams.get('deleted');
+const clientParam = Astro.url.searchParams.get('client') ?? '';
+const client = /^\d{1,10}$/.test(clientParam) ? await getClient(db, Number(clientParam)) : null;
+---
+
+<AdminLayout title="Devis" section="estimates">
+  <InvoicesAdmin client:load kind="estimate" invoices={estimates} deleted={deleted && /^D-\d{4}-\d{3,}$/.test(deleted) ? deleted : null} client={client ? { id: client.id, name: client.name } : null} />
+</AdminLayout>

@@ -5,7 +5,7 @@ D1, free plan): no paid service, no extra account.
 
 ## Create an invoice
 1. **Admin › Factures › Nouvelle facture**, or from a quote request:
-   **Devis › Créer une facture** (name, phone, city and service are copied).
+   **Demandes de devis › Créer une facture**, or from a devis: **Transformer en facture** (name, phone, city and service are copied).
 2. Fill in the client (name required; ICE only for a company, 15 digits).
 3. **Fournitures et matériel**: one line per item (quantity, unit, unit price HT).
    **Main-d’œuvre**: one line per job (e.g. 1,5 jour × 800 DH).
@@ -15,12 +15,29 @@ D1, free plan): no paid service, no extra account.
 5. **Créer la facture**. The number is given then: `F-2026-001`, `F-2026-002`…
    (one series per year of the invoice date, never a gap). It never changes.
 
-## Print or PDF
-**Imprimer / PDF** opens the invoice on an A4 page. **Imprimer / Enregistrer en
-PDF** opens the browser's print window: choose a printer, or "Enregistrer au
-format PDF" to send it by e-mail or WhatsApp. The page shows the amount in
-words ("Arrêtée la présente facture à la somme de …") and a box for the stamp
-and signature.
+## Print, PDF, WhatsApp
+**Imprimer · PDF · WhatsApp** opens the invoice (or devis) on an A4 page, with
+four buttons:
+- **Imprimer**: the browser's print window (printer, or "Enregistrer au format PDF").
+- **Télécharger le PDF**: the PDF file `Facture-F-2026-001.pdf` / `Devis-D-2026-001.pdf`.
+- **Envoyer sur WhatsApp**:
+  - **on a phone** (Android, iPhone): the share menu opens with the PDF
+    attached; choose WhatsApp, then the client;
+  - **on a computer**: the PDF is downloaded and WhatsApp (Web or the app)
+    opens on the client's number with a ready message; attach the downloaded
+    PDF with the 📎 paperclip. Browsers on computers cannot give a file to
+    WhatsApp directly; this is a WhatsApp/browser limit.
+  The message: "Bonjour {client}, veuillez trouver ci-joint votre devis N° …
+  d'un montant de … TTC." A number like 06… is turned into +212 6… .
+
+The PDF is made **on the phone or computer itself** (free library
+html2canvas-pro, MIT licence): nothing is sent to an outside service, no
+cost, no limit. It is a picture of the page (text not selectable); for a
+text PDF use **Imprimer › Enregistrer au format PDF**. WhatsApp is only
+opened: nothing is sent without the director pressing "Envoyer" in WhatsApp.
+
+The page shows the amount in words ("Arrêtée la présente facture à la somme
+de …") and a box for the stamp and signature.
 
 ## What is printed about the company
 Name, phones, e-mail, address, ICE and RC come from **admin › Entreprise**;
@@ -64,7 +81,27 @@ gaines, accessoires, gaz) est une proposition à adapter.
   inchangées (chaque facture garde sa copie des coordonnées du client).
 - Les clients des factures déjà faites sont ajoutés par la migration 0007.
 
-## Devis → facture
+## Devis (admin › Devis)
+
+A devis comes **before** the invoice. Same editor as the invoices (supplies,
+labour, TVA, client list), plus **Valable jusqu’au** (30 days by default).
+- Created from a website request (**Demandes de devis › Créer un devis**:
+  client copied, the request becomes « Contacté ») or directly (**Devis ›
+  Nouveau devis**, or **Nouveau devis** on a client card).
+- Numbers `D-2026-001`, `D-2026-002`… (own series, separate from the invoices).
+- Statuses: **En attente**, **Accepté**, **Refusé** (a refused devis prints
+  "DEVIS REFUSÉ"). Any devis can be deleted.
+- Printed with « Bon pour accord (date et signature du client) ».
+- Print, PDF and WhatsApp: as for the invoices (above).
+- **Transformer en facture**: a new invoice with the same client, lines and
+  TVA (change anything before **Créer la facture**). The devis then becomes
+  **Accepté** with a link to its invoice, and the website request **Terminée**.
+- In the backups (table `estimates`, migration 0008).
+
+The menu item "Devis" is now **Demandes de devis** (requests from the site);
+**Devis** is the documents made by the admin.
+
+## Demande → facture
 
 Une facture créée depuis une demande de devis (**Créer une facture**) passe
 la demande en **Terminée** : elle quitte la liste « À traiter » (vue par

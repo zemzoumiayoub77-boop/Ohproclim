@@ -14,6 +14,7 @@ import {
   Bell,
   BuildingComplex,
   CircleQuestionMark,
+  ClipboardList,
   Download,
   ExternalLink,
   FileText,
@@ -31,7 +32,7 @@ import Wordmark from '@/components/brand/Wordmark.astro';
 import { getDb } from '@/lib/server/env';
 import { unreadCount } from '@/lib/server/notifications';
 
-export type AdminSection = 'overview' | 'notifications' | 'quotes' | 'invoices' | 'clients' | 'projects' | 'services' | 'reviews' | 'faqs' | 'company' | 'app';
+export type AdminSection = 'overview' | 'notifications' | 'quotes' | 'estimates' | 'invoices' | 'clients' | 'projects' | 'services' | 'reviews' | 'faqs' | 'company' | 'app';
 export interface Props {
   title: string;
   section: AdminSection;
@@ -52,7 +53,8 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
     items: [
       { key: 'overview', label: 'Tableau de bord', short: 'Accueil', href: '/admin', icon: LayoutDashboard },
       { key: 'notifications', label: 'Notifications', short: 'Alertes', href: '/admin/notifications', icon: Bell },
-      { key: 'quotes', label: 'Devis', short: 'Devis', href: '/admin/quotes', icon: FileText },
+      { key: 'quotes', label: 'Demandes de devis', short: 'Demandes', href: '/admin/quotes', icon: FileText },
+      { key: 'estimates', label: 'Devis', short: 'Devis', href: '/admin/estimates', icon: ClipboardList },
       { key: 'invoices', label: 'Factures', short: 'Factures', href: '/admin/invoices', icon: Receipt },
       { key: 'clients', label: 'Clients', short: 'Clients', href: '/admin/clients', icon: Users },
       { key: 'reviews', label: 'Avis', short: 'Avis', href: '/admin/reviews', icon: MessageSquareQuote },

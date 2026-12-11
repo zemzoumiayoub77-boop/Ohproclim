@@ -1,0 +1,15 @@
+---
+/** /admin/estimates/new, optionally ?devis=<request id> (from the website) or ?client=<id>. */
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import InvoiceEditor from '@/components/admin/InvoiceEditor';
+import { getDb } from '@/lib/server/env';
+import { newDocStart } from '@/lib/server/invoices';
+
+export const prerender = false;
+
+const { draft, settings, clients } = await newDocStart(getDb(), 'estimate', Astro.url.searchParams);
+---
+
+<AdminLayout title="Nouveau devis" section="estimates">
+  <InvoiceEditor client:load kind="estimate" invoice={null} draft={draft} catalogue={settings.catalogue} clients={clients} />
+</AdminLayout>

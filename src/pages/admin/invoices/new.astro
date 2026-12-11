@@ -1,38 +1,23 @@
 ---
-/** /admin/invoices/new, optionally ?devis=<id> (from a quote request) or ?client=<id> (from a client card). */
+/** /admin/invoices/new, optionally ?devis=<request id>, ?client=<id> or ?devis-doc=<devis id> (see newDocStart). */
 import AdminLayout from '@/layouts/AdminLayout.astro';
-import InvoiceEditor, { type InvoiceDraft } from '@/components/admin/InvoiceEditor';
+import InvoiceEditor from '@/components/admin/InvoiceEditor';
 import { getDb } from '@/lib/server/env';
-import { listClients } from '@/lib/server/clients';
-import { clientDraft, getInvoiceSettings, quoteForInvoice } from '@/lib/server/invoices';
+import { newDocStart } from '@/lib/server/invoices';
 
 export const prerender = false;
 
-const db = getDb();
-const settings = await getInvoiceSettings(db);
-const devis = Astro.url.searchParams.get('devis') ?? '';
-const quote = /^\d{1,10}$/.test(devis) ? await quoteForInvoice(db, Number(devis)) : null;
-const clientParam = Astro.url.searchParams.get('client') ?? '';
-const client = !quote && /^\d{1,10}$/.test(clientParam) ? await clientDraft(db, Number(clientParam)) : null;
-const clients = await listClients(db);
-// Today in Morocco (the date the director sees on the invoice).
-const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca' }).format(new Date());
-const draft: InvoiceDraft = {
-  issueDate: today,
-  clientName: quote?.clientName ?? client?.clientName ?? '',
-  clientAddress: quote?.clientAddress ?? client?.clientAddress ?? '',
-  clientPhone: quote?.clientPhone ?? client?.clientPhone ?? '',
-  clientEmail: client?.clientEmail ?? '',
-  clientIce: client?.clientIce ?? '',
-  subject: quote?.subject ?? '',
-  tvaRate: settings.defaultTva,
-  paymentTerms: settings.paymentTerms,
-  notes: '',
-  quoteId: quote?.id ?? null,
-  lines: [],
-};
+const { draft, settings, clients, fromEstimate } = await newDocStart(getDb(), 'invoice', Astro.url.searchParams);
 ---
 
 <AdminLayout title="Nouvelle facture" section="invoices">
-  <InvoiceEditor client:load invoice={null} draft={draft} catalogue={settings.catalogue} clients={clients.map((c) => ({ id: c.id, name: c.name, phone: c.phone, address: c.address, email: c.email, ice: c.ice }))} />
+  {
+    fromEstimate?.invoiceId && (
+      <p class="mb-5 rounded-xl bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 ring-1 ring-amber-200">
+        Une facture a déjà été faite à partir du devis {fromEstimate.number} : <a class="font-semibold underline" href={`/admin/invoices/${fromEstimate.invoiceId}`}>l’ouvrir</a>.
+      </p>
+    )
+  }
+  {fromEstimate && <p class="mb-5 text-sm text-mist-600">Copie du devis {fromEstimate.number} : vérifiez puis créez la facture.</p>}
+  <InvoiceEditor client:load invoice={null} draft={draft} catalogue={settings.catalogue} clients={clients} />
 </AdminLayout>

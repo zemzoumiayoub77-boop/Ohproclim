@@ -39,6 +39,7 @@ export const RESTORE_TABLES = [
   // migration 0006
   'invoices',
   'clients',
+  'estimates',
 ];
 /** Tables whose default rows are created by a migration: restored rows replace them. */
 const REPLACE_TABLES = new Set(['notification_settings']);

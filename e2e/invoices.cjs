@@ -88,7 +88,7 @@ const NBSP = ' ';
   const firstUrl = page.url().replace(/\?.*/, '');
 
   // ---------- Print page
-  await page.getByRole('link', { name: 'Imprimer / PDF' }).click();
+  await page.getByRole('link', { name: 'Imprimer · PDF · WhatsApp' }).click();
   await page.waitForURL(/\/print$/);
   const inv = page.locator('[data-invoice]');
   const text = await inv.innerText();

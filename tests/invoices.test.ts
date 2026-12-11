@@ -14,13 +14,22 @@ import {
   type InvoiceInput,
 } from '@/lib/invoices/invoice';
 import { parseClientInput, phoneKey } from '@/lib/invoices/client';
+import { docNumber } from '@/lib/invoices/kinds';
+import { jpegsToPdf, pageCuts, waNumber } from '@/lib/invoices/pdf';
 import { describeAdminAction } from '@/lib/server/admin-log';
 import { deleteClient, getClient, listClients, updateClient } from '@/lib/server/clients';
 import { AdminError, type Db } from '@/lib/server/admin-projects';
 import { BACKUP_TABLES } from '@/lib/server/backup';
 import {
+  createDoc,
   createInvoice,
+  deleteDoc,
   deleteInvoice,
+  getDoc,
+  listDocs,
+  newDocStart,
+  setDocStatus,
+  updateDoc,
   getInvoice,
   getInvoiceSettings,
   isLastOfYear,
@@ -263,5 +272,82 @@ describe('invoices in the database', () => {
     expect(RESTORE_TABLES).toContain('invoices');
     expect(describeAdminAction('POST', '/api/admin/invoices')).toBe('Facture créée');
     expect(describeAdminAction('DELETE', '/api/admin/invoices/3')).toMatch(/^Facture supprimée/);
+  });
+});
+
+describe('devis (estimates)', () => {
+  let db: Db;
+  beforeEach(() => {
+    db = testDb().d1;
+  });
+
+  it('has its own numbers D-<year>-NNN, a validity date and its statuses', async () => {
+    const a = await createDoc(db, 'estimate', valid({ validUntil: '2027-01-10' }));
+    const b = await createDoc(db, 'estimate', valid());
+    expect([a.number, b.number]).toEqual(['D-2026-001', 'D-2026-002']);
+    expect(a.number).toBe(docNumber('estimate', a.year, a.seq));
+    expect(a.validUntil).toBe('2027-01-10');
+    expect(a.status).toBe('pending');
+    expect((await createInvoice(db, valid())).number).toBe('F-2026-001'); // invoices keep their own series
+    expect((await setDocStatus(db, 'estimate', a.id, 'refused')).status).toBe('refused');
+    await expect(setDocStatus(db, 'estimate', a.id, 'paid')).rejects.toMatchObject({ status: 400 });
+    const u = await updateDoc(db, 'estimate', a.id, valid({ validUntil: '2027-02-01', tvaRate: '0' }));
+    expect([u.number, u.validUntil, u.totalTtc]).toEqual(['D-2026-001', '2027-02-01', u.totalHt]);
+    expect((await listDocs(db, 'estimate')).map((d) => d.number)).toEqual(['D-2026-002', 'D-2026-001']);
+    // Any devis can be deleted (not only the last one).
+    await deleteDoc(db, 'estimate', a.id);
+    expect(await getDoc(db, 'estimate', a.id)).toBeNull();
+    expect(parseInvoiceInput(form({ issueDate: '2026-12-05', validUntil: '2026-12-01' }))).toMatchObject({ ok: false, errors: { validUntil: expect.stringMatching(/suivre/) } });
+  });
+
+  it('request → devis → facture: statuses and links follow', async () => {
+    await db.prepare("INSERT INTO quote_requests (id, full_name, phone, city, service_label, description) VALUES (8, 'Ayoub', '0638928839', 'Tanger', 'Maintenance', 'Entretien de 3 splits')").run();
+    const start = await newDocStart(db, 'estimate', new URLSearchParams('devis=8'));
+    expect([start.draft.clientName, start.draft.clientAddress, start.draft.quoteId, start.draft.validUntil > start.draft.issueDate]).toEqual(['Ayoub', 'Tanger', 8, true]);
+    const e = await createDoc(db, 'estimate', valid({ quoteId: 8 }));
+    const status = async () => (await db.prepare('SELECT status FROM quote_requests WHERE id = 8').first<{ status: string }>())!.status;
+    expect(await status()).toBe('contacted');
+    const fromDevis = await newDocStart(db, 'invoice', new URLSearchParams(`devis-doc=${e.id}`));
+    expect([fromDevis.draft.estimateId, fromDevis.draft.quoteId, fromDevis.draft.lines.length]).toEqual([e.id, 8, 3]);
+    const inv = await createInvoice(db, valid({ estimateId: e.id }));
+    expect([inv.estimateId, inv.quoteId]).toEqual([e.id, 8]);
+    const after = (await getDoc(db, 'estimate', e.id))!;
+    expect([after.status, after.invoiceId]).toEqual(['accepted', inv.id]);
+    expect(await status()).toBe('done');
+    expect(inv.clientId).toBe(after.clientId); // same client card
+  });
+
+  it('is in the backups, the restore list and the admin log', () => {
+    expect(BACKUP_TABLES).toContain('estimates');
+    expect(RESTORE_TABLES).toContain('estimates');
+    expect(describeAdminAction('POST', '/api/admin/estimates')).toBe('Devis créé');
+  });
+});
+
+describe('PDF for WhatsApp', () => {
+  it('writes a valid PDF with one A4 page per image', () => {
+    const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xd9]);
+    const pdf = jpegsToPdf([{ jpeg, width: 10, height: 14 }, { jpeg, width: 10, height: 14 }], 'Devis D-2026-001');
+    const text = new TextDecoder('latin1').decode(pdf);
+    expect(text.startsWith('%PDF-1.4')).toBe(true);
+    expect(text).toContain('/Count 2');
+    expect(text.match(/\/Type \/Page /g)).toHaveLength(2);
+    // The xref offsets point at the objects.
+    const xref = Number(/startxref\n(\d+)/.exec(text)![1]);
+    expect(text.slice(xref, xref + 4)).toBe('xref');
+    const first = Number(/0000000000 65535 f \n(\d{10})/.exec(text)![1]);
+    expect(text.slice(first, first + 7)).toBe('1 0 obj');
+  });
+
+  it('cuts pages between two rows', () => {
+    expect(pageCuts(500, 1000, [])).toEqual([0]);
+    expect(pageCuts(2500, 1000, [400, 950, 1020, 1820, 1900, 2100], 900)).toEqual([0, 950, 1820]);
+  });
+
+  it('turns a Moroccan number into a wa.me number', () => {
+    expect(waNumber('06 38 92 88 39')).toBe('212638928839');
+    expect(waNumber('+212 6 38 92 88 39')).toBe('212638928839');
+    expect(waNumber('00212638928839')).toBe('212638928839');
+    expect(waNumber('')).toBe('');
   });
 });

@@ -91,6 +91,8 @@ export interface AdminQuote {
   createdAt: string;
   /** Invoice made from this request, if any. */
   invoice: { id: number; number: string } | null;
+  /** Devis made for this request, if any. */
+  estimate: { id: number; number: string } | null;
 }
 
 interface QuoteRow {
@@ -107,6 +109,8 @@ interface QuoteRow {
   created_at: string;
   invoice_id: number | null;
   invoice_number: string | null;
+  estimate_id: number | null;
+  estimate_number: string | null;
 }
 
 const toQuote = (r: QuoteRow): AdminQuote => ({
@@ -122,11 +126,14 @@ const toQuote = (r: QuoteRow): AdminQuote => ({
   adminNote: r.admin_note,
   createdAt: r.created_at,
   invoice: r.invoice_id ? { id: r.invoice_id, number: r.invoice_number ?? '' } : null,
+  estimate: r.estimate_id ? { id: r.estimate_id, number: r.estimate_number ?? '' } : null,
 });
 
 const SELECT = `SELECT q.id, q.full_name, q.phone, q.city, q.service_label, q.description, q.attachment_key, q.lang, q.status, q.admin_note, q.created_at,
        (SELECT i.id FROM invoices i WHERE i.quote_id = q.id ORDER BY i.id DESC LIMIT 1) AS invoice_id,
-       (SELECT i.number FROM invoices i WHERE i.quote_id = q.id ORDER BY i.id DESC LIMIT 1) AS invoice_number
+       (SELECT i.number FROM invoices i WHERE i.quote_id = q.id ORDER BY i.id DESC LIMIT 1) AS invoice_number,
+       (SELECT e.id FROM estimates e WHERE e.quote_id = q.id ORDER BY e.id DESC LIMIT 1) AS estimate_id,
+       (SELECT e.number FROM estimates e WHERE e.quote_id = q.id ORDER BY e.id DESC LIMIT 1) AS estimate_number
   FROM quote_requests q`;
 
 export async function listQuotes(db: Db, limit = 500): Promise<AdminQuote[]> {
