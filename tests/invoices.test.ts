@@ -16,6 +16,7 @@ import {
 import { parseClientInput, phoneKey } from '@/lib/invoices/client';
 import { docNumber } from '@/lib/invoices/kinds';
 import { jpegsToPdf, pageCuts, waNumber } from '@/lib/invoices/pdf';
+import { updateQuote } from '@/lib/server/quotes';
 import { describeAdminAction } from '@/lib/server/admin-log';
 import { deleteClient, getClient, listClients, updateClient } from '@/lib/server/clients';
 import { AdminError, type Db } from '@/lib/server/admin-projects';
@@ -27,6 +28,7 @@ import {
   deleteInvoice,
   getDoc,
   listDocs,
+  markEstimateSent,
   newDocStart,
   setDocStatus,
   updateDoc,
@@ -349,5 +351,43 @@ describe('PDF for WhatsApp', () => {
     expect(waNumber('+212 6 38 92 88 39')).toBe('212638928839');
     expect(waNumber('00212638928839')).toBe('212638928839');
     expect(waNumber('')).toBe('');
+  });
+});
+
+describe('website request → client, devis sent on WhatsApp', () => {
+  let db: Db;
+  beforeEach(() => {
+    db = testDb().d1;
+  });
+  const status = async (id: number) => (await db.prepare('SELECT status FROM quote_requests WHERE id = ?1').bind(id).first<{ status: string }>())!.status;
+  const clients = async () => (await db.prepare('SELECT name, phone, address FROM clients ORDER BY id').all<{ name: string; phone: string; address: string }>()).results;
+
+  it('the visitor becomes a client when the request is contacted or done (once)', async () => {
+    await db.prepare("INSERT INTO quote_requests (id, full_name, phone, city, service_label, description) VALUES (5, 'Karim Bennani', '0661223344', 'Meknès', 'Maintenance', 'Entretien de deux splits')").run();
+    await updateQuote(db, 5, { status: 'archived' });
+    expect(await clients()).toEqual([]);
+    await updateQuote(db, 5, { status: 'contacted' });
+    await updateQuote(db, 5, { status: 'done' });
+    expect(await clients()).toEqual([{ name: 'Karim Bennani', phone: '0661223344', address: 'Meknès' }]);
+    // Same phone written differently: same client card.
+    await createInvoice(db, valid({ clientName: 'KARIM BENNANI', clientPhone: '+212 661 22 33 44', quoteId: 5 }));
+    expect(await clients()).toHaveLength(1);
+  });
+
+  it('sending the devis on WhatsApp closes its request', async () => {
+    await db.prepare("INSERT INTO quote_requests (id, full_name, phone, city, service_label, description) VALUES (6, 'Riad Zitoun', '0638928839', 'Fès', 'Installation', 'Trois splits pour les chambres')").run();
+    const e = await createDoc(db, 'estimate', valid({ clientName: 'Riad Zitoun', clientPhone: '0638928839', quoteId: 6 }));
+    expect(await status(6)).toBe('contacted');
+    expect((await clients()).map((c) => c.name)).toEqual(['Riad Zitoun']);
+    expect(await markEstimateSent(db, e.id)).toEqual({ requestDone: true });
+    expect(await status(6)).toBe('done');
+    expect(await markEstimateSent(db, e.id)).toEqual({ requestDone: false }); // already done
+    await updateQuote(db, 6, { status: 'archived' });
+    await markEstimateSent(db, e.id);
+    expect(await status(6)).toBe('archived'); // an archived request is left alone
+    const alone = await createDoc(db, 'estimate', valid());
+    expect(await markEstimateSent(db, alone.id)).toEqual({ requestDone: false });
+    await expect(markEstimateSent(db, 999)).rejects.toMatchObject({ status: 404 });
+    expect(describeAdminAction('POST', `/api/admin/estimates/${e.id}/sent`)).toMatch(/WhatsApp/);
   });
 });

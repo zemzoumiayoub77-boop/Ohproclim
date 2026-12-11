@@ -1,0 +1,13 @@
+---
+/**
+ * An e-mail address that, on a narrow screen, breaks after the « @ » rather
+ * than in the middle of a word (ohproclim93@ / gmail.com).
+ */
+interface Props {
+  email: string;
+}
+const { email } = Astro.props;
+const at = email.indexOf('@');
+---
+
+{at > 0 ? <>{email.slice(0, at + 1)}<wbr />{email.slice(at + 1)}</> : email}

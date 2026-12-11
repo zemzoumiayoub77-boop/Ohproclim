@@ -5,6 +5,7 @@
  */
 import type { QuoteInput } from '@/lib/quotes/quote-input';
 import { AdminError, type Db } from '@/lib/server/admin-projects';
+import { clientForInvoice } from '@/lib/server/clients';
 
 export type QuoteStatus = 'new' | 'contacted' | 'done' | 'archived';
 export const QUOTE_STATUSES: readonly QuoteStatus[] = ['new', 'contacted', 'done', 'archived'];
@@ -151,11 +152,21 @@ export async function quoteAttachment(db: Db, id: number): Promise<string | null
   return (await quoteRow(db, id)).attachment_key;
 }
 
+/**
+ * The visitor who sent the request becomes a client (admin › Clients) once
+ * they have been contacted: same phone or same name → the existing card.
+ */
+export async function clientFromQuote(db: Db, id: number): Promise<number> {
+  const q = await quoteRow(db, id);
+  return clientForInvoice(db, { clientName: q.full_name.trim(), clientPhone: q.phone.trim(), clientAddress: q.city.trim(), clientEmail: '', clientIce: '' });
+}
+
 export async function updateQuote(db: Db, id: number, patch: { status?: unknown; adminNote?: unknown }): Promise<AdminQuote> {
   await quoteRow(db, id);
   if (patch.status !== undefined) {
     if (!QUOTE_STATUSES.includes(patch.status as QuoteStatus)) throw new AdminError(400, 'Statut invalide.');
     await db.prepare('UPDATE quote_requests SET status = ?2 WHERE id = ?1').bind(id, patch.status).run();
+    if (patch.status === 'contacted' || patch.status === 'done') await clientFromQuote(db, id);
   }
   if (patch.adminNote !== undefined) {
     if (typeof patch.adminNote !== 'string' || patch.adminNote.length > 2000) throw new AdminError(400, 'Note trop longue (2000 caractères maximum).');

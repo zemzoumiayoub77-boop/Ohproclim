@@ -264,7 +264,7 @@ export default function QuotesAdmin({ initial }: { initial: AdminQuote[] }) {
               key={q.id}
               q={q}
               busy={busyId === q.id}
-              onStatus={(x, status) => patch(x, { status }, `Demande n° ${x.id} : statut « ${STATUS[status].label} ».`)}
+              onStatus={(x, status) => patch(x, { status }, `Demande n° ${x.id} : statut « ${STATUS[status].label} ».${status === 'contacted' || status === 'done' ? ` ${x.fullName} est dans vos clients.` : ''}`)}
               onNote={(x, adminNote) => patch(x, { adminNote }, `Note enregistrée pour la demande n° ${x.id}.`)}
               onDelete={setToDelete}
             />

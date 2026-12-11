@@ -8,7 +8,10 @@
  *  - no horizontal scrolling of the page;
  *  - no visible element sticking out of the screen (outside a box that scrolls
  *    on purpose, e.g. the projects row on phones);
- *  - no text overlapping on the invoice header (logo / "FACTURE").
+ *  - no text overlapping on the invoice header (logo / "FACTURE");
+ *  - lines of text: no text running out of its own box or cut by a box
+ *    (except a « … » on purpose), no title leaving one short word alone on
+ *    its last line, no short button label broken on two lines.
  * Screenshots of the phone views go to .e2e/shots/responsive/.
  */
 const { B, shots } = require('./env.cjs');
@@ -21,7 +24,7 @@ const ok = (c, m) => {
   checks++;
   if (!c) problems.push(m);
 };
-const WIDTHS = [320, 360, 390, 768, 1024, 1440];
+const WIDTHS = [320, 360, 390, 412, 768, 1024, 1280, 1440];
 const hydrated = (pg) => pg.waitForFunction(() => ![...document.querySelectorAll('astro-island')].some((i) => i.hasAttribute('ssr'))).catch(() => {});
 
 (async () => {
@@ -49,12 +52,29 @@ const hydrated = (pg) => pg.waitForFunction(() => ![...document.querySelectorAll
     });
     return (await r.json()).invoice;
   });
+  const est = await setup.evaluate(async () => {
+    const r = await fetch('/api/admin/estimates', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        issueDate: '2026-12-06',
+        validUntil: '2027-01-05',
+        clientName: 'Société de test avec un nom assez long SARL',
+        clientPhone: '0638928839',
+        subject: 'Installation de trois splits dans les chambres de l’hôtel',
+        tvaRate: '20',
+        lines: [{ part: 'fournitures', description: 'Climatiseur split murale puissance 12000btu', quantity: '3', unit: 'u', unitPrice: '4200' }],
+      }),
+    });
+    return (await r.json()).estimate;
+  });
+  ok(Boolean(est && est.id), 'test devis created');
   ok(Boolean(inv && inv.id), 'test invoice created');
   await setup.goto(B + '/admin/projects');
   const projectHref = await setup.locator('a[href^="/admin/projects/"]:not([href$="/new"])').first().getAttribute('href').catch(() => null);
   await setup.context().close();
 
-  const admin = ['/admin', '/admin/notifications', '/admin/quotes', '/admin/invoices', '/admin/invoices/new', '/admin/estimates', '/admin/estimates/new', '/admin/clients', `/admin/invoices/${inv.id}`, `/admin/invoices/${inv.id}/print`, '/admin/reviews', '/admin/projects', '/admin/projects/new', ...(projectHref ? [projectHref] : []), '/admin/services', '/admin/faq', '/admin/company', '/admin/app'];
+  const admin = ['/admin', '/admin/notifications', '/admin/quotes', '/admin/invoices', '/admin/invoices/new', '/admin/estimates', '/admin/estimates/new', `/admin/estimates/${est.id}`, `/admin/estimates/${est.id}/print`, '/admin/clients', `/admin/invoices/${inv.id}`, `/admin/invoices/${inv.id}/print`, '/admin/reviews', '/admin/projects', '/admin/projects/new', ...(projectHref ? [projectHref] : []), '/admin/services', '/admin/faq', '/admin/company', '/admin/app'];
   const site = ['/fr/', '/ar/', '/fr/services/', '/fr/realisations/', '/fr/contact/', '/ar/contact/', '/fr/avis/', '/fr/a-propos/', '/fr/faq/'];
 
   for (const width of WIDTHS) {
@@ -114,12 +134,68 @@ const hydrated = (pg) => pg.waitForFunction(() => ![...document.querySelectorAll
         // Invoice table: every amount in the same column (right edges aligned).
         const rights = [...document.querySelectorAll('[data-invoice] tbody td:last-child')].filter((td) => td.offsetParent).map((td) => Math.round(td.getBoundingClientRect().right));
         const aligned = new Set(rights).size <= 1;
-        return { scroll, out: out.slice(-5), overlap, aligned };
+        // Lines of text.
+        const lines = [];
+        const vis = (el) => { const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && !el.closest('[hidden], dialog:not([open]), .sr-only, [aria-hidden="true"], script, style, svg'); };
+        const onPurpose = (el) => {
+          for (let p = el; p && p !== document.body; p = p.parentElement) {
+            const cs = getComputedStyle(p);
+            if (cs.textOverflow === 'ellipsis' || (cs.webkitLineClamp && cs.webkitLineClamp !== 'none') || cs.overflowX === 'auto' || cs.overflowX === 'scroll') return true;
+          }
+          return false;
+        };
+        const textRects = (el) => {
+          const rs = [];
+          const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+            if (!n.textContent.trim() || n.parentElement.closest('.sr-only, svg')) continue;
+            const rg = document.createRange();
+            rg.selectNodeContents(n);
+            rs.push(...[...rg.getClientRects()].filter((b) => b.width > 1));
+          }
+          return rs;
+        };
+        const lineCount = (el) => { const tops = []; for (const b of textRects(el)) if (!tops.some((t) => Math.abs(t - b.top) < b.height / 2)) tops.push(b.top); return tops.length; };
+        const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+          const t = n.textContent.trim();
+          const p = n.parentElement;
+          if (!t || !p || !vis(p) || onPurpose(p)) continue;
+          const rg = document.createRange();
+          rg.selectNodeContents(n);
+          const a = rg.getBoundingClientRect();
+          if (!a.width) continue;
+          let box = p;
+          while (box && getComputedStyle(box).display.startsWith('inline')) box = box.parentElement;
+          const b = box && box.getBoundingClientRect();
+          if (b && (a.right > b.right + 2 || a.left < b.left - 2)) lines.push(`text out of its box: "${t.slice(0, 30)}"`);
+          for (let c = p; c && c !== document.body; c = c.parentElement) {
+            const ox = getComputedStyle(c).overflowX;
+            if (ox !== 'hidden' && ox !== 'clip') continue;
+            const cb = c.getBoundingClientRect();
+            if (a.right > cb.right + 2 || a.left < cb.left - 2) lines.push(`text cut: "${t.slice(0, 30)}"`);
+            break;
+          }
+        }
+        for (const h of document.querySelectorAll('h1, h2, h3')) {
+          if (!vis(h) || lineCount(h) < 2 || h.innerText.trim().split(/\s+/).length < 3) continue;
+          const rs = textRects(h);
+          const last = Math.max(...rs.map((x) => x.top));
+          const lastW = rs.filter((x) => Math.abs(x.top - last) < 4).reduce((sum, x) => sum + x.width, 0);
+          if (lastW < h.getBoundingClientRect().width * 0.22) lines.push(`title with one word alone on its last line: "${h.innerText.trim().slice(0, 40)}"`);
+        }
+        for (const b of document.querySelectorAll('button, [role="button"]')) {
+          if (!vis(b)) continue;
+          const t = b.innerText.trim();
+          if (t && t.length <= 24 && !t.includes('\n') && !t.includes('@') && lineCount(b) > 1) lines.push(`button label on two lines: "${t}"`);
+        }
+        return { scroll, out: out.slice(-5), overlap, aligned, lines: [...new Set(lines)].slice(0, 5) };
       });
       ok(m.scroll <= 0, `${width}px ${u}: page scrolls sideways by ${m.scroll}px`);
       ok(m.out.length === 0, `${width}px ${u}: elements outside the screen: ${m.out.join(' | ')}`);
       ok(!m.overlap, `${width}px ${u}: invoice logo and title overlap`);
       ok(m.aligned, `${width}px ${u}: invoice amounts not in one column`);
+      ok(m.lines.length === 0, `${width}px ${u}: ${m.lines.join(' | ')}`);
       if (width === 360 && u.startsWith('/admin')) await page.screenshot({ path: `${SHOTS}360${u.replace(/\//g, '_')}.png`, fullPage: true });
     }
     await ctx.close();

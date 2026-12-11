@@ -206,6 +206,23 @@
   body {
     font-family: var(--font-sans);
     font-feature-settings: "ss01", "cv11";
+    /* A word longer than its box (a long name typed in admin, an address)
+       goes to the next line instead of running out of the box. */
+    overflow-wrap: break-word;
+  }
+
+  /* Lines of text on every screen size: titles split into lines of similar
+     length (no word left alone on the last line), paragraphs avoid a single
+     short word on their last line. Browsers without support ignore it. */
+  h1, h2, h3, h4, h5, h6, legend, summary {
+    text-wrap: balance;
+  }
+  p, li, dd, dt, blockquote, figcaption, label {
+    text-wrap: pretty;
+  }
+  /* A phone number is never cut in two. */
+  a[href^="tel:"] {
+    white-space: nowrap;
   }
 
   /* Arabic: dedicated font, slightly larger and airier; NEVER letter-spacing

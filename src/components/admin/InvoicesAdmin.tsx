@@ -114,7 +114,7 @@ function Settings({ initial }: { initial: InvoiceSettings }) {
           />
           {errors['catalogue'] && <p className="mt-1 text-sm font-medium text-red-700">{errors['catalogue']}</p>}
         </div>
-        <div>
+        <div className="sm:col-span-2">
           <button type="submit" className={`${btn.base} ${btn.primary}`} disabled={busy}>
             <Save className="size-4" aria-hidden="true" />
             {busy ? 'Enregistrement…' : 'Enregistrer les réglages'}

@@ -71,6 +71,13 @@ gaines, accessoires, gaz) est une proposition à adapter.
 
 ## Clients
 
+**A website visitor becomes a client** (fiche in admin › Clients: name,
+phone, city) as soon as their request is answered: a devis or an invoice
+made for it, or the request put by hand in **Client contacté** or
+**Terminée**. Same phone number (06…, +212 6…) or same name → the existing
+card is used, never a duplicate.
+
+
 - Chaque facture enregistrée ajoute son client dans **Clients** (même
   téléphone ou même nom = même client ; les champs vides de la fiche sont
   complétés, ceux remplis à la main ne sont jamais écrasés).
@@ -92,7 +99,9 @@ labour, TVA, client list), plus **Valable jusqu’au** (30 days by default).
 - Statuses: **En attente**, **Accepté**, **Refusé** (a refused devis prints
   "DEVIS REFUSÉ"). Any devis can be deleted.
 - Printed with « Bon pour accord (date et signature du client) ».
-- Print, PDF and WhatsApp: as for the invoices (above).
+- Print, PDF and WhatsApp: as for the invoices (above). For a devis made
+  from a website request, **Envoyer sur WhatsApp** also puts the request in
+  **Terminée** (it leaves « À traiter »); the page says so.
 - **Transformer en facture**: a new invoice with the same client, lines and
   TVA (change anything before **Créer la facture**). The devis then becomes
   **Accepté** with a link to its invoice, and the website request **Terminée**.

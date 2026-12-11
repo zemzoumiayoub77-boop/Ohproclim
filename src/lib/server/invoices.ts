@@ -323,3 +323,16 @@ export async function newDocStart(db: Db, kind: DocKind, params: URLSearchParams
       };
   return { draft, settings, clients, fromEstimate: fromEstimate ? { id: fromEstimate.id, number: fromEstimate.number, invoiceId: fromEstimate.invoiceId } : null };
 }
+
+/**
+ * « Envoyer sur WhatsApp » pressed on a devis made for a website request: the
+ * request is answered, so it becomes « Terminée » (and its visitor a client,
+ * already done when the devis was created). Returns whether it changed.
+ */
+export async function markEstimateSent(db: Db, id: number): Promise<{ requestDone: boolean }> {
+  const doc = await getDoc(db, 'estimate', id);
+  if (!doc) throw new AdminError(404, 'Devis introuvable.');
+  if (!doc.quoteId) return { requestDone: false };
+  const r = await db.prepare("UPDATE quote_requests SET status = 'done' WHERE id = ?1 AND status IN ('new', 'contacted')").bind(doc.quoteId).run();
+  return { requestDone: ((r as { meta?: { changes?: number } }).meta?.changes ?? 0) > 0 };
+}

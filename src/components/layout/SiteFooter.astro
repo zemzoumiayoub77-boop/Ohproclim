@@ -1,4 +1,5 @@
 ---
+import EmailText from '@/components/EmailText.astro';
 import { Clock, Mail, MapPin, Phone } from '@lucide/astro';
 import InstagramIcon from '@/components/icons/InstagramIcon.astro';
 import FacebookIcon from '@/components/icons/FacebookIcon.astro';
@@ -96,9 +97,9 @@ const linkCls = 'text-mist-300 transition-colors hover:text-ice-300';
           </a>
         </li>
         <li>
-          <a class:list={[linkCls, 'inline-flex items-center gap-3 break-all']} href={`mailto:${company.email}`}>
+          <a class:list={[linkCls, 'inline-flex items-center gap-3 [overflow-wrap:anywhere]']} href={`mailto:${company.email}`}>
             <Mail class="size-4 shrink-0 text-ice-300" aria-hidden="true" />
-            <span dir="ltr">{company.email}</span>
+            <span class="min-w-0" dir="ltr"><EmailText email={company.email} /></span>
           </a>
         </li>
         {company.address && (

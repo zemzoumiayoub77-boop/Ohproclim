@@ -7,6 +7,9 @@
  *  - « Télécharger le PDF »: a real PDF made in the browser (CSP respected);
  *  - « Envoyer sur WhatsApp »: on a computer, PDF downloaded + wa.me opened on
  *    the client's number; on a phone, the share sheet gets the PDF file;
+ *  - sending it on WhatsApp closes the website request (« Terminée ») and its
+ *    visitor is in admin › Clients; a request marked « Client contacté » by
+ *    hand also adds its visitor to the clients;
  *  - « Transformer en facture »: the invoice copies the devis, the devis
  *    becomes « Accepté » with a link to its invoice, the request is done;
  *  - phone layout without horizontal scrolling.
@@ -105,6 +108,15 @@ const isPdf = (file) => {
   assert(msg.includes('Bonjour Riad Zitoun') && msg.includes(`D-${year}-001`) && msg.includes('TTC'), 'message with the number and the amount');
   assert(dl2.suggestedFilename() === `Devis-D-${year}-001.pdf`, 'PDF downloaded to attach');
   await page.getByText(/joignez-le au message/).waitFor();
+  await page.getByText('La demande du client est passée en « Terminée ».').waitFor();
+  console.log('• ok sent on WhatsApp: the website request is « Terminée »');
+  await page.goto(B + '/admin/quotes');
+  await hydrated(page);
+  assert((await page.locator('#devis-9101').count()) === 0, 'request no longer « à traiter » once the devis is sent');
+  await page.goto(B + '/admin/clients');
+  await hydrated(page);
+  assert((await page.locator('[data-client]', { hasText: 'Riad Zitoun' }).count()) === 1, 'the visitor is now a client');
+  await page.goto(devisUrl + '/print');
 
   // ---------- WhatsApp on a phone: the share sheet gets the PDF
   const m = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -143,9 +155,23 @@ const isPdf = (file) => {
   assert(await page.getByRole('link', { name: new RegExp(`Facture ${invNumber}`) }).isVisible(), 'devis links to its invoice');
   assert((await page.getByRole('link', { name: 'Transformer en facture' }).count()) === 0, 'cannot be transformed twice');
 
-  await page.goto(B + '/admin/quotes');
+  await page.goto(B + '/admin/clients');
   await hydrated(page);
-  assert((await page.locator('#devis-9101').count()) === 0, 'request done once invoiced');
+  assert((await page.locator('[data-client]', { hasText: 'Riad Zitoun' }).count()) === 1, 'still one client card for him after the invoice');
+
+  // ---------- A request marked « Client contacté » by hand: the visitor becomes a client
+  require('child_process').execSync(
+    `npx wrangler d1 execute DB ${LOCAL} --command "INSERT INTO quote_requests (id, full_name, phone, city, service_label, description) VALUES (9102, 'Karim Bennani', '0661 22 33 44', 'Meknès', 'Maintenance', 'Entretien de deux splits')"`,
+    { cwd: root, stdio: 'ignore' },
+  );
+  await page.goto(B + '/admin/quotes#devis-9102');
+  await hydrated(page);
+  await page.locator('#devis-9102').getByLabel('Statut').selectOption('contacted');
+  await page.getByText('Karim Bennani est dans vos clients.').waitFor();
+  await page.goto(B + '/admin/clients');
+  await hydrated(page);
+  const karim = page.locator('[data-client]', { hasText: 'Karim Bennani' });
+  assert((await karim.count()) === 1 && (await karim.innerText()).includes('0661 22 33 44') && (await karim.innerText()).includes('Meknès'), 'contacted visitor added to the clients (phone, city)');
 
   // The invoice too can be sent as PDF.
   const invId = (await page.evaluate(async () => (await (await fetch('/api/admin/invoices')).json()).invoices[0].id));

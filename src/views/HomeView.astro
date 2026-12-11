@@ -3,6 +3,7 @@
  * Home. Rendered on request: the latest projects and reviews come from D1,
  * so new content appears without a redeploy.
  */
+import EmailText from '@/components/EmailText.astro';
 import StaticImage from '@/components/ui/StaticImage.astro';
 import Illustration from '@/components/ui/Illustration.astro';
 import { businessLd, websiteLd } from '@/lib/seo';
@@ -202,13 +203,13 @@ const [contactPlain, contactAccent] = splitAccent(C.contactTitle);
             {company.phones.map((p) => (
               <li>
                 <a href={`tel:${p}`} class="flex items-center gap-4 rounded-2xl bg-white/[0.05] px-5 py-4 ring-1 ring-white/10 transition-[background-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:bg-white/10 hover:ring-ice-300/40">
-                  <Phone class="size-5 shrink-0 text-ice-300" aria-hidden="true" /><span class="font-semibold" dir="ltr">{formatPhone(p)}</span>
+                  <Phone class="size-5 shrink-0 text-ice-300" aria-hidden="true" /><span class="font-semibold whitespace-nowrap" dir="ltr">{formatPhone(p)}</span>
                 </a>
               </li>
             ))}
             <li>
               <a href={`mailto:${company.email}`} class="flex items-center gap-4 rounded-2xl bg-white/[0.05] px-5 py-4 ring-1 ring-white/10 transition-[background-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:bg-white/10 hover:ring-ice-300/40">
-                <Mail class="size-5 shrink-0 text-ice-300" aria-hidden="true" /><span class="break-all font-semibold" dir="ltr">{company.email}</span>
+                <Mail class="size-5 shrink-0 text-ice-300" aria-hidden="true" /><span class="min-w-0 font-semibold [overflow-wrap:anywhere]" dir="ltr"><EmailText email={company.email} /></span>
               </a>
             </li>
           </ul>

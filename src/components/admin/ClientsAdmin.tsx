@@ -178,7 +178,7 @@ export default function ClientsAdmin({ clients: initial }: { clients: Client[] }
                       </a>
                     )}
                     {c.address && <p dir="auto" className="text-start break-words">{c.address}</p>}
-                    {c.email && <p className="break-all">{c.email}</p>}
+                    {c.email && <p className="[overflow-wrap:anywhere]">{c.email}</p>}
                     {c.ice && <p>ICE {c.ice}</p>}
                     {c.notes && <p dir="auto" className="text-start whitespace-pre-line text-mist-500">{c.notes}</p>}
                   </div>

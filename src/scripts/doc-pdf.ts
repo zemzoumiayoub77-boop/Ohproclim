@@ -84,12 +84,23 @@ function download(blob: Blob, name: string) {
 export function setupDocActions() {
   const root = document.querySelector<HTMLElement>('[data-doc-actions]');
   if (!root) return;
-  const { filename = 'document.pdf', phone = '', message = '' } = root.dataset;
+  const { filename = 'document.pdf', phone = '', message = '', sentUrl = '' } = root.dataset;
+  // A devis answering a website request: once sent, the request is « Terminée ».
+  const markSent = async (): Promise<string> => {
+    if (!sentUrl) return '';
+    try {
+      const r = await fetch(sentUrl, { method: 'POST' });
+      const out = (await r.json()) as { requestDone?: boolean };
+      return r.ok && out.requestDone ? ' La demande du client est passée en « Terminée ».' : '';
+    } catch {
+      return '';
+    }
+  };
   const status = root.querySelector<HTMLElement>('[data-doc-status]')!;
   const buttons = [...root.querySelectorAll<HTMLButtonElement>('button[data-action]')];
   const say = (text: string, error = false) => {
     status.textContent = text;
-    status.className = `w-full text-center text-sm font-medium ${error ? 'text-red-700' : 'text-mist-700'}`;
+    status.className = `col-span-2 w-full text-center text-sm font-medium ${error ? 'text-red-700' : 'text-mist-700'}`;
   };
   let cached: Blob | null = null;
   const pdf = async () => (cached ??= await renderPdf());
@@ -109,7 +120,7 @@ export function setupDocActions() {
         if (navigator.canShare?.({ files: [file] })) {
           try {
             await navigator.share({ files: [file], title: filename, text: message });
-            say('Choisissez WhatsApp puis le client dans la liste.');
+            say(`Choisissez WhatsApp puis le client dans la liste.${await markSent()}`);
           } catch (e) {
             if ((e as Error).name !== 'AbortError') throw e;
             say('');
@@ -120,7 +131,7 @@ export function setupDocActions() {
         download(blob, filename);
         const n = waNumber(phone);
         window.open(`https://wa.me/${n}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
-        say(`PDF téléchargé (${filename}). Dans WhatsApp, joignez-le au message avec le trombone 📎${n ? '' : ' (aucun téléphone valide pour ce client : choisissez la conversation)'}.`);
+        say(`PDF téléchargé (${filename}). Dans WhatsApp, joignez-le au message avec le trombone 📎${n ? '' : ' (aucun téléphone valide pour ce client : choisissez la conversation)'}.${await markSent()}`);
       } catch (e) {
         console.error(e);
         say('Le PDF n’a pas pu être préparé. Utilisez « Imprimer » puis « Enregistrer en PDF ».', true);

@@ -40,6 +40,7 @@ const RULES: [method: string, pattern: RegExp, label: string][] = [
   ['PUT', /^\/api\/admin\/estimates\/\d+$/, 'Devis modifié'],
   ['PATCH', /^\/api\/admin\/estimates\/\d+$/, 'Devis marqué accepté, refusé ou en attente'],
   ['DELETE', /^\/api\/admin\/estimates\/\d+$/, 'Devis supprimé'],
+  ['POST', /^\/api\/admin\/estimates\/\d+\/sent$/, 'Devis envoyé sur WhatsApp (demande terminée)'],
   ['POST', /^\/api\/admin\/clients$/, 'Client ajouté'],
   ['PUT', /^\/api\/admin\/clients\/\d+$/, 'Client modifié'],
   ['DELETE', /^\/api\/admin\/clients\/\d+$/, 'Client supprimé'],
