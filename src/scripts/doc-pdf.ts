@@ -38,9 +38,23 @@ async function renderPdf(): Promise<Blob> {
     width: A4_WIDTH_PX,
     onclone: (doc) => {
       doc.documentElement.setAttribute('data-pdf', '');
+      // The canvas ignores OpenType features (tabular digits, stylistic sets):
+      // lay the copy out without them, so each word is as wide as it is drawn.
+      const style = doc.createElement('style');
+      style.textContent = '[data-invoice], [data-invoice] * { font-feature-settings: normal !important; font-variant-numeric: normal !important; font-kerning: normal; }';
+      doc.head.appendChild(style);
       const copy = doc.querySelector<HTMLElement>('[data-invoice]');
       if (!copy) return;
       copy.style.width = `${A4_WIDTH_PX}px`;
+      // html2canvas draws non-breaking spaces (thousands « 5 000 », before « DH »)
+      // with no width, so digits ran into « DH ». Plain spaces instead, the
+      // amount kept on one line.
+      const tw = doc.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+      for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+        if (!/[\u00a0\u202f\u2009]/.test(n.textContent ?? '')) continue;
+        n.textContent = n.textContent!.replace(/[\u00a0\u202f\u2009]/g, ' ');
+        if (n.parentElement) n.parentElement.style.whiteSpace = 'nowrap';
+      }
       const top = copy.getBoundingClientRect().top;
       const bottom = (n: Element) => Math.round(n.getBoundingClientRect().bottom - top);
       breaks = [...copy.querySelectorAll(':scope > *, tr, header, section, p, footer, dl > div')].map(bottom);
