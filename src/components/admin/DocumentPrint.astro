@@ -14,6 +14,7 @@ import { formatPhone } from '@/lib/company';
 import { getDb } from '@/lib/server/env';
 import { getInvoiceSettings, type Invoice } from '@/lib/server/invoices';
 import { getSite } from '@/lib/server/site';
+import { getStamp, stampUrl } from '@/lib/server/stamp';
 
 interface Props {
   doc: Invoice;
@@ -22,7 +23,7 @@ const { doc: inv } = Astro.props;
 const W = DOC[inv.kind];
 const est = inv.kind === 'estimate';
 const pdfMode = Astro.url.searchParams.get('pdf') === '1';
-const [{ company }, settings] = await Promise.all([getSite(Astro.locals), getInvoiceSettings(getDb())]);
+const [{ company }, settings, stamp] = await Promise.all([getSite(Astro.locals), getInvoiceSettings(getDb()), getStamp(getDb())]);
 const parts = INVOICE_PARTS.map((p) => ({ part: p, lines: inv.lines.filter((l) => l.part === p), total: inv.lines.filter((l) => l.part === p).reduce((a, l) => a + lineTotal(l), 0) })).filter((p) => p.lines.length);
 const tvaLabel = String(inv.tvaRate).replace('.', ',');
 const filename = `${W.label}-${inv.number}.pdf`;
@@ -174,7 +175,15 @@ const banner = inv.status === 'cancelled' ? 'Facture annulée' : inv.status === 
         }
         <div class="w-full text-center text-[0.8rem] text-mist-700 sm:w-60">
           <p>Cachet et signature</p>
-          <div class="mt-2 h-24 rounded-lg border border-dashed border-mist-300"></div>
+          {
+            stamp ? (
+              <div class="mt-2 flex h-28 items-center justify-center" data-stamp>
+                <img src={stampUrl(stamp)} alt="Cachet de l’entreprise" width={stamp.width} height={stamp.height} class="max-h-full w-auto max-w-full object-contain" />
+              </div>
+            ) : (
+              <div class="mt-2 h-24 rounded-lg border border-dashed border-mist-300" />
+            )
+          }
         </div>
       </div>
 

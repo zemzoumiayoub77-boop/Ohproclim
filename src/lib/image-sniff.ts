@@ -79,3 +79,16 @@ function sniffJpeg(b: Uint8Array): SniffedImage | null {
 export function sniffImage(bytes: Uint8Array): SniffedImage | null {
   return sniffWebp(bytes) ?? sniffJpeg(bytes);
 }
+
+/**
+ * PNG signature and size (IHDR), for the company stamp, which needs a
+ * transparent background. Not accepted for project photos.
+ */
+export function sniffPng(b: Uint8Array): { width: number; height: number } | null {
+  const sig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  if (b.length < 33 || sig.some((v, i) => b[i] !== v) || ascii(b, 12, 4) !== 'IHDR') return null;
+  const u32be = (at: number) => (((b[at] ?? 0) << 24) | ((b[at + 1] ?? 0) << 16) | ((b[at + 2] ?? 0) << 8) | (b[at + 3] ?? 0)) >>> 0;
+  const width = u32be(16);
+  const height = u32be(20);
+  return width > 0 && height > 0 ? { width, height } : null;
+}

@@ -144,6 +144,7 @@ export async function inspectStorage(db: Db, b: Buckets, now = Date.now()): Prom
     listAll(b.PRIVATE, 'quotes/'),
     listAll(b.MEDIA, 'projects/'),
     // Weekly database backups (src/lib/server/backup.ts): counted in the space used, never touched here.
+    // (The company stamp, invoices/stamp-*.png, is not listed at all: never treated as an orphan.)
     listAll(b.PRIVATE, 'backups/'),
   ]);
   const privKeys = new Set(priv.map((o) => o.key));

@@ -39,7 +39,24 @@ opened: nothing is sent without the director pressing "Envoyer" in WhatsApp.
 The page shows the amount in words ("Arrêtée la présente facture à la somme
 de …") and a box for the stamp and signature.
 
-## What is printed about the company
+## Cachet de l’entreprise (stamp)
+
+**Factures › Réglages › Cachet de l’entreprise** › *Choisir une photo du
+cachet*: a clear photo of the stamp on white paper (JPEG/PNG, phone photo is
+fine). On the phone or computer itself, the picture is reduced (800 px at
+most), the white paper made transparent (*Enlever le fond blanc*, untick it
+for a scan that is already clean) and the empty margins cropped; check the
+preview, then **Enregistrer le cachet**. It is then printed in « Cachet et
+signature » on every devis and facture, on screen, on paper and in the PDF.
+**Changer le cachet** / **Supprimer le cachet** at any time (the box is then
+empty again, for a stamp by hand).
+
+- Kept in the **private** bucket (`invoices/stamp-….png`), never public, only
+  shown on admin pages (behind Cloudflare Access); never in the code.
+- Not in the weekly database backup: keep the original photo.
+- Free (same R2 bucket as the photos, a few hundred KB).
+
+
 Name, phones, e-mail, address, ICE and RC come from **admin › Entreprise**;
 anything empty there is not printed (nothing is invented). Other legal details
 (IF, patente, CNSS, RIB) go in **Réglages des factures › Pied de facture**,

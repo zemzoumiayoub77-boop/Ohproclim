@@ -46,6 +46,48 @@ const isPdf = (file) => {
   );
   const year = new Date().getFullYear();
 
+  // ---------- Company stamp (Factures › Réglages): a blue stamp photographed on white paper
+  await page.goto(B + '/admin/invoices');
+  await hydrated(page);
+  const stampJpeg = await page.evaluate(() => {
+    const c = document.createElement('canvas');
+    c.width = 1200;
+    c.height = 900;
+    const x = c.getContext('2d');
+    x.fillStyle = '#f7f6f2';
+    x.fillRect(0, 0, 1200, 900);
+    x.strokeStyle = '#1d3f9a';
+    x.lineWidth = 18;
+    x.beginPath();
+    x.arc(600, 450, 260, 0, Math.PI * 2);
+    x.stroke();
+    x.fillStyle = '#1d3f9a';
+    x.font = 'bold 70px sans-serif';
+    x.textAlign = 'center';
+    x.fillText('O&H TEST', 600, 475);
+    return c.toDataURL('image/jpeg', 0.9).split(',')[1];
+  });
+  const stampFile = require('path').join(SHOTS, 'cachet-test.jpg');
+  fs.writeFileSync(stampFile, Buffer.from(stampJpeg, 'base64'));
+  const stampBox = page.locator('[data-stamp-settings]');
+  assert(await stampBox.getByText('Aucun cachet').isVisible(), 'no stamp at first');
+  await stampBox.getByLabel('Photo du cachet').setInputFiles(stampFile);
+  await stampBox.getByRole('img', { name: 'Aperçu du nouveau cachet' }).waitFor();
+  await stampBox.getByRole('button', { name: 'Enregistrer le cachet' }).click();
+  await page.getByText('Cachet enregistré').waitFor();
+  const stampSize = await stampBox.getByRole('img', { name: 'Cachet de l’entreprise' }).evaluate((i) => new Promise((r) => (i.complete ? r([i.naturalWidth, i.naturalHeight]) : (i.onload = () => r([i.naturalWidth, i.naturalHeight])))));
+  assert(stampSize[0] > 500 && stampSize[0] <= 800 && Math.abs(stampSize[0] - stampSize[1]) < 10, `stamp reduced and cropped around the circle (${stampSize.join('×')})`);
+  const corner = await stampBox.getByRole('img', { name: 'Cachet de l’entreprise' }).evaluate((i) => {
+    const c = document.createElement('canvas');
+    c.width = i.naturalWidth;
+    c.height = i.naturalHeight;
+    const x = c.getContext('2d');
+    x.drawImage(i, 0, 0);
+    return [x.getImageData(2, 2, 1, 1).data[3], x.getImageData(Math.round(i.naturalWidth / 2), 9, 1, 1).data[3]];
+  });
+  assert(corner[0] === 0 && corner[1] === 255, `white paper transparent, ink kept (alpha ${corner.join(', ')})`);
+  await stampBox.screenshot({ path: SHOTS + '00-cachet-reglages.png' });
+
   // ---------- From a website request
   await page.goto(B + '/admin/quotes#devis-9101');
   await hydrated(page);
@@ -81,6 +123,8 @@ const isPdf = (file) => {
   const text = await doc.innerText();
   assert(text.includes(`N° D-${year}-001`) && /DEVIS/i.test(text) && text.includes('Riad Zitoun'), 'devis number, title and client');
   assert(text.includes('Valable jusqu') && text.includes('Bon pour accord') && text.includes('Arrêté le présent devis'), 'validity, « Bon pour accord » and amount sentence');
+  const printed = page.locator('[data-stamp] img');
+  assert((await printed.evaluate((i) => i.complete && i.naturalWidth > 0)) === true, 'stamp printed in « Cachet et signature »');
   await page.screenshot({ path: SHOTS + '02-devis-imprimable.png', fullPage: true });
   await page.emulateMedia({ media: 'print' });
   assert(!(await page.locator('[data-doc-actions]').isVisible()), 'buttons hidden when printed');
