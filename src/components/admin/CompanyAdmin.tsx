@@ -21,6 +21,7 @@ interface Form {
   hours: { fr: string; ar: string; en: string };
   ice: string;
   rc: string;
+  taxId: string;
 }
 
 const toForm = (c: CompanyInfo): Form => ({
@@ -33,6 +34,7 @@ const toForm = (c: CompanyInfo): Form => ({
   hours: { ...c.hours },
   ice: c.ice,
   rc: c.rc,
+  taxId: c.taxId,
 });
 
 function Field(props: { label: string; hint?: string; error?: string | undefined; children: (id: string, describedBy: string) => ReactNode; optional?: boolean }) {
@@ -219,6 +221,9 @@ export default function CompanyAdmin({ initial, updatedAt: initialUpdatedAt }: {
             </Field>
             <Field label="RC" optional hint="Numéro du registre de commerce (et ville)." error={errors.rc}>
               {(id, d) => <input id={id} dir="ltr" maxLength={40} aria-describedby={d} aria-invalid={errors.rc ? true : undefined} value={f.rc} onChange={(e) => set('rc', e.target.value)} className={inputCls} />}
+            </Field>
+            <Field label="IF" optional hint="Identifiant fiscal (chiffres)." error={errors.taxId}>
+              {(id, d) => <input id={id} dir="ltr" inputMode="numeric" maxLength={16} aria-describedby={d} aria-invalid={errors.taxId ? true : undefined} value={f.taxId} onChange={(e) => set('taxId', e.target.value)} className={inputCls} />}
             </Field>
           </div>
         </section>

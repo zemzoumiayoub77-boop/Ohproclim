@@ -90,9 +90,9 @@ function Settings({ initial }: { initial: InvoiceSettings }) {
             value={v.footer}
             aria-invalid={Boolean(errors['footer'])}
             onChange={(e) => setV({ ...v, footer: e.target.value })}
-            placeholder={'Ex. : IF … · Patente … · CNSS …\nRIB : …'}
+            placeholder={'Ex. : Patente … · CNSS …'}
           />
-          <p className="mt-1 text-xs text-mist-500">Imprimé en bas de chaque facture (identifiants fiscaux, coordonnées bancaires…). Les retours à la ligne sont conservés.</p>
+          <p className="mt-1 text-xs text-mist-500">Imprimé en bas de chaque devis et facture (patente, CNSS…). ICE, RC et IF viennent déjà de Entreprise. Les retours à la ligne sont conservés.</p>
           {errors['footer'] && <p className="mt-1 text-sm font-medium text-red-700">{errors['footer']}</p>}
         </div>
         <div className="sm:col-span-2">

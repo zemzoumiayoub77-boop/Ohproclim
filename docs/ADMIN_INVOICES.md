@@ -57,11 +57,15 @@ empty again, for a stamp by hand).
 - Free (same R2 bucket as the photos, a few hundred KB).
 
 
-Name, phones, e-mail, address, ICE and RC come from **admin › Entreprise**;
-anything empty there is not printed (nothing is invented). Other legal details
-(IF, patente, CNSS, RIB) go in **Réglages des factures › Pied de facture**,
+Name, phones, e-mail, address, ICE, RC and IF come from **admin › Entreprise**
+(ICE 003934820000080, RC 725725, IF 72061254, given by the owner on
+2026-12-12; also shown in the website footer). Anything empty there is not
+printed (nothing is invented). Other details (patente, CNSS) go in **Réglages des factures › Pied de facture**,
 printed at the bottom of every invoice. Check with your accountant which
 mentions your invoices must carry.
+
+The **RIB is not printed** on invoices or devis, nor shown on the website
+(owner's choice, 2026-12-12): do not type it in the footer.
 
 ## Paid, cancelled, delete
 - Status: **À payer**, **Payée** or **Annulée** (the list shows the total still to be paid).

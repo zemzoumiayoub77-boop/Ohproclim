@@ -24,7 +24,7 @@ const status = async (u) => (await fetch(B + u)).status;
   const nav = page.getByRole('navigation', { name: 'Administration' });
   assert((await nav.getByRole('link').count()) === 12, 'twelve sections in the admin menu (with notifications, devis, invoices, clients and the app)');
   assert((await nav.getByRole('link', { name: 'Tableau de bord' }).getAttribute('aria-current')) === 'page', 'dashboard is the current section');
-  assert(await page.getByText('Informations de l’entreprise à compléter : adresse, horaires, ICE, RC.', { exact: false }).isVisible(), 'dashboard lists missing official information');
+  assert(await page.getByText('Informations de l’entreprise à compléter : adresse, horaires.', { exact: false }).isVisible(), 'dashboard lists missing official information');
   assert((await page.getByRole('link', { name: /Se déconnecter/ }).getAttribute('href')) === '/cdn-cgi/access/logout', 'logout goes to Cloudflare Access logout');
   await page.screenshot({ path: SHOTS + '01-tableau-de-bord.png', fullPage: true });
 

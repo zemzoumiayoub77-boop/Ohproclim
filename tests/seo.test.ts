@@ -99,9 +99,11 @@ describe('structured data', () => {
     expect(ld.email).toBe(COMPANY.email);
     expect(ld.areaServed).toEqual({ '@type': 'Country', name: 'Maroc' });
     expect(ld.image).toBe(SITE + images.og.src);
-    // D7: address and legal IDs are not confirmed yet -> not published.
+    // D7: the address is not confirmed yet -> not published. The ICE was
+    // given by the owner (2026-12-12) -> published.
     expect(ld).not.toHaveProperty('address');
-    expect(ld).not.toHaveProperty('identifier');
+    expect(ld.identifier).toEqual({ '@type': 'PropertyValue', propertyID: 'ICE', value: '003934820000080' });
+    expect(businessLd({ ...base, company: { ...COMPANY, ice: '' } })).not.toHaveProperty('identifier');
     // D1 / no invented data: no founding date, rating, opening hours or price range.
     for (const k of ['foundingDate', 'aggregateRating', 'review', 'openingHours', 'openingHoursSpecification', 'priceRange']) expect(ld).not.toHaveProperty(k);
   });

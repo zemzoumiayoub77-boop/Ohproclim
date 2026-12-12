@@ -19,7 +19,7 @@ const year = new Date().getFullYear();
 const { company, services } = await getSite(Astro.locals);
 const wa = whatsappUrl(company.whatsapp, t('whatsapp.prefill'));
 const hours = company.hours[locale] || company.hours.fr;
-const legal = [company.ice && `ICE ${company.ice}`, company.rc && `RC ${company.rc}`].filter(Boolean).join(' · ');
+const legal = [company.ice && `ICE ${company.ice}`, company.rc && `RC ${company.rc}`, company.taxId && `IF ${company.taxId}`].filter(Boolean).join(' · ');
 
 const nav = [
   ['about', t('nav.about')],

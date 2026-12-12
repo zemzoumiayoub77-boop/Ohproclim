@@ -244,7 +244,7 @@ export function catalogueFromText(text: string): CatalogueItem[] {
 export interface InvoiceSettings {
   /** Default VAT rate for a new invoice (percent). */
   defaultTva: number;
-  /** Text printed at the bottom of every invoice (IF, patente, RIB…). '' = none. */
+  /** Text printed at the bottom of every invoice (patente, CNSS…; the RIB is not printed, owner's choice). '' = none. */
   footer: string;
   /** Default payment terms for a new invoice. */
   paymentTerms: string;

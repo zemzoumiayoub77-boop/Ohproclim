@@ -7,9 +7,9 @@ import { cleanLine } from '@/lib/admin/project-input';
 import { normalizePhone } from '@/lib/quotes/quote-input';
 import { COMPANY, type CompanyInfo } from '@/lib/company';
 
-export const COMPANY_LIMITS = { phonesMax: 3, emailMax: 120, urlMax: 300, addressMax: 200, hoursMax: 200, rcMax: 40 } as const;
+export const COMPANY_LIMITS = { phonesMax: 3, emailMax: 120, urlMax: 300, addressMax: 200, hoursMax: 200, rcMax: 40, taxIdMax: 12 } as const;
 
-export type CompanyField = 'phones' | 'whatsapp' | 'email' | 'instagram' | 'facebook' | 'address' | 'hours' | 'ice' | 'rc';
+export type CompanyField = 'phones' | 'whatsapp' | 'email' | 'instagram' | 'facebook' | 'address' | 'hours' | 'ice' | 'rc' | 'taxId';
 export type CompanyErrors = Partial<Record<CompanyField, string>>;
 export type CompanyParse = { ok: true; value: CompanyInfo } | { ok: false; errors: CompanyErrors };
 
@@ -76,6 +76,9 @@ export function parseCompanyInput(raw: unknown): CompanyParse {
   const rc = cleanLine(r['rc']);
   if (rc.length > COMPANY_LIMITS.rcMax) errors.rc = `${COMPANY_LIMITS.rcMax} caractères maximum.`;
 
+  const taxId = cleanLine(r['taxId']).replace(/\s/g, '');
+  if (taxId && (!/^\d+$/.test(taxId) || taxId.length > COMPANY_LIMITS.taxIdMax)) errors.taxId = 'L’IF ne comporte que des chiffres.';
+
   if (Object.keys(errors).length || !wa) return { ok: false, errors };
   return {
     ok: true,
@@ -89,6 +92,7 @@ export function parseCompanyInput(raw: unknown): CompanyParse {
       hours,
       ice,
       rc,
+      taxId,
     },
   };
 }

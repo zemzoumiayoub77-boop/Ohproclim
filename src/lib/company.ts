@@ -21,9 +21,10 @@ export interface CompanyInfo {
   address: string;
   /** Opening hours as written by the owner, per language ('' = not shown). */
   hours: { fr: string; ar: string; en: string };
-  /** Legal identifiers (Morocco): ICE (15 digits) and RC. '' = not shown. */
+  /** Legal identifiers (Morocco): ICE (15 digits), RC, IF (identifiant fiscal). '' = not shown. */
   ice: string;
   rc: string;
+  taxId: string;
 }
 
 export const COMPANY: CompanyInfo = {
@@ -39,8 +40,11 @@ export const COMPANY: CompanyInfo = {
   // Pending official information (D7)
   address: '',
   hours: { fr: '', ar: '', en: '' },
-  ice: '',
-  rc: '',
+  // Given by the owner on 2026-12-12 (company card): ICE, RC, IF. The RIB is
+  // deliberately on neither the website nor the invoices (owner's choice).
+  ice: '003934820000080',
+  rc: '725725',
+  taxId: '72061254',
 };
 
 /** "+212649811813" → "+212 6 49 81 18 13" (Moroccan grouping). */

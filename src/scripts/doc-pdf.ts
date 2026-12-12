@@ -19,6 +19,8 @@ const A4_WIDTH_PX = 794;
 const A4_HEIGHT_PX = Math.round((A4_WIDTH_PX * 297) / 210);
 const MARGIN_PX = Math.round((A4_WIDTH_PX * 12) / 210);
 const SCALE = 2;
+/** Up to 12 % too long: shrunk to one page rather than cut. */
+const FIT_ONE_PAGE = 1.12;
 
 async function renderPdf(): Promise<Blob> {
   const el = document.querySelector<HTMLElement>('[data-invoice]');
@@ -63,7 +65,11 @@ async function renderPdf(): Promise<Blob> {
     },
   });
   const totalCss = Math.min(canvas.height / SCALE, contentEnd ? contentEnd + 8 : Infinity);
-  const starts = pageCuts(totalCss, A4_HEIGHT_PX - MARGIN_PX, breaks, A4_HEIGHT_PX - 2 * MARGIN_PX);
+  // A document just a little too long for one page (e.g. only the footer
+  // would go to page 2) is shrunk slightly to fit on one page instead.
+  const firstRoom = A4_HEIGHT_PX - MARGIN_PX;
+  const fitOne = totalCss > firstRoom && totalCss <= firstRoom * FIT_ONE_PAGE;
+  const starts = fitOne ? [0] : pageCuts(totalCss, firstRoom, breaks, A4_HEIGHT_PX - 2 * MARGIN_PX);
   const pages: JpegPage[] = [];
   for (let i = 0; i < starts.length; i++) {
     const from = starts[i]!;
@@ -76,7 +82,9 @@ async function renderPdf(): Promise<Blob> {
     ctx.fillRect(0, 0, page.width, page.height);
     const y = i === 0 ? 0 : MARGIN_PX; // the first page already has the document's own top margin
     const w = Math.min(canvas.width, page.width);
-    ctx.drawImage(canvas, 0, from * SCALE, w, (to - from) * SCALE, 0, y * SCALE, w, (to - from) * SCALE);
+    const k = fitOne ? firstRoom / totalCss : 1;
+    const x = ((1 - k) * w) / 2; // centred when shrunk
+    ctx.drawImage(canvas, 0, from * SCALE, w, (to - from) * SCALE, x, y * SCALE, w * k, (to - from) * SCALE * k);
     const blob = await new Promise<Blob>((r, j) => page.toBlob((b) => (b ? r(b) : j(new Error('jpeg'))), 'image/jpeg', 0.9));
     pages.push({ jpeg: new Uint8Array(await blob.arrayBuffer()), width: page.width, height: page.height });
   }

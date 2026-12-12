@@ -294,6 +294,7 @@ export async function getOverview(db: Db): Promise<Overview> {
     !c.hours.fr && 'horaires',
     !c.ice && 'ICE',
     !c.rc && 'RC',
+    !c.taxId && 'IF',
   ].filter((x): x is string => !!x);
   return {
     quotes: { new: q?.n ?? 0, contacted: q?.c ?? 0, last30: q?.m ?? 0 },

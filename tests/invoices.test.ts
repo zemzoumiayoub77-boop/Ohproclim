@@ -111,7 +111,7 @@ describe('invoice input', () => {
   });
 
   it('settings: VAT 0–100, footer kept with its line breaks', () => {
-    expect(parseInvoiceSettings({ defaultTva: '0', footer: 'IF 123\nRIB 000', paymentTerms: '', catalogue: '' })).toEqual({ ok: true, value: { defaultTva: 0, footer: 'IF 123\nRIB 000', paymentTerms: '', catalogue: [] } });
+    expect(parseInvoiceSettings({ defaultTva: '0', footer: 'Patente 123\nCNSS 000', paymentTerms: '', catalogue: '' })).toEqual({ ok: true, value: { defaultTva: 0, footer: 'Patente 123\nCNSS 000', paymentTerms: '', catalogue: [] } });
     expect(parseInvoiceSettings({ defaultTva: '-1' }).ok).toBe(false);
   });
 
@@ -217,9 +217,9 @@ describe('invoices in the database', () => {
 
   it('settings are stored with the company settings', async () => {
     expect(await getInvoiceSettings(db)).toEqual({ defaultTva: 20, footer: '', paymentTerms: '', catalogue: DEFAULT_CATALOGUE });
-    const p = parseInvoiceSettings({ defaultTva: '14', footer: 'RIB : 000', paymentTerms: 'À 30 jours', catalogue: 'Cuivre 5/8 3/8 | m' });
+    const p = parseInvoiceSettings({ defaultTva: '14', footer: 'Patente : 000', paymentTerms: 'À 30 jours', catalogue: 'Cuivre 5/8 3/8 | m' });
     if (!p.ok) throw new Error();
-    const saved = { defaultTva: 14, footer: 'RIB : 000', paymentTerms: 'À 30 jours', catalogue: [{ description: 'Cuivre 5/8 3/8', unit: 'm' }] };
+    const saved = { defaultTva: 14, footer: 'Patente : 000', paymentTerms: 'À 30 jours', catalogue: [{ description: 'Cuivre 5/8 3/8', unit: 'm' }] };
     expect(await saveInvoiceSettings(db, p.value)).toEqual(saved);
     expect(await getInvoiceSettings(db)).toEqual(saved);
     // A long list is stored under its own key (company settings hold 10,000 characters each).

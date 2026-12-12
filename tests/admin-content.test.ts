@@ -48,6 +48,7 @@ describe('company information', () => {
     hours: { fr: 'Du lundi au samedi', ar: '', en: '' },
     ice: '001 234 567 000 089',
     rc: 'RC Rabat 12345',
+    taxId: ' 7206 1254 ',
   };
 
   it('normalises a valid form', () => {
@@ -64,15 +65,16 @@ describe('company information', () => {
         hours: { fr: 'Du lundi au samedi', ar: '', en: '' },
         ice: '001234567000089',
         rc: 'RC Rabat 12345',
+        taxId: '72061254',
       },
     });
   });
 
   it('refuses bad values with clear messages', () => {
-    const r = parseCompanyInput({ phones: ['12'], whatsapp: '', email: 'pas-un-email', instagram: 'http://instagram.com/x', facebook: 'https://evil.example/facebook.com', ice: '123', rc: 'x'.repeat(41) });
+    const r = parseCompanyInput({ phones: ['12'], whatsapp: '', email: 'pas-un-email', instagram: 'http://instagram.com/x', facebook: 'https://evil.example/facebook.com', ice: '123', rc: 'x'.repeat(41), taxId: 'IF-12' });
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(Object.keys(r.errors).sort()).toEqual(['email', 'facebook', 'ice', 'instagram', 'phones', 'rc', 'whatsapp']);
+    expect(Object.keys(r.errors).sort()).toEqual(['email', 'facebook', 'ice', 'instagram', 'phones', 'rc', 'taxId', 'whatsapp']);
     expect(r.errors.phones).toContain('« 12 »');
     expect(parseCompanyInput({ ...ok, phones: [] }).ok).toBe(false);
     expect(parseCompanyInput({ ...ok, phones: ['0611111111', '0622222222', '0633333333', '0644444444'] }).ok).toBe(false);
@@ -235,7 +237,7 @@ describe('overview', () => {
     const o = await getOverview(db);
     expect(o.quotes).toEqual({ new: 1, contacted: 1, last30: 3 });
     expect(o.recentQuotes.map((q) => q.fullName).sort()).toEqual(['Karim', 'Samira']);
-    expect(o.todo).toEqual({ companyMissing: ['adresse', 'horaires', 'ICE', 'RC'], untranslatedServices: 0, untranslatedFaqs: 1 });
+    expect(o.todo).toEqual({ companyMissing: ['adresse', 'horaires'], untranslatedServices: 0, untranslatedFaqs: 1 });
   });
 });
 
@@ -246,5 +248,20 @@ describe('admin API wiring', () => {
       expect(src, f).toMatch(/parse(Service|Faq|Company)Input|idParam/);
       expect(src, f).not.toMatch(/\$\{[^}]*\}[^`]*\b(SELECT|UPDATE|DELETE|INSERT)\b/i);
     }
+  });
+});
+
+describe('migration 0009: company legal identifiers', () => {
+  it('fills only the empty values and never overwrites the director’s', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { testDb } = await import('./helpers/d1-sqlite');
+    const sql = readFileSync(new URL('../migrations/0009_company_legal_ids.sql', import.meta.url), 'utf8');
+    const { raw } = testDb();
+    raw.prepare("INSERT OR REPLACE INTO company_settings (key, value) VALUES ('company', ?)").run(JSON.stringify({ name: 'O&H PRO CLIM', ice: '', rc: 'RC Casablanca 725725', phones: ['+212649811813'] }));
+    raw.exec(sql);
+    const v = JSON.parse((raw.prepare("SELECT value FROM company_settings WHERE key = 'company'").get() as { value: string }).value);
+    expect(v).toMatchObject({ ice: '003934820000080', rc: 'RC Casablanca 725725', taxId: '72061254', phones: ['+212649811813'] });
+    raw.exec(sql); // running it again changes nothing
+    expect(JSON.parse((raw.prepare("SELECT value FROM company_settings WHERE key = 'company'").get() as { value: string }).value)).toEqual(v);
   });
 });
