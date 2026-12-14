@@ -19,11 +19,12 @@ export const centsToText = (c: number) => (c % 100 === 0 ? String(c / 100) : (c 
 
 type FormValue = Omit<EmployeeInput, 'dailyRate'> & { dailyRate: string };
 
-function EmployeeForm(props: { employee: Employee | null; onSaved: (e: Employee) => void; onCancel: () => void }) {
+function EmployeeForm(props: { employee: Employee | null; today: string; onSaved: (e: Employee) => void; onCancel: () => void }) {
   const e0 = props.employee;
   const [v, setV] = useState<FormValue>(
     e0 ? { name: e0.name, role: e0.role, phone: e0.phone, dailyRate: centsToText(e0.dailyRate), active: e0.active, notes: e0.notes } : { name: '', role: '', phone: '', dailyRate: '', active: true, notes: '' },
   );
+  const [startDate, setStartDate] = useState(props.today);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -35,7 +36,7 @@ function EmployeeForm(props: { employee: Employee | null; onSaved: (e: Employee)
     setBusy(true);
     setError('');
     try {
-      const out = e0 ? await api<{ employee: Employee }>('PUT', `/api/admin/employees/${e0.id}`, v) : await api<{ employee: Employee }>('POST', '/api/admin/employees', v);
+      const out = e0 ? await api<{ employee: Employee }>('PUT', `/api/admin/employees/${e0.id}`, v) : await api<{ employee: Employee }>('POST', '/api/admin/employees', { ...v, startDate });
       props.onSaved(out.employee);
     } catch (e) {
       const err = e as ApiError;
@@ -75,8 +76,17 @@ function EmployeeForm(props: { employee: Employee | null; onSaved: (e: Employee)
         {text('phone', 'Téléphone', L.phone, { inputMode: 'tel', dir: 'ltr' })}
         <div>
           {text('dailyRate', 'Salaire d’une journée (DH)', 12, { inputMode: 'decimal', dir: 'ltr', placeholder: 'ex. : 250' })}
-          {e0 && <p className="mt-1 text-xs text-mist-500">Un nouveau montant compte pour les prochains jours pointés ; les jours déjà pointés gardent leur montant.</p>}
+          {e0 && <p className="mt-1 text-xs text-mist-500">Un nouveau montant compte à partir de demain ; les jours passés gardent leur montant.</p>}
         </div>
+        {!e0 && (
+          <div>
+            <label htmlFor="emp-startDate" className="text-sm font-semibold">
+              Date d’entrée
+            </label>
+            <input id="emp-startDate" type="date" className={fieldInput} value={startDate} max={props.today} aria-invalid={Boolean(errors['startDate'])} onChange={(e) => setStartDate(e.target.value)} />
+            {errors['startDate'] ? <p className="mt-1 text-sm font-medium text-red-700">{errors['startDate']}</p> : <p className="mt-1 text-xs text-mist-500">À partir de ce jour, chaque jour du lundi au samedi compte comme une journée.</p>}
+          </div>
+        )}
         <div className="sm:col-span-2">
           <label htmlFor="emp-notes" className="text-sm font-semibold">
             Note interne
@@ -85,7 +95,7 @@ function EmployeeForm(props: { employee: Employee | null; onSaved: (e: Employee)
         </div>
         <label className="flex items-center gap-3 text-[0.9375rem] font-medium sm:col-span-2">
           <input type="checkbox" className="size-5 rounded accent-brand-600" checked={v.active} onChange={(e) => set('active', e.target.checked)} />
-          Travaille actuellement chez nous (apparaît dans le pointage)
+          Travaille actuellement chez nous (ses journées sont comptées automatiquement)
         </label>
       </div>
       <div className="mt-5 flex flex-wrap gap-2">
@@ -101,9 +111,7 @@ function EmployeeForm(props: { employee: Employee | null; onSaved: (e: Employee)
   );
 }
 
-const emptyMonth = { days: 0, full: 0, half: 0, absent: 0, earned: 0, paid: 0, owed: 0 };
-
-export default function EmployeesAdmin(props: { employees: EmployeeRow[]; month: string; currentMonth: string }) {
+export default function EmployeesAdmin(props: { employees: EmployeeRow[]; month: string; currentMonth: string; today: string }) {
   const [rows, setRows] = useState(props.employees);
   const [editing, setEditing] = useState<Employee | 'new' | null>(null);
   const [toDelete, setToDelete] = useState<EmployeeRow | null>(null);
@@ -111,14 +119,16 @@ export default function EmployeesAdmin(props: { employees: EmployeeRow[]; month:
   const [notice, setNotice] = useState<NoticeState | null>(null);
   const { month } = props;
 
-  function saved(e: Employee) {
+  async function saved(e: Employee) {
     const isNew = editing === 'new';
-    setRows((rs) => {
-      const next = isNew ? [...rs, { ...e, month: emptyMonth, owedTotal: 0 }] : rs.map((r) => (r.id === e.id ? { ...r, ...e } : r));
-      return next.sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name, 'fr'));
-    });
     setEditing(null);
-    setNotice({ kind: 'success', text: isNew ? `« ${e.name} » ajouté. Vous pouvez maintenant pointer ses journées.` : `« ${e.name} » enregistré.` });
+    setNotice({ kind: 'success', text: isNew ? `« ${e.name} » ajouté. Ses journées sont comptées automatiquement (sauf le dimanche).` : `« ${e.name} » enregistré.` });
+    // The days counted automatically change the totals: read them again.
+    try {
+      setRows((await api<{ employees: EmployeeRow[] }>('GET', `/api/admin/employees?month=${month}`)).employees);
+    } catch {
+      window.location.reload();
+    }
   }
 
   async function remove() {
@@ -143,7 +153,7 @@ export default function EmployeesAdmin(props: { employees: EmployeeRow[]; month:
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold sm:text-3xl">Employés</h1>
-          <p className="mt-1 text-mist-600">Pointez les journées de travail ; le salaire se calcule tout seul (jours travaillés × salaire d’une journée − avances).</p>
+          <p className="mt-1 text-mist-600">Chaque jour du lundi au samedi compte automatiquement comme une journée ; le dimanche est le jour de repos. Dans le pointage, marquez seulement les absents et les demi-journées. Le salaire se calcule tout seul.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <a href="/admin/employees/pointage" className={`${btn.base} ${btn.primary}`}>
@@ -163,7 +173,7 @@ export default function EmployeesAdmin(props: { employees: EmployeeRow[]; month:
       </div>
       {editing === 'new' && (
         <div className="mt-5">
-          <EmployeeForm employee={null} onSaved={saved} onCancel={() => setEditing(null)} />
+          <EmployeeForm employee={null} today={props.today} onSaved={(e) => void saved(e)} onCancel={() => setEditing(null)} />
         </div>
       )}
 
@@ -203,7 +213,7 @@ export default function EmployeesAdmin(props: { employees: EmployeeRow[]; month:
           {rows.map((r) =>
             editing !== null && editing !== 'new' && editing.id === r.id ? (
               <li key={r.id}>
-                <EmployeeForm employee={r} onSaved={saved} onCancel={() => setEditing(null)} />
+                <EmployeeForm employee={r} today={props.today} onSaved={(e) => void saved(e)} onCancel={() => setEditing(null)} />
               </li>
             ) : (
               <li key={r.id} className={`rounded-2xl bg-white p-4 shadow-card ring-1 ring-mist-200/80 sm:p-5 ${r.active ? '' : 'opacity-75'}`} data-employee={r.id}>

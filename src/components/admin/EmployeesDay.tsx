@@ -1,11 +1,12 @@
 /**
- * Admin › Employés › Pointage: one day, everyone active. For each person:
- * Journée, ½ journée or Absent, and an optional note (chantier). Nothing is
- * saved until « Enregistrer le pointage ».
+ * Admin › Employés › Pointage: one day, everyone active. Monday to Saturday
+ * everyone is already counted « Journée » automatically; the admin only marks
+ * the absents and half days (and, on a Sunday, who worked). A note (chantier)
+ * can be added. Nothing is saved until « Enregistrer le pointage ».
  */
 import { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Save, UserCheck } from 'lucide-react';
-import { DAY_LABEL, DAY_STATUSES, dayLabel, EMPLOYEE_LIMITS as L, shiftDay, type DayStatus } from '@/lib/employees/employee';
+import { ChevronLeft, ChevronRight, Info, Save } from 'lucide-react';
+import { DAY_LABEL, DAY_STATUSES, dayLabel, EMPLOYEE_LIMITS as L, isSunday, shiftDay, type DayStatus } from '@/lib/employees/employee';
 import type { Employee } from '@/lib/server/employees';
 import { api, ApiError } from './api';
 import { fieldInput } from './EmployeesAdmin';
@@ -65,7 +66,7 @@ export default function EmployeesDay(props: { day: string; today: string; board:
         </a>
       </p>
       <h1 className="mt-2 text-2xl font-bold sm:text-3xl">Pointage</h1>
-      <p className="mt-1 text-mist-600">Choisissez pour chaque personne : journée complète, demi-journée ou absent. Vous pouvez noter le chantier.</p>
+      <p className="mt-1 text-mist-600">Du lundi au samedi, tout le monde est compté présent automatiquement. Changez seulement ceux qui étaient absents ou qui ont travaillé une demi-journée.</p>
 
       <nav aria-label="Jour" className="mt-5 flex items-center justify-between gap-2 rounded-2xl bg-white p-2 shadow-card ring-1 ring-mist-200/80">
         <button type="button" onClick={() => nav(shiftDay(day, -1))} className={`${btn.base} ${btn.secondary} px-3`} aria-label="Jour précédent">
@@ -100,12 +101,12 @@ export default function EmployeesDay(props: { day: string; today: string; board:
         </p>
       ) : (
         <>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" className={`${btn.base} ${btn.secondary}`} onClick={() => setRows((rs) => rs.map((r) => ({ ...r, status: 'full' })))}>
-              <UserCheck className="size-4" aria-hidden="true" />
-              Tout le monde présent
-            </button>
-          </div>
+          {isSunday(day) && (
+            <p className="mt-4 flex items-start gap-2 rounded-2xl bg-brand-50 px-4 py-3 text-[0.9375rem] font-medium text-brand-800 ring-1 ring-brand-100" data-sunday>
+              <Info className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+              Dimanche : jour de repos, personne n’est compté. Choisissez seulement ceux qui ont travaillé.
+            </p>
+          )}
           <ul className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3">
             {rows.map((r, i) => (
               <li key={r.employee.id} className="rounded-2xl bg-white p-4 shadow-card ring-1 ring-mist-200/80" data-board={r.employee.id}>

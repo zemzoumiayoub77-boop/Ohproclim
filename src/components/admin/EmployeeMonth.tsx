@@ -4,7 +4,7 @@
  */
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight, HandCoins, MessageCircle, Plus, Trash2 } from 'lucide-react';
-import { DAY_LABEL, dayLabel, dayPay, EMPLOYEE_LIMITS as L, formatDays, monthLabel, monthRange, PAYMENT_LABEL, paySummary, shiftMonth, type DayStatus, type PaymentKind } from '@/lib/employees/employee';
+import { DAY_LABEL, dayLabel, dayPay, isSunday, EMPLOYEE_LIMITS as L, formatDays, monthLabel, monthRange, PAYMENT_LABEL, paySummary, shiftMonth, type DayStatus, type PaymentKind } from '@/lib/employees/employee';
 import { formatMad } from '@/lib/invoices/invoice';
 import { waNumber } from '@/lib/invoices/pdf';
 import type { Employee, Payment, WorkDay } from '@/lib/server/employees';
@@ -154,7 +154,7 @@ export default function EmployeeMonth(props: { employee: Employee; month: string
             ))}
           </p>
         </div>
-        <p className="mt-1 text-sm text-mist-600">Touchez un jour pour le pointer ou le corriger.</p>
+        <p className="mt-1 text-sm text-mist-600">Du lundi au samedi, chaque jour compte automatiquement comme une journée ; le dimanche (D) est le jour de repos. Touchez un jour pour le corriger.</p>
         <div className="mt-3 grid max-w-md grid-cols-7 gap-1 text-center sm:gap-1.5" role="list">
           {WEEK.map((w) => (
             <span key={w} className="pb-1 text-xs font-semibold text-mist-500" aria-hidden="true">
@@ -168,7 +168,8 @@ export default function EmployeeMonth(props: { employee: Employee; month: string
             const day = `${month}-${String(i + 1).padStart(2, '0')}`;
             const d = byDay.get(day);
             const future = day > props.today;
-            const label = `${dayLabel(day)} : ${d ? `${DAY_LABEL[d.status]}${d.note ? ` (${d.note})` : ''}` : 'non pointé'}`;
+            const sunday = isSunday(day);
+            const label = `${dayLabel(day)} : ${d ? `${DAY_LABEL[d.status]}${d.note ? ` (${d.note})` : ''}` : sunday ? 'repos' : 'non compté'}`;
             return future ? (
               <span key={day} role="listitem" className="flex aspect-square items-center justify-center rounded-lg text-sm text-mist-300" aria-label={label}>
                 {i + 1}
@@ -182,7 +183,7 @@ export default function EmployeeMonth(props: { employee: Employee; month: string
                 aria-label={label}
                 data-cal={day}
                 data-status={d?.status ?? ''}
-                className={`flex aspect-square flex-col items-center justify-center rounded-lg text-sm font-semibold leading-none hover:outline-2 hover:outline-brand-600 ${d ? CELL[d.status] : 'bg-mist-50 text-mist-600 ring-1 ring-mist-200'}`}
+                className={`flex aspect-square flex-col items-center justify-center rounded-lg text-sm font-semibold leading-none hover:outline-2 hover:outline-brand-600 ${d ? CELL[d.status] : sunday ? 'text-mist-400' : 'bg-mist-50 text-mist-600 ring-1 ring-mist-200'}`}
               >
                 {i + 1}
                 {d && <span className="mt-0.5 text-[0.65rem] font-bold">{SHORT[d.status]}</span>}

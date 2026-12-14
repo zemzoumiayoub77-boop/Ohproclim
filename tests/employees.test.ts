@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
-import { dayPay, monthRange, parseDaysInput, parseEmployeeInput, parsePaymentInput, paySummary, shiftDay, shiftMonth, todayMorocco } from '@/lib/employees/employee';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { dayPay, isSunday, monthRange, parseStartDate, parseDaysInput, parseEmployeeInput, parsePaymentInput, paySummary, shiftDay, shiftMonth, todayMorocco } from '@/lib/employees/employee';
 import { describeAdminAction } from '@/lib/server/admin-log';
-import { addPayment, createEmployee, dayBoard, deleteEmployee, deletePayment, employeeMonth, listEmployees, setDays, updateEmployee } from '@/lib/server/employees';
+import { addPayment, createEmployee as createAuto, dayBoard, deleteEmployee, deletePayment, employeeMonth, listEmployees, setDays, setEmployeesClock, updateEmployee } from '@/lib/server/employees';
+import type { Db } from '@/lib/server/admin-projects';
 import { testDb } from './helpers/d1-sqlite';
 
 const person = (over: Record<string, unknown> = {}) => {
@@ -69,7 +70,14 @@ describe('pay arithmetic', () => {
   });
 });
 
+// These tests record days by hand: "today" is the end of December 2026 and the
+// people are counted automatically only from 2027 on.
+const createEmployee = (db: Db, v: Parameters<typeof createAuto>[1]) => createAuto(db, v, '2027-01-01');
+
 describe('employees in the database', () => {
+  beforeEach(() => setEmployeesClock(() => '2026-12-31'));
+  afterEach(() => setEmployeesClock(null));
+
   it('records days, keeps the old pay on old days, and computes what is owed', async () => {
     const { d1 } = testDb();
     const a = await createEmployee(d1, person());
@@ -146,6 +154,12 @@ describe('employees in the database', () => {
     await expect(listEmployees(d1, '2026-13')).rejects.toMatchObject({ status: 400 });
   });
 
+  it('refuses a day that has not come yet', async () => {
+    const { d1 } = testDb();
+    const a = await createEmployee(d1, person());
+    await expect(setDays(d1, '2027-01-02', [{ employeeId: a.id, status: 'full', note: '' }])).rejects.toMatchObject({ status: 400 });
+  });
+
   it('labels every change in the admin log', () => {
     expect(describeAdminAction('POST', '/api/admin/employees')).toBe('Employé ajouté');
     expect(describeAdminAction('PUT', '/api/admin/employees/3')).toBe('Employé modifié (n° 3)');
@@ -153,5 +167,85 @@ describe('employees in the database', () => {
     expect(describeAdminAction('PUT', '/api/admin/employees/days')).toBe('Pointage des employés enregistré');
     expect(describeAdminAction('POST', '/api/admin/employees/3/payments')).toBe('Avance ou paie enregistrée (n° 3)');
     expect(describeAdminAction('DELETE', '/api/admin/employees/3/payments/9')).toBe('Avance ou paie supprimée (n° 3)');
+  });
+});
+
+describe('automatic attendance (Monday to Saturday, Sunday off)', () => {
+  let today = '2026-12-09'; // a Wednesday
+  beforeEach(() => setEmployeesClock(() => today));
+  afterEach(() => setEmployeesClock(null));
+
+  it('date of entry: today by default, not in the future, not too far back', () => {
+    expect(parseStartDate(undefined, '2026-12-09')).toEqual({ ok: true, value: '2026-12-09' });
+    expect(parseStartDate('2026-12-01', '2026-12-09')).toEqual({ ok: true, value: '2026-12-01' });
+    expect(parseStartDate('2026-12-10', '2026-12-09').ok).toBe(false);
+    expect(parseStartDate('2024-01-01', '2026-12-09').ok).toBe(false);
+    expect(isSunday('2026-12-06')).toBe(true);
+    expect(isSunday('2026-12-07')).toBe(false);
+  });
+
+  it('counts every day from the date of entry as a full day, except Sundays', async () => {
+    today = '2026-12-09';
+    const { d1 } = testDb();
+    // Entry on Thursday 3 December: 3, 4, 5, (Sunday 6 off), 7, 8, 9 = 6 days.
+    const a = await createAuto(d1, person(), '2026-12-03');
+    const m = await employeeMonth(d1, a.id, '2026-12');
+    expect(m.days.map((d) => d.day)).toEqual(['2026-12-03', '2026-12-04', '2026-12-05', '2026-12-07', '2026-12-08', '2026-12-09']);
+    expect(m.days.every((d) => d.status === 'full' && d.rate === 25000)).toBe(true);
+    expect(m.summary).toMatchObject({ days: 6, earned: 150000 });
+  });
+
+  it('the admin marks only the exceptions; they are never overwritten', async () => {
+    today = '2026-12-09';
+    const { d1 } = testDb();
+    const a = await createAuto(d1, person(), '2026-12-07');
+    await setDays(d1, '2026-12-08', [{ employeeId: a.id, status: 'absent', note: '' }]);
+    await setDays(d1, '2026-12-09', [{ employeeId: a.id, status: 'half', note: 'Atlas' }]);
+    // Days go by: Thursday 10 to Monday 14 (Sunday 13 off) are counted.
+    today = '2026-12-14';
+    const m = await employeeMonth(d1, a.id, '2026-12');
+    expect(m.days.map((d) => `${d.day.slice(8)}:${d.status}`)).toEqual(['07:full', '08:absent', '09:half', '10:full', '11:full', '12:full', '14:full']);
+    expect(m.summary.days).toBe(5.5);
+    // A day cleared by the admin stays cleared.
+    await setDays(d1, '2026-12-14', [{ employeeId: a.id, status: null, note: '' }]);
+    expect((await employeeMonth(d1, a.id, '2026-12')).days.some((d) => d.day === '2026-12-14')).toBe(false);
+    // A Sunday worked can be added by hand.
+    await setDays(d1, '2026-12-13', [{ employeeId: a.id, status: 'full', note: 'Urgence' }]);
+    expect((await employeeMonth(d1, a.id, '2026-12')).summary.days).toBe(5.5);
+  });
+
+  it('a raise counts from tomorrow; the days already passed keep the old pay', async () => {
+    today = '2026-12-09';
+    const { d1 } = testDb();
+    const a = await createAuto(d1, person(), '2026-12-07');
+    // Nobody opened the page since Monday 7: the raise on Friday 11 first
+    // writes 7 → 11 at 250 DH, then 12 at 300 DH.
+    today = '2026-12-11';
+    await updateEmployee(d1, a.id, person({ dailyRate: '300' }));
+    today = '2026-12-12';
+    const m = await employeeMonth(d1, a.id, '2026-12');
+    expect(m.days.map((d) => d.rate)).toEqual([25000, 25000, 25000, 25000, 25000, 30000]);
+  });
+
+  it('inactive people are not counted; set back to active, counted again from that day', async () => {
+    today = '2026-12-07';
+    const { d1 } = testDb();
+    const a = await createAuto(d1, person(), '2026-12-07');
+    today = '2026-12-08';
+    await updateEmployee(d1, a.id, person({ active: false }));
+    today = '2026-12-11';
+    expect((await listEmployees(d1, '2026-12'))[0]!.month.days).toBe(2);
+    await updateEmployee(d1, a.id, person({ active: true }));
+    today = '2026-12-12';
+    const m = await employeeMonth(d1, a.id, '2026-12');
+    expect(m.days.map((d) => d.day)).toEqual(['2026-12-07', '2026-12-08', '2026-12-11', '2026-12-12']);
+  });
+
+  it('the pointage of a Sunday lists everyone with nothing set', async () => {
+    today = '2026-12-13';
+    const { d1 } = testDb();
+    await createAuto(d1, person(), '2026-12-07');
+    expect((await dayBoard(d1, '2026-12-13')).map((r) => r.status)).toEqual([null]);
+    expect((await dayBoard(d1, '2026-12-12')).map((r) => r.status)).toEqual(['full']);
   });
 });

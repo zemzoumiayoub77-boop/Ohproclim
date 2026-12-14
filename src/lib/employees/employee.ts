@@ -108,6 +108,25 @@ export function parsePaymentInput(raw: unknown): Parsed<PaymentInput> {
   return { ok: true, value: { day, amount: amount!, kind: kind!, note } };
 }
 
+/** Sunday is the day off: it is not counted automatically. */
+export const isSunday = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay() === 0;
+
+/** Days written automatically at most this far back (date of entry in the company). */
+export const MAX_BACKFILL_DAYS = 400;
+
+/**
+ * Date of entry of a new employee (optional, today by default): from that
+ * day on, Monday to Saturday count as worked automatically.
+ */
+export function parseStartDate(raw: unknown, today: string): { ok: true; value: string } | { ok: false; errors: Errors } {
+  if (raw === undefined || raw === null || raw === '') return { ok: true, value: today };
+  const day = typeof raw === 'string' ? raw : '';
+  if (!isValidDate(day) || day > today || day < shiftDay(today, -MAX_BACKFILL_DAYS)) {
+    return { ok: false, errors: { startDate: `Date non valide (au plus tard aujourd’hui, au plus tôt il y a ${MAX_BACKFILL_DAYS} jours).` } };
+  }
+  return { ok: true, value: day };
+}
+
 /** Pay of one recorded day, centimes. */
 export function dayPay(status: DayStatus, rate: number): number {
   return status === 'full' ? rate : status === 'half' ? Math.round(rate / 2) : 0;

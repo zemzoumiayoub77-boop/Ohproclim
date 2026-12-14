@@ -1,8 +1,11 @@
 /**
  * E2E: admin › Employés. Run with `npm run test:e2e -- employees`.
  *  - add two technicians (daily pay 250 and 200 DH);
- *  - Pointage: « Tout le monde présent », one person on a half day with a
- *    note, saved; yesterday also recorded;
+ *  - automatic attendance: Monday to Saturday everyone is already counted
+ *    « Journée » (Sunday: day off, notice shown); the admin only marks a half
+ *    day with a note; yesterday recorded by hand (before the date of entry);
+ *  - a person added with a date of entry 6 days ago: 6 days counted (one
+ *    Sunday in any 7 days);
  *  - the list shows days worked and pay for the month;
  *  - a raise only counts for new days (today keeps 250 DH);
  *  - one person's month: calendar, an advance and its deletion, what is left
@@ -29,6 +32,7 @@ const mad = (s) => s.replace(/\s+/g, ' ').trim();
   d.setUTCDate(d.getUTCDate() - 1);
   const yesterday = d.toISOString().slice(0, 10);
   const sameMonth = yesterday.slice(0, 7) === today.slice(0, 7);
+  const sunday = new Date(`${today}T00:00:00Z`).getUTCDay() === 0;
 
   // ---------- Menu entry and empty list
   await page.goto(B + '/admin');
@@ -64,11 +68,21 @@ const mad = (s) => s.replace(/\s+/g, ' ').trim();
   await hydrated(page);
   assert((await page.locator('[data-day]').getAttribute('data-day')) === today, 'pointage opens on today (Morocco time)');
   assert(await page.getByRole('button', { name: 'Enregistrer le pointage' }).isDisabled(), 'nothing to save at first');
-  await page.getByRole('button', { name: 'Tout le monde présent' }).click();
+  const youssefBoard = page.locator('[data-board]', { hasText: 'Youssef Amrani' });
   const karim = page.locator('[data-board]', { hasText: 'Karim Bennani' });
+  if (sunday) {
+    assert(await page.locator('[data-sunday]').isVisible(), 'Sunday: day off notice, nobody counted');
+    assert(!(await youssefBoard.locator('input[value="full"]').isChecked()), 'Sunday: not counted automatically');
+    await youssefBoard.getByText('Journée', { exact: true }).click();
+  } else {
+    assert(await youssefBoard.locator('input[value="full"]').isChecked(), 'weekday: already counted « Journée » automatically');
+    assert(await karim.locator('input[value="full"]').isChecked(), 'weekday: everyone counted automatically');
+    assert((await page.locator('[data-sunday]').count()) === 0, 'no Sunday notice on a weekday');
+  }
   await karim.getByText('½ journée').click();
   await karim.getByLabel('Chantier / note').fill('Hôtel Atlas');
-  assert(await page.getByText('2 modifications à enregistrer.').isVisible(), 'unsaved changes are counted');
+  const nChanges = sunday ? 2 : 1;
+  assert(await page.getByText(`${nChanges} modification${nChanges > 1 ? 's' : ''} à enregistrer.`).isVisible(), 'unsaved changes are counted');
   await page.screenshot({ path: `${SHOTS}/2-pointage.png`, fullPage: true });
   await page.getByRole('button', { name: 'Enregistrer le pointage' }).click();
   await page.getByText('Tout est enregistré.').waitFor();
@@ -82,8 +96,9 @@ const mad = (s) => s.replace(/\s+/g, ' ').trim();
   await page.getByRole('button', { name: 'Jour précédent' }).click();
   await page.waitForURL(`**/pointage?date=${yesterday}`);
   await hydrated(page);
-  await page.locator('[data-board]', { hasText: 'Youssef Amrani' }).getByText('Journée', { exact: true }).click();
-  await page.locator('[data-board]', { hasText: 'Karim Bennani' }).getByText('Absent').click();
+  assert(!(await youssefBoard.locator('input[value="full"]').isChecked()), 'the day before the date of entry is not counted');
+  await youssefBoard.getByText('Journée', { exact: true }).click();
+  await karim.getByText('Absent').click();
   await page.getByRole('button', { name: 'Enregistrer le pointage' }).click();
   await page.getByText('Tout est enregistré.').waitFor();
   assert(await page.getByRole('button', { name: 'Revenir à aujourd’hui' }).isVisible(), 'a way back to today');
@@ -154,15 +169,29 @@ const mad = (s) => s.replace(/\s+/g, ' ').trim();
   await pp.screenshot({ path: `${SHOTS}/5-pointage-telephone.png`, fullPage: true });
   await phone.close();
 
-  // ---------- Delete a person
+  // ---------- Date of entry 6 days ago: 6 days counted automatically
   await page.goto(B + '/admin/employees');
   await hydrated(page);
+  const e6 = new Date(`${today}T00:00:00Z`);
+  e6.setUTCDate(e6.getUTCDate() - 6);
+  await page.getByRole('button', { name: 'Ajouter un employé' }).click();
+  await page.getByLabel('Nom et prénom *').fill('Hassan Idrissi');
+  await page.getByLabel('Salaire d’une journée (DH)').fill('200');
+  await page.getByLabel('Date d’entrée').fill(e6.toISOString().slice(0, 10));
+  await page.getByRole('button', { name: 'Ajouter l’employé' }).click();
+  await page.getByText('« Hassan Idrissi » ajouté.', { exact: false }).waitFor();
+  const hassan = page.locator('[data-employee]', { hasText: 'Hassan Idrissi' });
+  await hassan.locator('[data-owed]').waitFor();
+  const hOwed = mad(await hassan.locator('[data-owed]').innerText());
+  assert(hOwed === '1 200,00 DH', `entered 6 days ago: 6 days × 200 DH counted automatically (${hOwed})`);
+
+  // ---------- Delete a person
   await page.getByRole('button', { name: 'Supprimer Karim Bennani' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Supprimer définitivement' }).click();
   await page.getByText('« Karim Bennani » supprimé, avec ses journées et paiements.').waitFor();
   await page.reload();
   await hydrated(page);
-  assert((await page.locator('[data-employee]').count()) === 1, 'one employee left after deletion');
+  assert((await page.locator('[data-employee]').count()) === 2, 'two employees left after deletion');
 
 
   assert(errors.length === 0, `no console errors (${errors.join(' | ')})`);

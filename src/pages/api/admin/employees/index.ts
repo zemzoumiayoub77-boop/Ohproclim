@@ -1,10 +1,10 @@
 /**
  * GET  /api/admin/employees?month=YYYY-MM   everyone, with that month's days and pay
- * POST /api/admin/employees                 add an employee
+ * POST /api/admin/employees                 add an employee (+ startDate: date of entry, today by default)
  * Protected by src/middleware.ts (Cloudflare Access + same-origin check).
  */
 import type { APIRoute } from 'astro';
-import { parseEmployeeInput, todayMorocco } from '@/lib/employees/employee';
+import { parseEmployeeInput, parseStartDate, todayMorocco } from '@/lib/employees/employee';
 import { AdminError } from '@/lib/server/admin-projects';
 import { handle, json, readJson } from '@/lib/server/api';
 import { createEmployee, listEmployees } from '@/lib/server/employees';
@@ -17,7 +17,9 @@ export const GET: APIRoute = ({ url }) =>
 
 export const POST: APIRoute = ({ request }) =>
   handle('create employee', async () => {
-    const parsed = parseEmployeeInput(await readJson(request));
-    if (!parsed.ok) throw new AdminError(400, 'Certains champs sont à corriger.', parsed.errors);
-    return json({ employee: await createEmployee(getDb(), parsed.value) }, 201);
+    const body = await readJson(request);
+    const parsed = parseEmployeeInput(body);
+    const start = parseStartDate((body as { startDate?: unknown } | null)?.startDate, todayMorocco());
+    if (!parsed.ok || !start.ok) throw new AdminError(400, 'Certains champs sont à corriger.', { ...(parsed.ok ? {} : parsed.errors), ...(start.ok ? {} : start.errors) });
+    return json({ employee: await createEmployee(getDb(), parsed.value, start.value) }, 201);
   });
