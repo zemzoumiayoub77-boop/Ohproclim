@@ -19,6 +19,7 @@ import {
   ExternalLink,
   FileText,
   FolderKanban,
+  HardHat,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -32,7 +33,7 @@ import Wordmark from '@/components/brand/Wordmark.astro';
 import { getDb } from '@/lib/server/env';
 import { unreadCount } from '@/lib/server/notifications';
 
-export type AdminSection = 'overview' | 'notifications' | 'quotes' | 'estimates' | 'invoices' | 'clients' | 'projects' | 'services' | 'reviews' | 'faqs' | 'company' | 'app';
+export type AdminSection = 'overview' | 'notifications' | 'quotes' | 'estimates' | 'invoices' | 'clients' | 'employees' | 'projects' | 'services' | 'reviews' | 'faqs' | 'company' | 'app';
 export interface Props {
   title: string;
   section: AdminSection;
@@ -57,6 +58,7 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
       { key: 'estimates', label: 'Devis', short: 'Devis', href: '/admin/estimates', icon: ClipboardList },
       { key: 'invoices', label: 'Factures', short: 'Factures', href: '/admin/invoices', icon: Receipt },
       { key: 'clients', label: 'Clients', short: 'Clients', href: '/admin/clients', icon: Users },
+      { key: 'employees', label: 'Employés', short: 'Employés', href: '/admin/employees', icon: HardHat },
       { key: 'reviews', label: 'Avis', short: 'Avis', href: '/admin/reviews', icon: MessageSquareQuote },
     ],
   },

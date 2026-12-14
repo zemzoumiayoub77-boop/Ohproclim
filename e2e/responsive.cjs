@@ -68,13 +68,22 @@ const hydrated = (pg) => pg.waitForFunction(() => ![...document.querySelectorAll
     });
     return (await r.json()).estimate;
   });
+  const emp = await setup.evaluate(async () => {
+    const post = (url, body, method = 'POST') => fetch(url, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
+    const { employee } = await post('/api/admin/employees', { name: 'Abdelkader Benmoussa El Idrissi', role: 'Technicien frigoriste', phone: '0611223344', dailyRate: '250' });
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca' }).format(new Date());
+    await post('/api/admin/employees/days', { day: today, entries: [{ employeeId: employee.id, status: 'half', note: 'Chantier hôtel Atlas, installation des splits' }] }, 'PUT');
+    await post(`/api/admin/employees/${employee.id}/payments`, { day: today, amount: '100', kind: 'advance', note: 'Transport' });
+    return employee;
+  });
+  ok(Boolean(emp && emp.id), 'test employee created');
   ok(Boolean(est && est.id), 'test devis created');
   ok(Boolean(inv && inv.id), 'test invoice created');
   await setup.goto(B + '/admin/projects');
   const projectHref = await setup.locator('a[href^="/admin/projects/"]:not([href$="/new"])').first().getAttribute('href').catch(() => null);
   await setup.context().close();
 
-  const admin = ['/admin', '/admin/notifications', '/admin/quotes', '/admin/invoices', '/admin/invoices/new', '/admin/estimates', '/admin/estimates/new', `/admin/estimates/${est.id}`, `/admin/estimates/${est.id}/print`, '/admin/clients', `/admin/invoices/${inv.id}`, `/admin/invoices/${inv.id}/print`, '/admin/reviews', '/admin/projects', '/admin/projects/new', ...(projectHref ? [projectHref] : []), '/admin/services', '/admin/faq', '/admin/company', '/admin/app'];
+  const admin = ['/admin', '/admin/notifications', '/admin/quotes', '/admin/invoices', '/admin/invoices/new', '/admin/estimates', '/admin/estimates/new', `/admin/estimates/${est.id}`, `/admin/estimates/${est.id}/print`, '/admin/clients', '/admin/employees', '/admin/employees/pointage', `/admin/employees/${emp.id}`, `/admin/invoices/${inv.id}`, `/admin/invoices/${inv.id}/print`, '/admin/reviews', '/admin/projects', '/admin/projects/new', ...(projectHref ? [projectHref] : []), '/admin/services', '/admin/faq', '/admin/company', '/admin/app'];
   const site = ['/fr/', '/ar/', '/fr/services/', '/fr/realisations/', '/fr/contact/', '/ar/contact/', '/fr/avis/', '/fr/a-propos/', '/fr/faq/'];
 
   for (const width of WIDTHS) {

@@ -1,0 +1,29 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import EmployeeMonth from '@/components/admin/EmployeeMonth';
+import { monthRange, todayMorocco } from '@/lib/employees/employee';
+import { AdminError } from '@/lib/server/admin-projects';
+import { employeeMonth } from '@/lib/server/employees';
+import { getDb } from '@/lib/server/env';
+
+export const prerender = false;
+
+const today = todayMorocco();
+const current = today.slice(0, 7);
+const asked = Astro.url.searchParams.get('month') ?? '';
+const month = monthRange(asked) && asked <= current ? asked : current;
+const id = Astro.params.id ?? '';
+let data: Awaited<ReturnType<typeof employeeMonth>> | null = null;
+if (/^\d{1,10}$/.test(id)) {
+  try {
+    data = await employeeMonth(getDb(), Number(id), month);
+  } catch (e) {
+    if (!(e instanceof AdminError && e.status === 404)) throw e;
+  }
+}
+if (!data) return Astro.redirect('/admin/employees', 302);
+---
+
+<AdminLayout title={data.employee.name} section="employees">
+  <EmployeeMonth client:load employee={data.employee} month={month} currentMonth={current} today={today} days={data.days} payments={data.payments} owedTotal={data.owedTotal} />
+</AdminLayout>
