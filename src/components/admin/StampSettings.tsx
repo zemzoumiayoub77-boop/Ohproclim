@@ -132,7 +132,7 @@ export default function StampSettings({ initial }: { initial: StampView | null }
         Cachet de l’entreprise
       </h2>
       <p className="mt-1 text-sm text-mist-600">
-        Imprimé dans la case « Cachet et signature » des factures et dans leurs PDF (pas sur les devis). Prenez une photo nette du cachet tamponné sur une feuille blanche, bien à plat et bien éclairée.
+        Imprimé dans la case « Cachet et signature » des factures et dans leurs PDF (les devis n’ont pas cette case). Prenez une photo nette du cachet tamponné sur une feuille blanche, bien à plat et bien éclairée.
       </p>
       <div className="mt-4">
         <Notice notice={notice} onClose={() => setNotice(null)} />

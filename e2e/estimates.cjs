@@ -123,7 +123,7 @@ const isPdf = (file) => {
   const text = await doc.innerText();
   assert(text.includes(`N° D-${year}-001`) && /DEVIS/i.test(text) && text.includes('Riad Zitoun'), 'devis number, title and client');
   assert(text.includes('Valable jusqu') && text.includes('Bon pour accord') && text.includes('Arrêté le présent devis'), 'validity, « Bon pour accord » and amount sentence');
-  assert((await page.locator('[data-stamp]').count()) === 0 && text.includes('Cachet et signature'), 'devis: no company stamp, « Cachet et signature » left empty');
+  assert((await page.locator('[data-stamp]').count()) === 0 && !text.includes('Cachet et signature'), 'devis: no « Cachet et signature » box, only « Bon pour accord »');
   await page.screenshot({ path: SHOTS + '02-devis-imprimable.png', fullPage: true });
   await page.emulateMedia({ media: 'print' });
   assert(!(await page.locator('[data-doc-actions]').isVisible()), 'buttons hidden when printed');
