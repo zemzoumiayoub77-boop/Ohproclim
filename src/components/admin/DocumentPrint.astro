@@ -23,7 +23,8 @@ const { doc: inv } = Astro.props;
 const W = DOC[inv.kind];
 const est = inv.kind === 'estimate';
 const pdfMode = Astro.url.searchParams.get('pdf') === '1';
-const [{ company }, settings, stamp] = await Promise.all([getSite(Astro.locals), getInvoiceSettings(getDb()), getStamp(getDb())]);
+// The company stamp is printed on invoices only: a devis is not stamped.
+const [{ company }, settings, stamp] = await Promise.all([getSite(Astro.locals), getInvoiceSettings(getDb()), est ? null : getStamp(getDb())]);
 const parts = INVOICE_PARTS.map((p) => ({ part: p, lines: inv.lines.filter((l) => l.part === p), total: inv.lines.filter((l) => l.part === p).reduce((a, l) => a + lineTotal(l), 0) })).filter((p) => p.lines.length);
 const tvaLabel = String(inv.tvaRate).replace('.', ',');
 const filename = `${W.label}-${inv.number}.pdf`;

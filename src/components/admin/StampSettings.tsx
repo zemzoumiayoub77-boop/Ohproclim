@@ -2,7 +2,7 @@
  * Factures › Réglages › Cachet de l'entreprise: a photo of the stamp, made
  * ready on the device (reduced, white paper made transparent, empty margins
  * cropped), then kept in the private bucket. Printed in « Cachet et
- * signature » on every devis and facture, and in their PDF.
+ * signature » on every facture and in its PDF (devis are not stamped).
  */
 import { useEffect, useState } from 'react';
 import { ImageUp, Save, Stamp as StampIcon, Trash2, X } from 'lucide-react';
@@ -103,7 +103,7 @@ export default function StampSettings({ initial }: { initial: StampView | null }
       setStamp(out.stamp);
       setFile(null);
       setDraft(null);
-      setNotice({ kind: 'success', text: 'Cachet enregistré : il est imprimé sur les devis et les factures.' });
+      setNotice({ kind: 'success', text: 'Cachet enregistré : il est imprimé sur les factures.' });
     } catch (e) {
       setNotice({ kind: 'error', text: (e as ApiError).message });
     } finally {
@@ -132,7 +132,7 @@ export default function StampSettings({ initial }: { initial: StampView | null }
         Cachet de l’entreprise
       </h2>
       <p className="mt-1 text-sm text-mist-600">
-        Imprimé dans la case « Cachet et signature » des devis et des factures, et dans leurs PDF. Prenez une photo nette du cachet tamponné sur une feuille blanche, bien à plat et bien éclairée.
+        Imprimé dans la case « Cachet et signature » des factures et dans leurs PDF (pas sur les devis). Prenez une photo nette du cachet tamponné sur une feuille blanche, bien à plat et bien éclairée.
       </p>
       <div className="mt-4">
         <Notice notice={notice} onClose={() => setNotice(null)} />
@@ -202,7 +202,7 @@ export default function StampSettings({ initial }: { initial: StampView | null }
       </div>
 
       <ConfirmDialog open={confirm} title="Supprimer le cachet ?" confirmLabel="Supprimer le cachet" busy={busy} onConfirm={() => void remove()} onCancel={() => setConfirm(false)}>
-        Les devis et les factures seront imprimés avec une case vide, pour le tampon à la main.
+        Les factures seront imprimées avec une case vide, pour le tampon à la main.
       </ConfirmDialog>
     </section>
   );

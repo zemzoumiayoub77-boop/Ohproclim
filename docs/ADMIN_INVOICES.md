@@ -47,7 +47,7 @@ fine). On the phone or computer itself, the picture is reduced (800 px at
 most), the white paper made transparent (*Enlever le fond blanc*, untick it
 for a scan that is already clean) and the empty margins cropped; check the
 preview, then **Enregistrer le cachet**. It is then printed in « Cachet et
-signature » on every devis and facture, on screen, on paper and in the PDF.
+signature » on every **facture** (not on devis: their box stays empty), on screen, on paper and in the PDF.
 **Changer le cachet** / **Supprimer le cachet** at any time (the box is then
 empty again, for a stamp by hand).
 
