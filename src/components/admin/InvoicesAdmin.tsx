@@ -1,8 +1,8 @@
 /**
  * Admin: list of invoices (number, date, client, total, status) and the
- * invoice settings (default VAT, payment terms, footer text printed on every
- * invoice: bank details, legal identifiers…). Nothing is pre-filled for the
- * company's legal details: the director types them.
+ * invoice settings (default VAT, payment terms, articles). No footer line is
+ * printed on devis or factures (owner's choice, 2026-12-17); a footer text
+ * saved earlier is kept in the database, unused.
  */
 import { useMemo, useState } from 'react';
 import { Plus, Printer, Receipt, Save } from 'lucide-react';
@@ -77,23 +77,6 @@ function Settings({ initial }: { initial: InvoiceSettings }) {
             Conditions de paiement par défaut
           </label>
           <input id="set-terms" className={input} maxLength={INVOICE_LIMITS.paymentTerms} value={v.paymentTerms} aria-invalid={Boolean(errors['paymentTerms'])} onChange={(e) => setV({ ...v, paymentTerms: e.target.value })} placeholder="Ex. : Paiement à réception de la facture." />
-        </div>
-        <div className="sm:col-span-2">
-          <label htmlFor="set-footer" className="text-sm font-semibold">
-            Pied de facture
-          </label>
-          <textarea
-            id="set-footer"
-            rows={3}
-            className={input}
-            maxLength={INVOICE_LIMITS.footer}
-            value={v.footer}
-            aria-invalid={Boolean(errors['footer'])}
-            onChange={(e) => setV({ ...v, footer: e.target.value })}
-            placeholder={'Ex. : Patente … · CNSS …'}
-          />
-          <p className="mt-1 text-xs text-mist-500">Imprimé en bas de chaque devis et facture (patente, CNSS…). ICE, RC et IF viennent déjà de Entreprise. Les retours à la ligne sont conservés.</p>
-          {errors['footer'] && <p className="mt-1 text-sm font-medium text-red-700">{errors['footer']}</p>}
         </div>
         <div className="sm:col-span-2">
           <label htmlFor="set-catalogue" className="text-sm font-semibold">

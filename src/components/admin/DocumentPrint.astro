@@ -12,7 +12,7 @@ import { amountInWords, formatInvoiceDate, formatMad, formatQuantity, INVOICE_PA
 import { DOC } from '@/lib/invoices/kinds';
 import { formatPhone } from '@/lib/company';
 import { getDb } from '@/lib/server/env';
-import { getInvoiceSettings, type Invoice } from '@/lib/server/invoices';
+import type { Invoice } from '@/lib/server/invoices';
 import { getSite } from '@/lib/server/site';
 import { getStamp, stampUrl } from '@/lib/server/stamp';
 
@@ -24,7 +24,7 @@ const W = DOC[inv.kind];
 const est = inv.kind === 'estimate';
 const pdfMode = Astro.url.searchParams.get('pdf') === '1';
 // The company stamp box is on invoices only: a devis has only « Bon pour accord ».
-const [{ company }, settings, stamp] = await Promise.all([getSite(Astro.locals), getInvoiceSettings(getDb()), est ? null : getStamp(getDb())]);
+const [{ company }, stamp] = await Promise.all([getSite(Astro.locals), est ? null : getStamp(getDb())]);
 const parts = INVOICE_PARTS.map((p) => ({ part: p, lines: inv.lines.filter((l) => l.part === p), total: inv.lines.filter((l) => l.part === p).reduce((a, l) => a + lineTotal(l), 0) })).filter((p) => p.lines.length);
 const tvaLabel = String(inv.tvaRate).replace('.', ',');
 const filename = `${W.label}-${inv.number}.pdf`;
@@ -187,7 +187,6 @@ const banner = inv.status === 'cancelled' ? 'Facture annulée' : inv.status === 
         }
       </div>
 
-      {settings.footer && <footer class="invoice-footer mt-8 border-t border-mist-300 pt-3 text-center text-[0.72rem] leading-relaxed whitespace-pre-line text-mist-600">{settings.footer}</footer>}
     </main>
 
     <script>

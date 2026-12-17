@@ -60,12 +60,14 @@ empty again, for a stamp by hand).
 Name, phones, e-mail, address, ICE, RC and IF come from **admin › Entreprise**
 (ICE 003934820000080, RC 725725, IF 72061254, given by the owner on
 2026-12-12; also shown in the website footer). Anything empty there is not
-printed (nothing is invented). Other details (patente, CNSS) go in **Réglages des factures › Pied de facture**,
-printed at the bottom of every invoice. Check with your accountant which
-mentions your invoices must carry.
+printed (nothing is invented). **No footer line** is printed at the bottom of
+devis or factures (no patente / CNSS line; owner's choice, 2026-12-17): the
+« Pied de facture » setting was removed (a text saved before is kept in the
+database, unused). Check with your accountant which mentions your invoices
+must carry.
 
 The **RIB is not printed** on invoices or devis, nor shown on the website
-(owner's choice, 2026-12-12): do not type it in the footer.
+(owner's choice, 2026-12-12).
 
 ## Paid, cancelled, delete
 - Status: **À payer**, **Payée** or **Annulée** (the list shows the total still to be paid).

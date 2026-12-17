@@ -1,10 +1,10 @@
 /**
  * E2E: invoices (admin › Factures). Run with `npm run test:e2e -- invoices`.
- *  - settings (footer, payment terms) saved;
+ *  - settings (payment terms) saved; no footer field and no footer printed;
  *  - a new invoice from a quote request: client pre-filled, supplies and
  *    labour lines, live totals, validation messages, number F-<year>-001;
  *  - the print page (A4): both parts with their subtotals, totals, amount in
- *    words, footer; nothing of the screen toolbar when printed (PDF made);
+ *    words, no footer line; nothing of the screen toolbar when printed (PDF made);
  *  - status "Payée", second invoice gets 002, only the last one can be deleted;
  *  - phone layout without horizontal scrolling.
  * Screenshots in .e2e/shots/invoices/ (with a PDF of the printed invoice).
@@ -35,7 +35,7 @@ const NBSP = ' ';
   await page.goto(B + '/admin/invoices');
   await hydrated(page);
   assert(await page.getByText('Aucune facture pour le moment.').isVisible(), 'empty list');
-  await page.getByLabel('Pied de facture').fill('Patente 00000000\nCNSS 0000000');
+  assert((await page.getByLabel('Pied de facture').count()) === 0, 'no « Pied de facture » field any more');
   await page.getByLabel('Conditions de paiement par défaut').fill('Paiement à réception de la facture.');
   await page.getByRole('button', { name: 'Enregistrer les réglages' }).click();
   await page.getByText('Réglages des factures enregistrés.').waitFor();
@@ -98,7 +98,7 @@ const NBSP = ' ';
   assert(text.includes('Sous-total main-d’œuvre') && text.includes(`1${NNBSP}200,00${NBSP}DH`), 'labour subtotal printed');
   assert((await page.locator('[data-print-ttc]').innerText()) === ttc, 'total TTC printed');
   assert(text.includes('treize mille neuf dirhams et cinquante centimes'), 'amount in words');
-  assert(text.includes('CNSS 0000000') && text.includes('Paiement à réception'), 'footer and payment terms printed');
+  assert(!text.includes('CNSS') && !text.includes('Patente') && (await page.locator('footer').count()) === 0 && text.includes('Paiement à réception'), 'payment terms printed, no footer line at the bottom');
   assert(text.includes('ohproclim93@gmail.com') && !text.includes('ICE : \n'), 'company details from admin › Entreprise, empty ones not printed');
   await page.screenshot({ path: SHOTS + '02-impression-ecran.png', fullPage: true });
   await page.emulateMedia({ media: 'print' });
