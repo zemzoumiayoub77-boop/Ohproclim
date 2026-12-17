@@ -3,7 +3,7 @@
 Rebuild of https://www.ohproclim.com on a zero-subscription stack:
 **Astro + TypeScript + Tailwind CSS + React islands**, hosted on **Cloudflare Workers (Static Assets)** with **D1** (database) and **R2** (images).
 
-> Status: **Phase 11, search engines and speed** (see `docs/phase-N/` for each phase). Not deployed. The live site is still the legacy GitHub Pages site on `main` (also preserved in [`legacy/`](legacy/)).
+> Status: **live** on Cloudflare (www.ohproclim.com) since 2026-12-04. `main` is the only branch and holds the latest version; deploy with a `deploy-*` tag on `main` (see `docs/DEPLOYMENT.md`). The old static site is preserved in [`legacy/`](legacy/) and in the history (commit `1bdbb6d`). Admin guides: `docs/ADMIN_INVOICES.md`, `docs/ADMIN_EMPLOYEES.md`.
 
 ## Requirements
 

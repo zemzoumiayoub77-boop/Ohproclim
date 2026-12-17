@@ -83,7 +83,7 @@ Forms ─► Cloudflare Turnstile (anti-robot)
 
 - **Workers, not Pages.** The site is server-rendered (Astro + `@astrojs/cloudflare`). It is deployed as a **Worker with Static Assets**, which is Cloudflare's current path for this. Cloudflare Pages is not used.
 - **Deployment runs `npm run deploy`,** which refuses to deploy unless the production checks, type checks, tests, build and browser-bundle check all pass. Since 2026-12-04 it runs in **GitHub Actions** (owner's choice, §B11), started by a `deploy-*` tag and **approved by the owner** in GitHub each time. The Cloudflare token is a secret of the protected GitHub environment `production`. Running `npm run deploy` from a developer computer still works the same way. (It cannot run from a Claude cloud session: its proxy breaks the asset upload.)
-- **Release branch:** deploy only a commit whose CI is green, from the `v2/phase-14` branch or its successor. The `main` branch still holds the old site (GitHub Pages serves it). **Do not merge into `main`** until the old site is retired (MIGRATION_PLAN §8).
+- **Release branch:** `main` is the only branch since 2026-12-17 (owner's choice): it holds the latest version, and the older work branches (v2/phase-*, v3, v4/visual-balance) were deleted after checking that all their commits are in `main`. Deploy only a commit of `main` whose CI is green, with a `deploy-*` tag. The old static site (GitHub Pages, Firebase front-end) is still in the history: commit `1bdbb6d` (2026-11-27). GitHub Pages no longer serves the domain (DNS points to the Worker since 2026-12-04); turn Pages off in GitHub › Settings › Pages.
 
 ### B2. Prerequisites
 

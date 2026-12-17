@@ -10,7 +10,7 @@
 # It runs exactly `npm run deploy`: production config check, secrets and
 # bucket privacy on Cloudflare, type checks, unit tests, build, browser-bundle
 # check, then `wrangler deploy`. What is deployed (which addresses) is decided
-# by wrangler.jsonc in the tagged commit. main (the old site) is never used.
+# by wrangler.jsonc in the tagged commit. Tag a commit of main (the only branch).
 name: Deploy
 
 on:

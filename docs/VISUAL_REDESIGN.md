@@ -1,6 +1,6 @@
 # v4 — Visual redesign: AI illustrative images, typography and balance
 
-Branch **`v4/visual-balance`** (from `v3/premium-pwa`, which is live since
+Branch **`v4/visual-balance`** (merged into `main` and deleted on 2026-12-17) (from `v3/premium-pwa`, which is live since
 tag `deploy-2026-12-05-v3`). Nothing is deployed. Production, DNS, e-mail,
 Firebase, Cloudflare data and `main` were not touched.
 
