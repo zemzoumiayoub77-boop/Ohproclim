@@ -110,7 +110,7 @@ function statements(table: 'invoices' | 'estimates', prefix: 'F' | 'D', extra: '
     get: `SELECT * FROM ${table} WHERE id = ?1`,
     insert: `INSERT INTO ${table} (year, seq, number, ${COMMON}, ${extra})
        SELECT CAST(?1 AS INTEGER), n, printf('${prefix}-%d-%03d', CAST(?1 AS INTEGER), n), ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17
-         FROM (SELECT CAST(COALESCE(MAX(seq), 0) + 1 AS INTEGER) AS n FROM ${table} WHERE year = CAST(?1 AS INTEGER))
+         FROM (SELECT CAST(max(COALESCE(MAX(seq), 0) + 1, CAST(?18 AS INTEGER)) AS INTEGER) AS n FROM ${table} WHERE year = CAST(?1 AS INTEGER))
        RETURNING *`,
     update: `UPDATE ${table} SET issue_date = ?2, client_name = ?3, client_address = ?4, client_phone = ?5, client_email = ?6, client_ice = ?7, subject = ?8, lines = ?9,
               tva_rate = ?10, total_ht = ?11, total_tva = ?12, total_ttc = ?13, payment_terms = ?14, notes = ?15${extra === 'valid_until' ? ', valid_until = ?16' : ''},
@@ -149,10 +149,12 @@ export async function createDoc(db: Db, kind: DocKind, v: InvoiceInput): Promise
   let quoteId = v.quoteId;
   const estimate = kind === 'invoice' && v.estimateId !== null ? await getDoc(db, 'estimate', v.estimateId) : null;
   if (estimate && quoteId === null) quoteId = estimate.quoteId;
-  // Next number of that year, computed and inserted in one statement (atomic in SQLite/D1).
+  // Next number of that year, computed and inserted in one statement (atomic in SQLite/D1):
+  // the last number + 1, or the first number chosen in Réglages for that year if higher.
+  const start = kind === 'invoice' ? await numberingStart(db, year) : 1;
   const row = await db
     .prepare(DOC_SQL[kind].insert)
-    .bind(year, v.issueDate, v.clientName, v.clientAddress, v.clientPhone, v.clientEmail, v.clientIce, v.subject, JSON.stringify(v.lines), v.tvaRate, t.ht, t.tva, t.ttc, v.paymentTerms, v.notes, quoteId, kind === 'invoice' ? (estimate?.id ?? null) : v.validUntil)
+    .bind(year, v.issueDate, v.clientName, v.clientAddress, v.clientPhone, v.clientEmail, v.clientIce, v.subject, JSON.stringify(v.lines), v.tvaRate, t.ht, t.tva, t.ttc, v.paymentTerms, v.notes, quoteId, kind === 'invoice' ? (estimate?.id ?? null) : v.validUntil, start)
     .first<Row>();
   if (!row) throw new AdminError(500, 'Le document n’a pas pu être enregistré.');
   // The SQL builds the same text as docNumber(); checked by a test.
@@ -256,6 +258,62 @@ export async function saveInvoiceSettings(db: Db, value: InvoiceSettings): Promi
       .bind(key, JSON.stringify(v));
   await db.batch([upsert('invoice', rest), upsert('invoice_catalogue', catalogueToText(catalogue))]);
   return getInvoiceSettings(db);
+}
+
+// ------------------------------------------------------------------ numbering
+
+/** Highest invoice number allowed as a starting point (F-<year>-NNNNN). */
+export const MAX_START = 99999;
+
+export interface InvoiceNumbering {
+  year: number;
+  /** Last invoice number used this year (0 = none). */
+  last: number;
+  /** Number the next invoice of that year will get. */
+  next: number;
+}
+
+async function storedStart(db: Db): Promise<{ year: number; next: number } | null> {
+  const r = await db.prepare("SELECT value FROM company_settings WHERE key = 'invoice_numbering'").first<{ value: string }>();
+  try {
+    const v = r ? (JSON.parse(r.value) as { year?: unknown; next?: unknown }) : null;
+    return v && Number.isInteger(v.year) && Number.isInteger(v.next) ? { year: v.year as number, next: v.next as number } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** First number chosen for that year in Réglages (1 if none). */
+async function numberingStart(db: Db, year: number): Promise<number> {
+  const s = await storedStart(db);
+  return s && s.year === year ? s.next : 1;
+}
+
+export async function getNumbering(db: Db, year: number): Promise<InvoiceNumbering> {
+  const [m, start] = await Promise.all([db.prepare('SELECT MAX(seq) AS m FROM invoices WHERE year = ?1').bind(year).first<{ m: number | null }>(), numberingStart(db, year)]);
+  const last = m?.m ?? 0;
+  return { year, last, next: Math.max(last + 1, start) };
+}
+
+/**
+ * Number of the next invoice of `year` (e.g. 20 → F-2026-020). It can only go
+ * up: never at or below a number already used, so no number is given twice.
+ */
+export async function setNumbering(db: Db, year: number, raw: unknown): Promise<InvoiceNumbering> {
+  const next = typeof raw === 'number' ? raw : typeof raw === 'string' && /^\s*\d{1,6}\s*$/.test(raw) ? Number(raw) : NaN;
+  if (!Number.isInteger(next) || next < 1 || next > MAX_START) throw new AdminError(400, 'Certains champs sont à corriger.', { next: `Indiquez un nombre entre 1 et ${MAX_START}.` });
+  const now = await getNumbering(db, year);
+  if (next <= now.last) {
+    throw new AdminError(400, 'Certains champs sont à corriger.', { next: `La facture ${docNumber('invoice', year, now.last)} existe déjà : le prochain numéro doit être au moins ${now.last + 1}.` });
+  }
+  await db
+    .prepare(
+      `INSERT INTO company_settings (key, value) VALUES ('invoice_numbering', ?1)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now')`,
+    )
+    .bind(JSON.stringify({ year, next }))
+    .run();
+  return getNumbering(db, year);
 }
 
 /** Client details from a quote request, to start an invoice from it. */

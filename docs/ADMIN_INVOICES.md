@@ -15,6 +15,18 @@ D1, free plan): no paid service, no extra account.
 5. **Créer la facture**. The number is given then: `F-2026-001`, `F-2026-002`…
    (one series per year of the invoice date, never a gap). It never changes.
 
+### Starting number (Factures › Numérotation des factures)
+
+The card **Numérotation des factures <year>** shows the last invoice of the
+year and the next number. **Numéro de la prochaine facture** sets it, e.g.
+`20` when invoices 1 to 19 of the year were written by hand (director's
+request, 2026-12-23): the next invoice is `F-2026-020`, then `021`… The
+number can only go up (never at or below a number already used). It applies
+to the current year only: a new year starts again at `001` unless another
+number is chosen here in January. Devis keep their own series. Stored in
+`company_settings` under `invoice_numbering` (`{year, next}`); API
+`/api/admin/invoices/numbering` (GET, PUT).
+
 ## Print, PDF, WhatsApp
 **Imprimer · PDF · WhatsApp** opens the invoice (or devis) on an A4 page, with
 four buttons:

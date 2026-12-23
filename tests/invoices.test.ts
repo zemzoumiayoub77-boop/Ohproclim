@@ -34,6 +34,8 @@ import {
   updateDoc,
   getInvoice,
   getInvoiceSettings,
+  getNumbering,
+  setNumbering,
   isLastOfYear,
   listInvoices,
   quoteForInvoice,
@@ -191,6 +193,34 @@ describe('invoices in the database', () => {
     expect(a.number).toBe(invoiceNumber(a.year, a.seq));
     expect(a.totalTtc).toBe(1300950);
     expect((await listInvoices(db)).map((i) => i.number)).toEqual(['F-2027-001', 'F-2026-002', 'F-2026-001']);
+  });
+
+  it('first number chosen in Réglages: 20 → F-2026-020, then 021; only that year; devis unchanged', async () => {
+    expect(await getNumbering(db, 2026)).toEqual({ year: 2026, last: 0, next: 1 });
+    expect(await setNumbering(db, 2026, '20')).toEqual({ year: 2026, last: 0, next: 20 });
+    const a = await createInvoice(db, valid());
+    const b = await createInvoice(db, valid());
+    expect([a.number, b.number]).toEqual(['F-2026-020', 'F-2026-021']);
+    expect(a.number).toBe(docNumber('invoice', 2026, 20));
+    expect(await getNumbering(db, 2026)).toEqual({ year: 2026, last: 21, next: 22 });
+    // Another year starts again at 001; devis keep their own numbering.
+    expect((await createInvoice(db, valid({ issueDate: '2027-01-02' }))).number).toBe('F-2027-001');
+    expect((await createDoc(db, 'estimate', valid())).number).toBe('D-2026-001');
+    // Deleting the last one gives its number back.
+    await deleteInvoice(db, b.id);
+    expect((await createInvoice(db, valid())).number).toBe('F-2026-021');
+  });
+
+  it('the next number can only go up, and must be a whole number', async () => {
+    await setNumbering(db, 2026, 20);
+    await createInvoice(db, valid());
+    await expect(setNumbering(db, 2026, 20)).rejects.toMatchObject({ status: 400, fields: { next: expect.stringContaining('F-2026-020 existe déjà') } });
+    await expect(setNumbering(db, 2026, 'abc')).rejects.toMatchObject({ status: 400 });
+    await expect(setNumbering(db, 2026, 0)).rejects.toMatchObject({ status: 400 });
+    await expect(setNumbering(db, 2026, 100000)).rejects.toMatchObject({ status: 400 });
+    expect((await setNumbering(db, 2026, 50)).next).toBe(50);
+    expect((await createInvoice(db, valid())).number).toBe('F-2026-050');
+    expect(describeAdminAction('PUT', '/api/admin/invoices/numbering')).toBe('Numéro de la prochaine facture modifié');
   });
 
   it('updates an invoice (same number), refuses a date in another year', async () => {

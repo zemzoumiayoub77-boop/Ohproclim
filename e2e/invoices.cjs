@@ -3,6 +3,7 @@
  *  - settings (payment terms) saved; no footer field and no footer printed;
  *  - a new invoice from a quote request: client pre-filled, supplies and
  *    labour lines, live totals, validation messages, number F-<year>-001;
+ *  - numbering: next invoice set to 20 (a number already used is refused);
  *  - the print page (A4): both parts with their subtotals, totals, amount in
  *    words, no footer line; nothing of the screen toolbar when printed (PDF made);
  *  - status "Payée", second invoice gets 002, only the last one can be deleted;
@@ -174,6 +175,24 @@ const NBSP = ' ';
   assert((await page.locator('ul > li a', { hasText: /^F-\d{4}-\d{3}$/ }).count()) === 2, 'two invoices listed');
   assert(await page.getByText('1 à payer').isVisible(), 'unpaid count');
   await page.screenshot({ path: SHOTS + '03-liste.png', fullPage: true });
+
+  // ---------- Numbering: the next invoice can start at 20 (never at a number already used)
+  const num = page.locator('[data-numbering]');
+  assert((await num.locator('[data-next]').innerText()) === `F-${year}-003`, 'next invoice shown: 003');
+  await num.getByLabel('Numéro de la prochaine facture').fill('2');
+  await num.getByRole('button', { name: 'Enregistrer' }).click();
+  await num.getByText(`La facture F-${year}-002 existe déjà`).waitFor();
+  assert(true, 'a number already used is refused with a clear message');
+  await num.getByLabel('Numéro de la prochaine facture').fill('20');
+  await num.getByRole('button', { name: 'Enregistrer' }).click();
+  await num.getByText(`Enregistré : la prochaine facture sera F-${year}-020.`).waitFor();
+  const n20 = await page.evaluate(async (y) => {
+    const r = await fetch('/api/admin/invoices', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ issueDate: `${y}-06-01`, clientName: 'Test numérotation', tvaRate: '20', lines: [{ part: 'main_oeuvre', description: 'Test', quantity: '1', unit: '', unitPrice: '100' }] }) });
+    return (await r.json()).invoice;
+  }, year);
+  assert(n20 && n20.number === `F-${year}-020`, `next invoice numbered F-${year}-020 (${n20 && n20.number})`);
+  await page.evaluate((id) => fetch(`/api/admin/invoices/${id}`, { method: 'DELETE' }), n20.id);
+  await num.screenshot({ path: SHOTS + '03b-numerotation.png' });
 
   // ---------- Phone
   const m = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
